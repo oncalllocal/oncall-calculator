@@ -69,6 +69,8 @@ One ranked list built from every keyword and every number above: what's keeping 
 
 ## Free action plan (section 4, printed as page 3)
 A leave-behind that's theirs to keep, built from the same data (no extra searches except a free QR code):
+On screen, section 4 shows this exact page, scaled to fit (tap it to read it full size), with the review link, review text and the 4 posts to copy underneath.
+
 - **Google profile score** out of 100, next to the top 3's average. Seven measured parts: reviews (25), new reviews in 90 days (20), posts in 90 days (15), photos (10), replies to reviews (10), rating (10), profile basics: claimed, website, hours (10). Each part is measured against the median of the top 3; parts with no data are left out and the rest scaled to 100.
 - **Their Google review link and QR code** (the direct "write a review" box when Google gives a place ID, otherwise their profile). Also printed on the back next to the gaps.
 - **Do these 3 this week:** the top do-it-yourself fixes from the gap report (category, review link, ask customers to name the job, replies, posts, photos, hours), with how-to steps.
