@@ -1,7 +1,7 @@
 // Unit tests for src/core.js.  Run: node --test tests/core.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bestCustomerSpot, whenToIso, REPLY_MIN, toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
+import { isRealCategory, bestCustomerSpot, whenToIso, REPLY_MIN, toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
   daysAgo, countRecent, replyRate, findGaps, parseMapsUrl, looksLikeUrl, normalizeUrl, gridPoints, scanSummary,
   rankColor, suggestKeywords, cidFromDataId, gbpUrl, cleanSuggestions, NICHE_KEYWORDS, stem, keywordCore, cityFromAddress, reviewMentions, extractPage, siteRelevance, sameSite, hostOf, keywordPlan, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, REVIEW_GOAL, reviewGoalLine } from "../src/core.js";
 
@@ -378,4 +378,19 @@ test("bestCustomerSpot: picks the spot with the most homes within a mile, 1 to 5
   assert.equal(bestCustomerSpot([], lat, lng), null);
   const tie = bestCustomerSpot([at(1.5, 180, 100)], lat, lng); // both the 1 and 2 mile spots reach it; the closer one wins
   assert.equal(tie.dir, "south"); assert.equal(tie.mi, 1);
+});
+
+test("category gap: generic types like Area are ignored; a category they already have isn't 'missing'", () => {
+  assert.equal(isRealCategory("Area"), false); assert.equal(isRealCategory("Plumber"), true);
+  assert.deepEqual(normPlace({ title: "X", type: "Area", types: ["Area", "Plumber"] }).categories, ["Plumber"]);
+  const C = o => ({ reviews: 100, category: "Plumber", ...o });
+  const kw = (you) => [{ term: "plumber", label: "plumber", subject: "plumber", you: { rank: 26, reviews: 100, ...you }, comps: [C(), C(), C()] }];
+  const prof = { you: { reviews: 100, website: true, unclaimed: false }, comps: [{ reviews: 100, website: true }] };
+  const keys = you => gapReport(kw(you), prof).fixes.filter(f => f.key === "category");
+  assert.equal(keys({ category: "Plumber", categories: ["Plumber", "Contractor"] }).length, 0, "primary already matches");
+  assert.equal(keys({ category: "Area", categories: [] }).length, 0, "generic type is not a category to compare");
+  const sec = keys({ category: "Contractor", categories: ["Contractor", "Plumber"] });
+  assert.equal(sec.length, 1); assert.match(sec[0].title, /Make "Plumber" the primary category/);
+  const miss = keys({ category: "Contractor", categories: ["Contractor"] });
+  assert.equal(miss.length, 1); assert.match(miss[0].title, /Use the category "Plumber"/);
 });

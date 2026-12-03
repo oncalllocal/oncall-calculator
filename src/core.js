@@ -97,10 +97,14 @@ export function gbpUrl(p) {
   return "";
 }
 
+// Google place types that aren't business categories ("Area", "Establishment"): never compare or show them as categories.
+const GENERIC_TYPES = new Set(["area", "establishment", "point of interest", "service establishment", "place", "premise", "political", "locality", "geocode", "store"]);
+export const isRealCategory = c => { const k = String(c || "").trim().toLowerCase(); return Boolean(k) && !GENERIC_TYPES.has(k); };
 export function normPlace(it, i = 0) {
   if (!it || typeof it !== "object") return null;
   const g = it.gps_coordinates || {};
-  const types = Array.isArray(it.type) ? it.type : (Array.isArray(it.types) ? it.types : (it.type ? [it.type] : []));
+  const types0 = Array.isArray(it.type) ? it.type : (Array.isArray(it.types) ? it.types : (it.type ? [it.type] : []));
+  const types = types0.filter(isRealCategory);
   const p = {
     position: toNum(it.position) ?? i + 1,
     title: String(it.title ?? "").trim(),
@@ -652,7 +656,8 @@ export function keywordPlan(you, top3, { label = "", coverage = null } = {}) {
   // Category Google matched to this search
   const cats = comp.map(c => c.category).filter(Boolean);
   const common = cats.length ? Object.entries(cats.reduce((m, c) => (m[c] = (m[c] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1])[0] : null;
-  if (common && common[1] >= 2 && you.category && you.category !== common[0])
+  const mineKw = [you.category, ...(you.categories || [])].filter(isRealCategory).map(x => x.toLowerCase());
+  if (common && common[1] >= 2 && isRealCategory(common[0]) && mineKw.length && !mineKw.includes(common[0].toLowerCase()))
     out.push({ key: "category", text: `Category: Google shows the top 3 as "${common[0]}" for this search and you as "${you.category}". Make "${common[0]}" the primary category if it fits, or add it.` });
   // Service page
   const withPage = comp.filter(c => c.page === true).length;
@@ -732,14 +737,22 @@ export function gapReport(keywords, profile, { city = "" } = {}) {
   for (const k of behind) {
     const cats = k.comps.map(c => c.category).filter(Boolean);
     const top = Object.entries(cats.reduce((m, c) => (m[c] = (m[c] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1])[0];
-    if (top && top[1] >= 2 && k.you.category && k.you.category !== top[0]) {
-      const g = catGroups.get(top[0]) || { theirs: k.you.category, terms: [] }; g.terms.push(k.term); catGroups.set(top[0], g);
+    const lc = x => String(x || "").trim().toLowerCase();
+    const mine = [k.you.category, ...(k.you.categories || [])].filter(isRealCategory).map(lc);
+    if (top && top[1] >= 2 && isRealCategory(top[0]) && mine.length && lc(k.you.category) !== lc(top[0])) {
+      const has = mine.includes(lc(top[0])); // on the profile already, just not as the primary
+      const g = catGroups.get(top[0]) || { theirs: k.you.category, has, terms: [] }; g.terms.push(k.term); catGroups.set(top[0], g);
     }
   }
-  for (const [cat, g] of catGroups) add({ key: "category", data: { category: cat }, score: 85 + 5 * g.terms.length, title: `Use the category "${cat}"`,
-    problem: `For ${listJoin(g.terms.map(q))}, Google shows the top 3 as "${cat}" and this business as "${g.theirs}".`,
-    fix: `Make "${cat}" the primary category if it describes the main service, or add it as a secondary category.`,
-    short: `Category: top 3 are "${cat}", they're "${g.theirs}". Add or switch.` }, g.terms);
+  for (const [cat, g] of catGroups) add(g.has
+    ? { key: "category", data: { category: cat }, score: 70 + 5 * g.terms.length, title: `Make "${cat}" the primary category`,
+      problem: `For ${listJoin(g.terms.map(q))}, the top 3 all have "${cat}" as their primary category. This business has it, but its primary is "${g.theirs}".`,
+      fix: `If "${cat}" is the main service, make it the primary category and keep "${g.theirs}" as a secondary one.`,
+      short: `Category: top 3's primary is "${cat}"; theirs is "${g.theirs}". Consider switching.` }
+    : { key: "category", data: { category: cat }, score: 85 + 5 * g.terms.length, title: `Use the category "${cat}"`,
+      problem: `For ${listJoin(g.terms.map(q))}, Google shows the top 3 as "${cat}" and this business as "${g.theirs}".`,
+      fix: `Make "${cat}" the primary category if it describes the main service, or add it as a secondary category.`,
+      short: `Category: top 3 are "${cat}", they're "${g.theirs}". Add or switch.` }, g.terms);
 
   // 3. Service pages on the website
   const pageTerms = behind.filter(k => k.you.page === false && k.comps.some(c => c.page === true));

@@ -497,7 +497,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 </div></dialog>
 
 <script type="module">
-import { haversineMi, fmtMiles, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, mapPackIntro, MAP_PACK, reviewGoalLine } from "/core.js";
+import { haversineMi, fmtMiles, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, mapPackIntro, isRealCategory, MAP_PACK, reviewGoalLine } from "/core.js";
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -828,7 +828,10 @@ function relFacts(p, isYou, r) {
     mentions: men ? men.count : null, men,
     page: !b.website ? "nosite" : w ? (w.page ? true : (w.siteError ? null : false)) : null, pageUrl: w && w.page, mentioned: Boolean(w && w.mentioned), siteError: w && w.siteError,
     webRank: w ? w.webRank : null, webChecked: Boolean(r.web && !r.web.error),
-    miles: typeof miles === "number" ? miles : null, category: b.category || "",
+    miles: typeof miles === "number" ? miles : null,
+    // The prospect: their profile's primary category comes first; a search result can report another (or a generic type).
+    category: (isYou ? [S.business.category, p && p.category] : [b.category]).find(isRealCategory) || "",
+    categories: [...new Set([...(isYou ? [S.business.category, ...(S.business.categories || [])] : []), b.category, ...(b.categories || [])].filter(isRealCategory))],
     loading: !d || d.loading, webLoading: Boolean(r.webPending),
   };
 }
@@ -1039,7 +1042,7 @@ function renderSummary() {
 function checklistItems() {
   const b = S.business, d = det(b.data_id) || {};
   // Categories: every one Google has shown for them (listing + each keyword match) vs the top 3's.
-  const catSet = new Map(), add = (m, c) => { const k = String(c || "").trim(); if (k && !m.has(k.toLowerCase())) m.set(k.toLowerCase(), k); };
+  const catSet = new Map(), add = (m, c) => { const k = String(c || "").trim(); if (isRealCategory(k) && !m.has(k.toLowerCase())) m.set(k.toLowerCase(), k); };
   [b.category, ...(b.categories || [])].forEach(c => add(catSet, c));
   S.results.forEach(r => { if (r.matched) [r.matched.category, ...(r.matched.categories || [])].forEach(c => add(catSet, c)); });
   const compSet = new Map(); S.results.forEach(r => (r.top3 || []).forEach(p => { if (!isMeRow(p)) [p.category, ...(p.categories || [])].forEach(c => add(compSet, c)); }));
@@ -1047,7 +1050,7 @@ function checklistItems() {
   const lastPost = d.posts && !d.posts.error ? (d.posts.lastPostDays === null ? (d.posts.seen ? "over 90 days ago" : "none found") : ago(d.posts.lastPostDays)) : null;
   const lastRev = d.reviews && !d.reviews.error ? (d.reviews.lastReviewDays === null ? "none found" : ago(d.reviews.lastReviewDays)) : null;
   const items = [
-    ["Primary category", b.category || null, ""],
+    ["Primary category", [b.category, ...(b.categories || [])].find(isRealCategory) || null, ""],
     ...(u => [["Profile claimed", u === true ? "No" : u === false ? "Yes" : null, u === true ? "bad" : u === false ? "good" : ""]])(unclaimedOf(b)),
     ["Last post", lastPost, lastPost && (/none|over|months|years/.test(lastPost)) ? "bad" : ""],
     ["Last review", lastRev, ""],
