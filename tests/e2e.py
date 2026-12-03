@@ -213,7 +213,7 @@ with sync_playwright() as p:
        "page 3 always has the daily speed-to-lead habits, review goal and call to action")
     ok(not re.search(r"[\u2013\u2014]", pp3.inner_text()), "no dashes on page 3")
     ok("are the Google map pack, the top 3" in pp3.inner_text() and '"hair salon"' in pp3.locator(".worthp").inner_text(), "page 3 explains the map pack with their keyword")
-    ok("Ranks 1 to 3 are the Google map pack" in pg.locator("#printSheet .pback").inner_text(), "page 2 explains the map pack under the table")
+    ok(pg.locator("#printSheet .pback .mpx svg").count() == 1 and "What\u2019s the Google map pack" in pg.locator("#printSheet .pback").inner_text() and '"hair salon"' in pg.locator("#printSheet .pback .mpx").inner_text(), "page 2 explains the map pack at the top, with a picture")
     pg.pdf(path="/tmp/print.pdf", prefer_css_page_size=True, print_background=True)
     pg.pdf(path="/tmp/flyer_back_filled.pdf", format="Letter", print_background=True, prefer_css_page_size=True)
     pg.emulate_media(media="screen")
