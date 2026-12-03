@@ -27,9 +27,11 @@ function mapsList(q, llStr) {
 const cidOf = p => p.data_cid || (p.data_id ? BigInt("0x" + p.data_id.split(":0x")[1]).toString() : undefined);
 function readBody(req) { return new Promise(r => { let b = ""; req.on("data", c => (b += c)); req.on("end", () => { try { r(JSON.parse(b || "{}")); } catch { r({}); } }); }); }
 
+let serpapiOff = false; // simulates a SerpApi account that's out of searches
 http.createServer(async (req, res) => {
   const u = new URL(req.url, "http://x");
   if (u.pathname === "/stats") return send(res, 200, stats);
+  if (u.pathname === "/serpapi-off") { serpapiOff = u.searchParams.get("on") !== "0"; return send(res, 200, { serpapiOff }); }
   if (u.pathname.startsWith("/site/")) { // tiny fake business websites
     stats.site = (stats.site || 0) + 1;
     const html = b => { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end(b); };
@@ -49,6 +51,11 @@ http.createServer(async (req, res) => {
     if (q.includes("serperdown")) return send(res, 500, { message: "Internal error", statusCode: 500 });
     if (q.includes("serpercredits")) return send(res, 400, { message: "Not enough credits", statusCode: 400 });
     if (path === "maps") {
+      const toPlace = (p, i) => ({ position: i + 1, title: p.title, address: p.address, latitude: p.gps_coordinates.latitude, longitude: p.gps_coordinates.longitude,
+        rating: p.rating, ratingCount: p.reviews, type: Array.isArray(p.type) ? p.type[0] : p.type, types: p.types, website: p.website, phoneNumber: p.phone,
+        openingHours: p.hours ? { Monday: "9 AM-7 PM" } : undefined, cid: cidOf(p), fid: p.title === "Shear Magic" ? undefined : p.data_id, placeId: p.place_id });
+      if (body.cid && !q) { const hit = [ME, ...comps].find(x => cidOf(x) === String(body.cid)); stats.serperCid = (stats.serperCid || 0) + 1; return send(res, 200, { places: hit ? [toPlace(hit, 0)] : [] }); }
+      if (!body.ll) return send(res, 200, { places: [ME, comps[0]].map(toPlace) }); // name search
       const list = mapsList(q, body.ll) || [];
       const page = Math.max(1, +body.page || 1), items = list.slice((page - 1) * 20, page * 20);
       return send(res, 200, { searchParameters: { q, type: "maps", page }, ll: body.ll, places: items.map((p, i) => ({
@@ -89,7 +96,8 @@ http.createServer(async (req, res) => {
   if (u.pathname === "/account.json") return key === "test-key" ? send(res, 200, { plan_name: "Developer", searches_per_month: 5000, this_month_usage: 120, total_searches_left: 4880 }) : send(res, 401, { error: "Invalid API key. Your API key should be here: https://serpapi.com/manage-api-key" });
   if (u.pathname !== "/search.json") return send(res, 404, { error: "mock: not found" });
   if (key !== "test-key") return send(res, 401, { error: "Invalid API key. Your API key should be here: https://serpapi.com/manage-api-key" });
-  const engine = u.searchParams.get("engine"); stats.total++; stats.serpapi = (stats.serpapi || 0) + 1; stats[engine] = (stats[engine] || 0) + 1;
+  const engine = u.searchParams.get("engine"); stats.total++; stats.serpapi = (stats.serpapi || 0) + 1;
+  if (serpapiOff) return send(res, 429, { error: "Your account has run out of searches." }); stats[engine] = (stats[engine] || 0) + 1;
   const q = u.searchParams.get("q") || "", id = u.searchParams.get("data_id"), tok = u.searchParams.get("next_page_token");
   setTimeout(() => {
     if (engine === "google_maps") {

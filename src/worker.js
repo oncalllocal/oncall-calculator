@@ -83,14 +83,11 @@ async function apiFromUrl(body, ctx) {
 
   // Best case: the link carries Google's CID, which identifies the listing exactly.
   if (info.cid) {
-    const j = await serp(ctx, { engine: "google_maps", data_cid: info.cid, hl: "en" });
-    const p = parseLocal(j)[0];
+    const p = await placeByCid(ctx, info.cid);
     if (p) return { business: withPin(p, pin), parsed: { ...info, pin }, hops, candidates: [] };
   }
   if (!info.name) throw userErr("Couldn't read the business from that link. Try the Share link from the Google Maps app, or type the name and city.", 422, "noname");
-  const q = { engine: "google_maps", type: "search", q: info.name, hl: "en" };
-  if (pin) q.ll = `@${pin.lat},${pin.lng},15z`;
-  const places = parseLocal(await serp(ctx, q)).filter(p => !p.sponsored);
+  const places = (await mapsSearch(ctx, info.name, pin ? `@${pin.lat},${pin.lng},15z` : null)).filter(p => !p.sponsored);
   const scored = places.map(p => ({ p, s: matchScore({ title: info.name }, p) })).sort((a, b) => b.s - a.s || a.p.rank - b.p.rank);
   const best = scored[0] && scored[0].s >= 60 ? scored[0].p : null;
   return { business: best ? withPin(best, pin) : null, parsed: { ...info, pin }, hops, candidates: best ? [] : places.slice(0, 8) };
@@ -100,8 +97,25 @@ async function apiFromUrl(body, ctx) {
 async function apiFind(body, ctx) {
   const query = clean(body.query, 200);
   if (!query) throw userErr("Type a business name and city.", 400, "input");
-  const places = parseLocal(await serp(ctx, { engine: "google_maps", type: "search", q: query, hl: "en" }));
+  const places = await mapsSearch(ctx, query, null);
   return { query, candidates: places.filter(p => !p.sponsored).slice(0, 10) };
+}
+// One listing by its CID: Serper first, SerpApi if Serper fails.
+async function placeByCid(ctx, cid) {
+  return viaSerper(ctx, async () => {
+    const j = await serper(ctx, "maps", { cid: String(cid), gl: "us", hl: "en" });
+    const list = (Array.isArray(j.places) ? j.places : j.place ? [j.place] : []).map((x, i) => fromSerper(x, i + 1));
+    const hit = list.find(x => String(x.data_cid || "") === String(cid)) || (list.length === 1 ? list[0] : null);
+    if (!hit) throw userErr("Serper didn't return that listing.", 404, "serper");
+    return parseLocal({ local_results: [hit] })[0] || null;
+  }, async () => parseLocal(await serp(ctx, { engine: "google_maps", data_cid: cid, hl: "en" }))[0] || null);
+}
+// A Maps search by name (optionally near a spot): Serper first, SerpApi if Serper fails.
+async function mapsSearch(ctx, q, ll) {
+  return viaSerper(ctx, async () => {
+    const j = await serper(ctx, "maps", { q, ...(ll ? { ll } : {}), gl: "us", hl: "en" });
+    return parseLocal({ local_results: (Array.isArray(j.places) ? j.places : []).map((x, i) => fromSerper(x, i + 1)) });
+  }, async () => parseLocal(await serp(ctx, { engine: "google_maps", type: "search", q, ...(ll ? { ll } : {}), hl: "en" })));
 }
 
 // One keyword from one spot: the prospect's rank and the top 3 in the map pack, with distance from the spot.
@@ -168,9 +182,14 @@ async function ensureDataId(ctx, p) {
   const kv = ctx.env.PROSPECTS, key = "cid:" + p.cid;
   let id = kv ? await kv.get(key).catch(() => null) : null;
   if (!id) {
-    const j = await serp(ctx, { engine: "google_maps", data_cid: p.cid, hl: "en" }, true).catch(() => ({}));
-    const pr = j.place_results || {};
-    id = /^0x[0-9a-f]+:0x[0-9a-f]+$/i.test(String(pr.data_id || "")) ? pr.data_id : null;
+    const isId = x => /^0x[0-9a-f]+:0x[0-9a-f]+$/i.test(String(x || ""));
+    const found = await placeByCid(ctx, p.cid).catch(() => null);
+    id = found && isId(found.data_id) ? found.data_id : null;
+    if (found && !p.place_id && found.place_id) p.place_id = found.place_id;
+    if (!id && ctx.env.SERPER_KEY) { // Serper answered without the ID: ask SerpApi once (if it has searches left)
+      const j = await serp(ctx, { engine: "google_maps", data_cid: p.cid, hl: "en" }, true).catch(() => ({}));
+      id = j.place_results && isId(j.place_results.data_id) ? j.place_results.data_id : null;
+    }
     if (id && kv) await kv.put(key, id, { expirationTtl: 180 * 86400 }).catch(() => {});
   }
   if (id) p.data_id = id;
@@ -242,11 +261,12 @@ function cidFrom(dataId) { const m = /:0x([0-9a-f]{1,16})$/i.exec(dataId || "");
 async function recentReviewsSerper(ctx, { fid, cid, placeId }) {
   const id = {}; if (fid) id.fid = fid; else if (placeId) id.placeId = placeId; else if (cid) id.cid = cid;
   if (!Object.keys(id).length) throw userErr("Missing listing ID.", 400, "input");
-  let token = null, read = [], complete = false, topics = null, total = null;
+  let token = null, read = [], complete = false, topics = null, total = null, sawResponseField = false;
   for (let page = 0; page < 15; page++) {
     const j = await serper(ctx, "reviews", { ...id, sortBy: "newest", gl: "us", hl: "en", ...(token ? { nextPageToken: token } : {}) });
     const list = Array.isArray(j.reviews) ? j.reviews : [];
     if (list.length && !list.some(r => r && !isNaN(Date.parse(r.isoDate || "")))) throw userErr("Serper reviews came back without dates.", 502, "serper");
+    if (list.some(r => r && "response" in r)) sawResponseField = true;
     read = read.concat(list.map(r => ({ iso_date: r.isoDate, snippet: r.snippet || "", rating: r.rating, response: r.response && (r.response.snippet || r.response.text) ? { snippet: r.response.snippet || r.response.text } : undefined })));
     if (!topics && Array.isArray(j.topics)) topics = j.topics.filter(t => t && (t.keyword || t.name)).slice(0, 40).map(t => ({ keyword: clean(String(t.keyword || t.name), 60), mentions: toInt(t.mentions ?? t.count) ?? 0 }));
     if (total === null) total = toInt(j.place && (j.place.ratingCount ?? j.place.reviews)) ?? null;
@@ -254,7 +274,10 @@ async function recentReviewsSerper(ctx, { fid, cid, placeId }) {
     token = j.nextPageToken || null;
     if (complete || !token || !list.length) { complete = complete || !token || !list.length; break; }
   }
-  return reviewSummary(read, { complete, total, topics, source: "serper" });
+  const sum = reviewSummary(read, { complete, total, topics, source: "serper" });
+  // Serper doesn't always include owner replies. If no review carried the field, the reply rate is unknown, not 0%.
+  if (!sawResponseField) { sum.replyPct = null; sum.replyRead = 0; }
+  return sum;
 }
 
 async function recentPosts(ctx, dataId) {

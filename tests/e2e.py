@@ -22,7 +22,7 @@ with sync_playwright() as p:
     # 1. link -> business (CID in link -> exact listing)
     pg.fill("#q", LINK); pg.click("#btnFind"); pg.wait_for_selector("#bizBox:not(.hidden)")
     bz = pg.inner_text("#bizBox")
-    ok("Allen Hair Studio" in bz and "4.5" in bz and "88" in bz and "Claimed" in bz and "Exact map location" in bz, "link fills business, rating, reviews, claimed, pin")
+    ok("Allen Hair Studio" in bz and "4.5" in bz and "88" in bz and "Exact map location" in bz, "link fills business, rating, reviews, pin (via Serper)")
     kv = lambda: [pg.input_value(f"#k{i}") for i in range(3)]
     ok(kv() == ["hair salon", "hair stylist", "balayage"], f"top 3 keywords filled for the niche: {kv()}")
     ok("Top 3 for Hair salon" in pg.inner_text("#kwSuggest") and pg.locator("#kwSuggest .chip[aria-pressed=true]").count() == 3, "suggestion box shows the niche and the 3 picks")
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     pg.wait_for_function("!document.getElementById('btnRun').disabled", timeout=90000)
     used1 = stats()["total"] - before
     st1 = stats(); d = lambda k: st1.get(k, 0) - st0.get(k, 0)
-    ok(d("serper_maps") == 6 and 1 <= d("google_maps") <= 3 and d("google_maps") == d("cidLookups"), f"map searches go through Serper; SerpApi only fills in the missing listing ID: serper_maps={d('serper_maps')} serpapi google_maps={d('google_maps')}")
+    ok(d("serper_maps") - d("serperCid") == 6 and 1 <= d("google_maps") <= 3 and d("google_maps") == d("cidLookups"), f"map searches go through Serper; SerpApi only fills in the missing listing ID: serper_maps={d('serper_maps')} serpapi google_maps={d('google_maps')}")
     ok(pg.locator(".kwcard").nth(0).locator(".tbl:not(.ptbl):not(.rtbl) tbody tr", has_text="Shear Magic").first.locator("td[data-l='Photos']").inner_text().strip() == "30+", "business with only a CID still gets its details (photos 30+)")
     ok("Serper" in pg.inner_text("#credits"), "header counts Serper separately: " + pg.inner_text("#credits"))
     res = pg.inner_text("#results")
@@ -260,6 +260,20 @@ with sync_playwright() as p:
     ow = pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth"); ok(ow <= 0, f"no sideways scroll at 360px ({ow})")
     pg.set_viewport_size({"width": 1280, "height": 900}); pg.fill("#k0", "hair salon"); pg.click("#btnRun"); pg.wait_for_function("!document.getElementById('btnRun').disabled", timeout=90000)
     pg.locator("#results").screenshot(path="/tmp/e2e2_desktop.png")
+    # SerpApi out of searches: lookups, rankings and reviews keep working through Serper; posts/photos show n/a
+    import urllib.request
+    urllib.request.urlopen("http://127.0.0.1:8788/serpapi-off?on=1").read()
+    call = lambda path, body: pg.evaluate("""async ([p, b]) => { const r = await fetch(p, { method: "POST", headers: { "content-type": "application/json", "x-access-pin": "2468" }, body: JSON.stringify(b) }); return { status: r.status, j: await r.json() }; }""", [path, body])
+    fr = call("/api/fromurl", {"url": LINK})
+    ok(fr["status"] == 200 and fr["j"]["business"]["title"] == "Allen Hair Studio", f"SerpApi out: link lookup still works via Serper ({fr['status']})")
+    fd = call("/api/find", {"query": "Allen Hair Studio Allen TX"})
+    ok(fd["status"] == 200 and fd["j"]["candidates"], "SerpApi out: name lookup still works via Serper")
+    kw = call("/api/keyword", {"term": "barber shop", "lat": 33.1031, "lng": -96.6706, "target": fr["j"]["business"]})
+    ok(kw["status"] == 200 and len(kw["j"]["top3"]) == 3, "SerpApi out: keyword rankings still work via Serper")
+    dt = call("/api/details", {"data_id": "0xa:0xb", "fresh": True})
+    ok(dt["status"] == 200 and dt["j"]["reviews"].get("source") == "serper" and dt["j"]["reviews"]["count"] == 22 and dt["j"]["posts"].get("error") and dt["j"]["photos"].get("error"),
+       f"SerpApi out: reviews from Serper, posts/photos marked unavailable: {json.dumps(dt['j'])[:200]}")
+    urllib.request.urlopen("http://127.0.0.1:8788/serpapi-off?on=0").read()
     b.close()
 expected = ("status of 401", "status of 402", "status of 429")
 errors[:] = [e for e in errors if not any(x in e for x in expected)]

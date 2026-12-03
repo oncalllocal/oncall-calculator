@@ -15,5 +15,5 @@ Live: https://oncall-calculator.chris-ece.workers.dev (PIN protected).
 - Keep `wrangler.toml` bindings matching the live Worker (PROSPECTS KV `900abd0b4dc448ea8ea9cef0cfa0ab26`), or a deploy will drop them.
 - No em dashes in user-facing copy (build fails on them). Plain, short copy for a busy owner.
 - Don't fabricate data: unknown values show "n/a", never a guessed 0 or "No".
-- Serper is used first for map/web/autocomplete searches and 90-day reviews, with automatic SerpApi fallback; posts and photos use SerpApi.
+- Serper is used first for everything it can do (business lookup, map/web/autocomplete searches, 90-day reviews), with automatic SerpApi fallback. Only posts and photos need SerpApi; when it's out of searches they show n/a and nothing else breaks.
 - Review mentions count only reviews from the last 90 days ("X of N"), the same way for every business.

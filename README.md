@@ -94,7 +94,7 @@ Every comparison run is saved automatically as a "pull" (with the PROSPECTS stor
 Add a secret named `SERPER_KEY` (Worker > Settings > Variables and Secrets). With it, these go through Serper instead of SerpApi:
 - the top 30 for each keyword, map coverage spots, Google web rank, and keyword ideas.
 
-Reviews from the last 90 days also come from Serper (newest first, page by page until 90 days back). SerpApi still does finding the business, posts and photos (Serper has no posts or profile-photo lookup), and fills in reviews if Serper fails. When Serper gives a business without the listing ID SerpApi needs, it's looked up once (1 SerpApi search) and remembered for 180 days.
+Finding the business (by link or by name) and reviews from the last 90 days also come from Serper. SerpApi is only needed for posts and photos (Serper has no posts or profile-photo lookup), and as the backup if Serper fails. If SerpApi is out of searches, everything else keeps working and posts and photos show "n/a". Serper doesn't report whether a profile is claimed, so that shows "n/a" for businesses found through Serper. If Serper's reviews don't include owner replies, the reply rate shows "n/a" instead of 0%. When Serper gives a business without the listing ID SerpApi needs, it's looked up once (1 SerpApi search) and remembered for 180 days.
 
 If Serper fails or runs out of credits, SerpApi takes over automatically and a notice shows at the top. The header counts both: "12 SerpApi · 30 Serper". **Settings > Run test** checks Serper too and shows what its reviews lookup returns.
 

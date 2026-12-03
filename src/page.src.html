@@ -545,7 +545,7 @@ function renderBiz() {
     <button class="btn ghost" type="button" id="btnChange" style="min-height:40px">Change</button></div>
     <div class="kpis"><div class="kpi"><small>Star rating</small><b>${b.rating !== null ? esc(b.rating.toFixed(1)) + "★" : "n/a"}</b></div>
     <div class="kpi"><small>Google reviews</small><b>${b.reviews !== null ? esc(fmtN(b.reviews)) : "n/a"}</b></div>
-    <div class="kpi"><small>Profile</small><b class="${b.unclaimed ? "r" : "g"}" style="font-size:18px">${b.unclaimed ? "Unclaimed" : "Claimed"}</b></div></div>`;
+    <div class="kpi"><small>Profile</small>${b.unclaimed === true ? `<b class="r" style="font-size:18px">Unclaimed</b>` : b.unclaimed === false ? `<b class="g" style="font-size:18px">Claimed</b>` : `<b style="font-size:18px">n/a</b>`}</div></div>`;
   $("btnChange").addEventListener("click", () => { S.business = null; S.results = []; S.details = {}; saveDraft(); renderAll(); $("q").focus(); });
 }
 
@@ -850,7 +850,7 @@ function detVals(p) {
   const d = det(p?.data_id) || {};
   return { rating: p?.rating ?? null, reviews: p?.reviews ?? null,
     newReviews: d.reviews && !d.reviews.error ? d.reviews.count : null, posts: d.posts && !d.posts.error ? d.posts.count : null,
-    photos: d.photos && !d.photos.error ? d.photos.count : null, photosCapped: Boolean(d.photos?.capped), unclaimed: Boolean(p?.unclaimed) };
+    photos: d.photos && !d.photos.error ? d.photos.count : null, photosCapped: Boolean(d.photos?.capped), unclaimed: p?.unclaimed === true ? true : p?.unclaimed === false ? false : null };
 }
 /* Biggest gaps: every keyword's facts in, one ranked list of problems and fixes out. */
 const HOLD_LABEL = { claim: "unclaimed profile", website: "no website", category: "category", page: "no service page", reviews: "review count",
@@ -866,7 +866,7 @@ function profFacts(b) {
     photos: ph ? ph.count : null, photosCapped: Boolean(ph && ph.capped),
     unclaimed: b.unclaimed === true ? true : b.unclaimed === false ? false : null,
     hoursListed: b.hoursListed === true ? true : b.hoursListed === false ? false : null,
-    website: b.website ? true : (b.unclaimed === null || b.unclaimed === undefined ? null : false) };
+    website: Boolean(b.website) };
 }
 function gapData() { const g = gapInputs(); return gapReport(g.keywords, { you: g.you, comps: g.comps }, { city: bizCity() }); }
 function gapInputs() {
@@ -964,7 +964,7 @@ function renderSummary() {
   const lastRev = d.reviews && !d.reviews.error ? (d.reviews.lastReviewDays === null ? "none found" : ago(d.reviews.lastReviewDays)) : null;
   const items = [
     ["Primary category", b.category || null, ""],
-    ["Profile claimed", b.unclaimed ? "No" : "Yes", b.unclaimed ? "bad" : "good"],
+    ["Profile claimed", b.unclaimed === true ? "No" : b.unclaimed === false ? "Yes" : null, b.unclaimed === true ? "bad" : b.unclaimed === false ? "good" : ""],
     ["Last post", lastPost, lastPost && (/none|over|months|years/.test(lastPost)) ? "bad" : ""],
     ["Last review", lastRev, ""],
     ["Owner replies to recent reviews", d.reviews && d.reviews.replyPct !== null && d.reviews.replyPct !== undefined ? `${d.reviews.replyPct}% of last ${d.reviews.replyRead}` : null, d.reviews?.replyPct < 50 ? "bad" : "good"],
