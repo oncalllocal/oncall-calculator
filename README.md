@@ -159,3 +159,5 @@ python3 tests/e2e.py             # phone-size browser test (needs: pip install p
 **Printing:** the Print button and the browser's own print or share menu both build the same 3 pages fresh (front, filled-in back, action plan).
 
 **Action plan, "Every day, no matter your score":** always printed on page 3, with the review goal and the call to action. Answer every lead within 5 minutes (calling back at 5 minutes instead of 30 gives 100x the odds of reaching the lead, per the Lead Response Management Study, Oldroyd and InsideSales.com, 2007), plus 4 daily checkboxes: answer every call, answer messages, reply to new reviews, ask for a review. The often-quoted "78% buy from the first to respond" is left out because no study backs it. If page 3 runs long, the parts that drop first are the sample posts, then the map, then the review topics, then the review text box (it's also under Copy and share).
+
+**Map pack explained:** the results, the printed table (page 2) and the action plan (page 3) each say in plain words what the "top 3" is: the 3 businesses Google shows on a map above the websites for their keyword (mapPackIntro in core.js).

@@ -964,6 +964,11 @@ export function withArticle(label) {
    The owner supplies the money side: average job value and how many of 10 calls become jobs. */
 export const MAP_PACK = { lift: 0.93, liftSource: "SOCi", perSpotLow: 12, perSpotHigh: 15, perSpotSource: "First Page Sage, 2026",
   top3Share: 44, belowShare: 8, splitSource: "seoClarity and BrightLocal" };
+/** Plain explanation of the "top 3" for owners who don't know the term. */
+export function mapPackIntro(term) {
+  const q = String(term || "").trim();
+  return `Search ${q ? `"${q}"` : "for a service"} on Google: the 3 businesses on the map above the websites are the Google map pack, the top 3.`;
+}
 export function valueEstimate({ jobValue, closeOf10, calls, bestRank } = {}) {
   const num = v => (v === "" || v === null || v === undefined || !isFinite(Number(v)) ? null : Number(v));
   const job = num(jobValue), close = num(closeOf10), c = num(calls);

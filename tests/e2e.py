@@ -51,6 +51,7 @@ with sync_playwright() as p:
     st1 = stats(); d = lambda k: st1.get(k, 0) - st0.get(k, 0)
     ok(d("serper_maps") - d("serperCid") == 6 and 1 <= d("google_maps") <= 3 and d("google_maps") == d("cidLookups"), f"map searches go through Serper; SerpApi only fills in the missing listing ID: serper_maps={d('serper_maps')} serpapi google_maps={d('google_maps')}")
     ok(pg.locator(".kwcard").nth(0).locator(".tbl:not(.ptbl):not(.rtbl) tbody tr", has_text="Shear Magic").first.locator("td[data-l='Photos']").inner_text().strip() == "30+", "business with only a CID still gets its details (photos 30+)")
+    ok("are the Google map pack, the top 3" in pg.inner_text("#results .mpintro") and "44%" in pg.inner_text("#results .mpintro"), "results explain the top 3 (map pack)")
     ok("Serper" in pg.inner_text("#credits") and "object" not in pg.inner_text("#credits") and "Outscraper" in pg.inner_text("#credits"), "header counts Serper separately: " + pg.inner_text("#credits"))
     res = pg.inner_text("#results")
     ok(res.count("Keyword") == 3, "three keyword tables")
@@ -211,6 +212,8 @@ with sync_playwright() as p:
     ok(pp3.locator(".dailyp").count() == 1 and "100x" in pp3.inner_text() and "within 5 minutes" in pp3.inner_text() and pp3.locator(".dailyp .dl li").count() == 4 and pp3.locator(".cta3").count() == 1 and pp3.locator(".goalp").count() == 1,
        "page 3 always has the daily speed-to-lead habits, review goal and call to action")
     ok(not re.search(r"[\u2013\u2014]", pp3.inner_text()), "no dashes on page 3")
+    ok("are the Google map pack, the top 3" in pp3.inner_text() and '"hair salon"' in pp3.locator(".worthp").inner_text(), "page 3 explains the map pack with their keyword")
+    ok("Ranks 1 to 3 are the Google map pack" in pg.locator("#printSheet .pback").inner_text(), "page 2 explains the map pack under the table")
     pg.pdf(path="/tmp/print.pdf", prefer_css_page_size=True, print_background=True)
     pg.pdf(path="/tmp/flyer_back_filled.pdf", format="Letter", print_background=True, prefer_css_page_size=True)
     pg.emulate_media(media="screen")
