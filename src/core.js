@@ -708,7 +708,7 @@ export function gapReport(keywords, profile, { city = "" } = {}) {
       const g = catGroups.get(top[0]) || { theirs: k.you.category, terms: [] }; g.terms.push(k.term); catGroups.set(top[0], g);
     }
   }
-  for (const [cat, g] of catGroups) add({ key: "category", score: 85 + 5 * g.terms.length, title: `Use the category "${cat}"`,
+  for (const [cat, g] of catGroups) add({ key: "category", data: { category: cat }, score: 85 + 5 * g.terms.length, title: `Use the category "${cat}"`,
     problem: `For ${listJoin(g.terms.map(q))}, Google shows the top 3 as "${cat}" and this business as "${g.theirs}".`,
     fix: `Make "${cat}" the primary category if it describes the main service, or add it as a secondary category.`,
     short: `Category: top 3 are "${cat}", they're "${g.theirs}". Add or switch.` }, g.terms);
@@ -743,7 +743,7 @@ export function gapReport(keywords, profile, { city = "" } = {}) {
   const pm = med(comps.map(c => c.newReviews));
   if (pm !== null && pm >= 3 && typeof you.newReviews === "number" && you.newReviews < pm * 0.6) {
     const stale = typeof you.lastReviewDays === "number" && you.lastReviewDays > 21 ? ` The last one was ${you.lastReviewDays} days ago.` : "";
-    add({ key: "pace", score: 75 + Math.min(15, 5 * Math.log2((pm + 1) / (you.newReviews + 1))), title: `Ask for reviews every week (about ${perMonth(pm)} a month)`,
+    add({ key: "pace", data: { perMonth: perMonth(pm) }, score: 75 + Math.min(15, 5 * Math.log2((pm + 1) / (you.newReviews + 1))), title: `Ask for reviews every week (about ${perMonth(pm)} a month)`,
       problem: `${n0(you.newReviews)} new reviews in 90 days, about ${perMonth(you.newReviews)} a month. The top 3 get about ${perMonth(pm)} a month.${stale}`,
       fix: `Text a review link after every job, the same day. Target about ${perMonth(pm)} new reviews a month to keep pace with the top 3.`,
       short: `New reviews: ${perMonth(you.newReviews)}/mo vs ${perMonth(pm)}/mo for the top 3. Ask after every job.` }, behind.map(k => k.term));
@@ -752,7 +752,7 @@ export function gapReport(keywords, profile, { city = "" } = {}) {
     .filter(x => typeof x.mine === "number" && x.theirs.length && median(x.theirs) >= 2 && x.mine < median(x.theirs) * 0.5);
   if (menTerms.length) {
     const parts = menTerms.map(x => `${q(x.k.subject || x.k.label || x.k.term)} (${n0(x.mine)} vs ${range(x.theirs)})`);
-    add({ key: "mentions", score: 60 + 5 * menTerms.length, title: "Get reviews that name the job",
+    add({ key: "mentions", data: { label: menTerms[0].k.label || menTerms[0].k.term }, score: 60 + 5 * menTerms.length, title: "Get reviews that name the job",
       problem: `Few reviews mention ${listJoin(parts)} compared with the top 3. Google reads review text to match a business to a search.`,
       fix: `When asking for a review, ask the customer to mention the service by name ("${menTerms[0].k.label || menTerms[0].k.term}"). Aim for about ${n0(Math.min(...menTerms[0].theirs))} reviews that mention it.`,
       short: `Reviews rarely mention ${listJoin(menTerms.map(x => q(x.k.subject || x.k.label || x.k.term)))}. Ask customers to name the job.` }, menTerms.map(x => x.k.term));
@@ -811,3 +811,94 @@ export function gapReport(keywords, profile, { city = "" } = {}) {
   return { status, fixes };
 }
 const cap = s => String(s || "").replace(/^./, c => c.toUpperCase());
+
+
+/* ---------------- free action plan ---------------- */
+/** Google's "write a review" link for a business (direct box with a place ID; the profile otherwise). */
+export function reviewLink(b) {
+  if (!b) return null;
+  const pid = String(b.place_id || "");
+  if (/^[A-Za-z0-9_-]{16,}$/.test(pid)) return { url: "https://search.google.com/local/writereview?placeid=" + pid, direct: true };
+  const cid = /^\d{1,20}$/.test(String(b.cid || "")) ? String(b.cid) : cidFromDataId(b.data_id);
+  return cid ? { url: "https://maps.google.com/?cid=" + cid, direct: false } : null;
+}
+
+/**
+ * Profile strength out of 100, measured against the top 3 (benchmark = their median).
+ * Parts with no data are left out and the rest scaled to 100, so a missing number never costs points.
+ */
+export function profileScore(p, comps) {
+  if (!p) return null;
+  const cs = (comps || []).filter(Boolean), ref = k => med(cs.map(c => c[k]));
+  const ratio = (v, r) => (typeof v !== "number" ? null : r === null || r <= 0 ? 1 : Math.max(0, Math.min(1, v / r)));
+  const rRating = ref("rating");
+  const known = ["unclaimed", "website", "hoursListed"].filter(k => typeof p[k] === "boolean");
+  const parts = [
+    { key: "reviews", label: "Reviews", max: 25, v: p.reviews, ref: ref("reviews"), f: ratio(p.reviews, ref("reviews")) },
+    { key: "pace", label: "New reviews, 90 days", max: 20, v: p.newReviews, ref: ref("newReviews"), f: ratio(p.newReviews, ref("newReviews")) },
+    { key: "posts", label: "Posts, 90 days", max: 15, v: p.posts, ref: ref("posts"), f: ratio(p.posts, ref("posts")) },
+    { key: "photos", label: "Photos", max: 10, v: p.photos, ref: ref("photos"), f: p.photosCapped ? 1 : ratio(p.photos, ref("photos")) },
+    { key: "replies", label: "Replies to reviews", max: 10, v: p.replyPct, ref: ref("replyPct"), f: typeof p.replyPct === "number" ? Math.max(0, Math.min(1, p.replyPct / 100)) : null },
+    { key: "rating", label: "Rating", max: 10, v: p.rating, ref: rRating,
+      f: typeof p.rating !== "number" ? null : Math.max(0, Math.min(1, (p.rating - 3.5) / Math.max(0.1, (rRating !== null ? Math.max(rRating, p.rating) : 5) - 3.5))) },
+    { key: "basics", label: "Profile basics", max: 10, v: null, ref: null,
+      f: known.length ? known.filter(k => (k === "unclaimed" ? !p[k] : p[k])).length / known.length : null },
+  ];
+  const used = parts.filter(x => x.f !== null);
+  if (!used.length) return null;
+  const total = used.reduce((a, x) => a + x.max, 0);
+  used.forEach(x => { x.points = Math.round(x.f * x.max); });
+  return { score: Math.round(used.reduce((a, x) => a + x.f * x.max, 0) / total * 100), parts: used.map(({ f, ...x }) => x), measured: used.length };
+}
+
+/** The 3 do-it-yourself fixes worth doing this week, picked from the gap report. */
+export function quickWins(report, { reviewUrl = null } = {}) {
+  const how = {
+    claim: () => ({ title: "Claim the Google profile", how: "Go to business.google.com, search the business name and follow the steps to verify it." }),
+    category: f => ({ title: `Make "${f.data.category}" a category`, how: `On Google, search the business name, tap Edit profile, then Business category. Make "${f.data.category}" the primary category if it fits, or add it.` }),
+    pace: f => ({ title: "Text the review link after every job", how: `${reviewUrl ? "Use the review QR code and link in this plan. " : ""}Send it the same day. Target: about ${f.data.perMonth} new reviews a month.` }),
+    mentions: f => ({ title: `Ask customers to mention "${f.data.label}"`, how: `Add one line to the review request: "If you can, mention the ${f.data.label} we did." Google reads review text.` }),
+    replies: () => ({ title: "Reply to every review", how: "Start with the newest. Thank them by name and mention the service and city." }),
+    hours: () => ({ title: "Add opening hours", how: "Edit profile, then Hours. Add holiday hours too, so the profile never shows the wrong hours." }),
+    posts: () => ({ title: "Post one update this week", how: "A real job photo, what was done and the city. It takes about 5 minutes in the Google Maps app." }),
+    photos: () => ({ title: "Add 10 real photos", how: "The work, the team and the place, uploaded from your phone in the Google Maps app. No stock photos." }),
+  };
+  const out = [];
+  for (const f of (report && report.fixes) || []) { if (out.length >= 3) break; if (how[f.key] && !f.info) out.push({ key: f.key, ...how[f.key](f) }); }
+  const keep = [
+    { key: "keep-reviews", title: "Keep asking every customer for a review", how: `${reviewUrl ? "Use the review QR code and link in this plan. " : ""}A steady flow of new reviews is what holds a top-3 spot.` },
+    { key: "keep-posts", title: "Post one update every week", how: "A real job photo, what was done and the city." },
+    { key: "keep-replies", title: "Reply to every new review", how: "Thank them by name and mention the service and city." },
+  ];
+  const covers = { "keep-reviews": "pace", "keep-posts": "posts", "keep-replies": "replies" };
+  for (const k of keep) if (out.length < 3 && !out.some(x => x.key === covers[k.key])) out.push(k);
+  return out;
+}
+
+/** A review request text that asks for the job by name. */
+export function reviewRequestText({ name = "", label = "" } = {}) {
+  return `Hi [first name], thanks for choosing ${name || "us"}! Would you leave us a quick Google review? It really helps.${label ? ` If you can, mention the ${label} we did.` : ""} Here's the link: [review link]`;
+}
+
+/** What reviews talk about: their Google review topics next to the top 3's (summed). */
+export function topicsCompare(you, comps) {
+  const clean = t => String(t || "").trim().toLowerCase();
+  const mine = new Map(); for (const t of (you && you.topics) || []) if (clean(t.keyword)) mine.set(clean(t.keyword), (mine.get(clean(t.keyword)) || 0) + (t.mentions || 0));
+  const theirs = new Map(); for (const c of comps || []) for (const t of (c && c.topics) || []) if (clean(t.keyword)) theirs.set(clean(t.keyword), (theirs.get(clean(t.keyword)) || 0) + (t.mentions || 0));
+  const top = m => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([keyword, mentions]) => ({ keyword, mentions }));
+  const missing = [...theirs.entries()].sort((a, b) => b[1] - a[1]).filter(([k]) => !mine.has(k)).slice(0, 4).map(([keyword, mentions]) => ({ keyword, mentions }));
+  return { you: top(mine), top3: top(theirs), missing, known: Boolean(mine.size || theirs.size) };
+}
+
+/** Four ready-to-post Google updates. Brackets are for the owner to fill in; nothing is claimed for them. */
+export function postIdeas({ name = "", city = "", phone = "", services = [] } = {}) {
+  const sv = [...new Set(services.map(x => String(x || "").trim().toLowerCase()).filter(Boolean))];
+  const a = sv[0] || "our service", b = sv[1] || a, c = sv[2] || a;
+  const inCity = city ? ` in ${city}` : "", call = phone ? ` Call ${phone}` : " Call us";
+  return [
+    { title: `${cap(a)}${inCity}`, text: `Need ${a}${inCity}? [One line on how you do it.]${call} or tap Call to book.`, photo: `A recent ${a} job` },
+    { title: "Recent job", text: `Just finished a ${b} job in [neighborhood]${city ? ", " + city : ""}. [What you did, in one line.] Need the same?${call}.`, photo: "Before and after" },
+    { title: "Thank you", text: `Thank you${city ? ", " + city : ""}! Every review helps neighbors find a business they can trust. If ${name || "we"} helped you, we'd love a quick Google review.`, photo: "Your team" },
+    { title: "Question we get a lot", text: `"[A question customers ask about ${c}]" [Your answer in two lines.] Have another question?${call}.`, photo: `Your ${c} work` },
+  ];
+}

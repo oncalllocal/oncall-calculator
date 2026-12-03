@@ -208,6 +208,23 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .gaps li .fx{display:block;margin-top:3px}.gaps li .fx::before{content:"Fix: ";font-weight:700;color:var(--green)}
 .gaps li small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 .gaps li.info{color:var(--muted)}.gaps li.info .fx::before{content:"Note: ";color:var(--muted)}
+.ap{display:grid;gap:14px;margin-top:10px}
+.ap h3{font:800 16px "Plus Jakarta Sans";color:var(--navy);margin:0 0 6px}
+.ap .box{border:1px solid var(--line);border-radius:14px;padding:12px}
+.ap .scorebig{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ap .scorebig b{font:800 40px "Plus Jakarta Sans";color:var(--navy);line-height:1}.ap .scorebig span{color:var(--muted);font-size:14px}
+.ap .bars{display:grid;gap:6px;margin-top:10px;font-size:13.5px}
+.ap .bar{display:grid;grid-template-columns:1fr auto;gap:2px 10px}
+.ap .bar i{grid-column:1/-1;height:6px;border-radius:4px;background:var(--tint);overflow:hidden}.ap .bar i em{display:block;height:100%;background:var(--orange)}
+.ap .bar small{color:var(--muted)}
+.ap .qr{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.ap .qr .code{width:132px;height:132px;flex:none}.ap .qr .code svg{width:100%;height:100%}
+.ap .qr a{word-break:break-all;font-size:12.5px}
+.ap ol{margin:0;padding-left:20px}.ap ol li{margin:0 0 8px}.ap ol li b{display:block;color:var(--navy)}
+.ap textarea{width:100%;min-height:88px;border:1px solid var(--line);border-radius:10px;padding:8px;font:14px Inter,sans-serif;box-sizing:border-box}
+.ap .tp{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13.5px}.ap .tp ul{margin:4px 0 0;padding-left:16px}
+.ap .posts{display:grid;gap:8px}.ap .post{border-top:1px dashed var(--line);padding-top:8px;font-size:14px}.ap .post b{color:var(--navy)}.ap .post small{display:block;color:var(--muted)}
+.ap .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.ap .row .btn{min-height:40px}
+.chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14.5px}
 .kwstat{display:grid;gap:6px;margin-top:10px}
 .kwstat div{border-radius:10px;padding:8px 10px;font-size:14px;background:#fff7ed;border:1px solid #fed7aa}
 .kwstat div.in3{background:#ecfdf5;border-color:#a7f3d0}
@@ -243,7 +260,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .ps .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #122349;padding-bottom:.06in}
 .ps .hd img{height:.4in;display:block}
 .ps .hd .t{text-align:right}.ps .hd .t b{display:block;font:800 15pt "Plus Jakarta Sans";color:#122349}.ps .hd .t span{font-size:9pt;color:#55657c}
-.ps .sh{display:flex;align-items:center;gap:.08in;margin-top:.14in}
+.ps .sh{display:flex;align-items:center;gap:.08in;margin-top:.11in}
 .ps .n{width:.26in;height:.26in;border-radius:50%;background:#122349;color:#fff;font:800 10.5pt "Plus Jakarta Sans";display:flex;align-items:center;justify-content:center;flex:none}
 .ps .sh h2{font-size:14pt}
 .ps .meta{display:grid;grid-template-columns:1.4fr .6fr 1.6fr;gap:.2in;margin-top:.06in;font-size:9.5pt}
@@ -265,9 +282,29 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .ps ol.g{margin:.05in 0 0;padding-left:.22in;font-size:10.5pt}.ps ol.g li{margin:.03in 0}
 .ps .svc{display:grid;grid-template-columns:repeat(5,1fr);gap:.08in;margin-top:.06in}
 .ps .svc div{background:#f1f5f9;border-radius:.08in;padding:.06in .08in}.ps .svc b{display:block;font:800 9.5pt "Plus Jakarta Sans";color:#122349}.ps .svc span{font-size:8.5pt;color:#55657c;line-height:1.25;display:block;margin-top:.02in}
-.ps .ft{display:flex;align-items:center;gap:.18in;margin-top:.14in;background:#eaf1f8;border-radius:.12in;padding:.1in .18in}
+.ps .ft{display:flex;align-items:center;gap:.18in;margin-top:.1in;background:#eaf1f8;border-radius:.12in;padding:.1in .18in}
 .ps .ft svg{width:.75in;height:.75in;flex:none}
 .ps .ft .tx{flex:1}.ps .ft h2{font-size:14pt;line-height:1.15}.ps .ft h2 em{font-style:normal;color:#c9540c;display:block}.ps .ft p{margin:.02in 0 0;font-size:9pt;color:#33445e}
+#printSheet .pplan{padding:0.3in 0.32in}
+.ps .twocol ol.g{font-size:10pt}
+.ps .twocol{display:grid;grid-template-columns:1fr .95in;gap:.16in;align-items:start}
+.ps .rq{text-align:center;font-size:7.5pt;color:#33445e;line-height:1.15;margin-top:.02in}.ps .rq svg{width:.78in;height:.78in;display:block;margin:0 auto .02in}.ps .rq b{display:block;font:800 8.5pt "Plus Jakarta Sans";color:#122349}
+.ps .row1{display:grid;grid-template-columns:1.25fr 1fr;gap:.18in;margin-top:.12in}
+.ps .card{border:1.5px solid #c9d6ea;border-radius:.12in;padding:.1in .14in}
+.ps .card h3{margin:0 0 .04in;font:800 11.5pt "Plus Jakarta Sans";color:#122349}
+.ps .scb{display:flex;align-items:baseline;gap:.12in}.ps .scb>b{font:800 34pt "Plus Jakarta Sans";color:#122349;line-height:1}.ps .scb>span{font-size:9.5pt;color:#55657c;line-height:1.35}.ps .scb strong{font:800 12pt "Plus Jakarta Sans";color:#122349}
+.ps .pb{display:grid;grid-template-columns:1.35in 1fr .42in;gap:.02in .08in;align-items:center;font-size:8.5pt;margin-top:.05in}
+.ps .pb i{height:.08in;background:#e2e8f0;border-radius:.04in;overflow:hidden}.ps .pb i em{display:block;height:100%;background:#e8721c}.ps .pb .v{text-align:right;color:#55657c}
+.ps .qrbox{display:flex;flex-direction:column;align-items:center;text-align:center}.ps .qrbox svg{width:1.55in;height:1.55in}
+.ps .qrbox p{margin:.04in 0 0;font-size:8.5pt;color:#33445e;line-height:1.3}
+.ps ol.qw{margin:.04in 0 0;padding-left:.22in;font-size:10pt}.ps ol.qw li{margin:0 0 .05in}.ps ol.qw b{display:block;font:800 10.5pt "Plus Jakarta Sans";color:#122349}
+.ps .row2{display:grid;grid-template-columns:1fr 1fr;gap:.18in;margin-top:.1in}
+.ps .sms{font-size:9.5pt;background:#f1f5f9;border-radius:.08in;padding:.07in .1in;line-height:1.35}
+.ps .tps{display:grid;grid-template-columns:1fr 1fr;gap:.1in;font-size:9pt}.ps .tps ul{margin:.02in 0 0;padding-left:.16in}.ps .tps b{font-size:9pt;color:#122349}
+.ps .pst{display:grid;grid-template-columns:1fr 1fr;gap:.08in .16in;margin-top:.06in}
+.ps .pst div{font-size:9pt;line-height:1.3;border-left:3px solid #e8721c;padding-left:.08in}.ps .pst b{display:block;font:800 9.5pt "Plus Jakarta Sans";color:#122349}.ps .pst small{display:block;color:#55657c;font-size:8pt}
+.ps .mini{display:grid;gap:.02in;width:1.6in}.ps .mini span{display:flex;align-items:center;justify-content:center;aspect-ratio:1;font:700 7.5pt Inter;color:#fff;border-radius:.03in}
+.ps .ft2{margin-top:.12in;text-align:center;font-size:9.5pt;color:#33445e;border-top:1.5px solid #122349;padding-top:.06in}.ps .ft2 b{color:#122349}
 .ps .ft .ct{text-align:right;font-size:9pt;color:#33445e;line-height:1.4}.ps .ft .ct b{display:block;font:800 12.5pt "Plus Jakarta Sans";color:#122349}
 </style>
 </head>
@@ -353,6 +390,14 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
     <p class="disc">Figures are what Google showed on the date checked, from the spot searched. Results change with location and time. "30+" photos means at least 30.</p>
   </section>
 
+  <!-- 4. free action plan -->
+  <section class="card hidden" id="s5">
+    <div class="sh"><div class="num">4</div><h2>Free action plan</h2></div>
+    <p class="hint" style="margin-top:4px">Theirs to keep: a score, their review QR code, 3 fixes for this week, a review text and ready-to-post updates. Prints as page 3.</p>
+    <div id="plan"></div>
+    <label class="chk"><input type="checkbox" id="printPlan" checked> Print this as page 3</label>
+  </section>
+
   <!-- optional map scan -->
   <section class="card" id="s4">
     <details>
@@ -405,7 +450,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 </div></dialog>
 
 <script type="module">
-import { haversineMi, fmtMiles, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress, gapReport } from "/core.js";
+import { haversineMi, fmtMiles, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas } from "/core.js";
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -803,17 +848,18 @@ function profFacts(b) {
     hoursListed: b.hoursListed === true ? true : b.hoursListed === false ? false : null,
     website: b.website ? true : (b.unclaimed === null || b.unclaimed === undefined ? null : false) };
 }
-function gapData() {
+function gapData() { const g = gapInputs(); return gapReport(g.keywords, { you: g.you, comps: g.comps }, { city: bizCity() }); }
+function gapInputs() {
   const live = S.results.filter(r => r.top3 && r.top3.length);
   const keywords = live.map(r => {
     const comps = r.top3.filter(p => !isMeRow(p));
     const core = coreOf(r);
     return { term: r.term, label: core.label, subject: core.subject, you: relFacts(r.matched || null, true, r), comps: comps.map(p => relFacts(p, false, r)) };
   });
-  const seen = new Set(), comps = [];
-  live.forEach(r => r.top3.forEach(p => { const k = p.data_id || p.title; if (!isMeRow(p) && !seen.has(k)) { seen.add(k); comps.push(profFacts(p)); } }));
+  const seen = new Set(), comps = [], compBiz = [];
+  live.forEach(r => r.top3.forEach(p => { const k = p.data_id || p.title; if (!isMeRow(p) && !seen.has(k)) { seen.add(k); comps.push(profFacts(p)); compBiz.push(p); } }));
   const youBiz = Object.assign({}, S.business, ...live.map(r => r.matched || {}).reverse(), { unclaimed: S.business.unclaimed, website: S.business.website, hoursListed: S.business.hoursListed ?? live.map(r => r.matched?.hoursListed).find(x => x !== undefined && x !== null) });
-  return gapReport(keywords, { you: profFacts(youBiz), comps }, { city: bizCity() });
+  return { keywords, you: profFacts(youBiz), comps, youBiz, compBiz };
 }
 const gapsLoading = () => S.results.some(r => r.webPending) || [S.business, ...S.results.flatMap(r => r.top3 || [])].some(b => b && b.data_id && (!det(b.data_id) || det(b.data_id).loading));
 function renderGaps() {
@@ -827,11 +873,58 @@ function renderGaps() {
     : `<li class="info">No single visible gap. The difference is likely in what this check can't see: links to the website, directory listings or profile age.</li>`;
   return rep;
 }
+/* ---------- 4. free action plan ---------- */
+function planData() {
+  const g = gapInputs(), rep = gapReport(g.keywords, { you: g.you, comps: g.comps }, { city: bizCity() });
+  const link = reviewLink(Object.assign({}, g.youBiz, { place_id: S.business.place_id || g.youBiz.place_id }));
+  const score = profileScore(g.you, g.comps);
+  const compScores = g.comps.map(c => profileScore(c, g.comps)).filter(Boolean).map(x => x.score);
+  const avg = compScores.length ? Math.round(compScores.reduce((a, b) => a + b, 0) / compScores.length) : null;
+  const labels = S.results.filter(r => r.top3).map(r => coreOf(r).label).filter(Boolean);
+  const mainLabel = (rep.fixes.find(f => f.key === "mentions")?.data?.label) || labels[0] || (S.business.category || "").toLowerCase();
+  const rv = d => { const x = det(d?.data_id); return x && x.reviews && !x.reviews.error ? x.reviews : null; };
+  return { rep, link, score, avg, wins: quickWins(rep, { reviewUrl: link && link.url }),
+    sms: reviewRequestText({ name: S.business.title, label: mainLabel }),
+    topics: topicsCompare(rv(g.youBiz), g.compBiz.map(rv)),
+    posts: postIdeas({ name: S.business.title, city: bizCity(), phone: S.business.phone || "", services: labels.length ? labels : [mainLabel] }),
+    scan: Object.values(S.scans || {}).find(sc => sc && sc.ranks && sc.ranks.every(x => x !== undefined)) || null };
+}
+let qrBusy = null;
+async function ensureQr(url) {
+  if (!url || (S.qr && S.qr.url === url)) return;
+  if (qrBusy === url) return; qrBusy = url;
+  try { const j = await api("/api/qr", { text: url }); S.qr = { url, svg: j.svg }; saveDraft(); renderPlan(); } catch { } finally { qrBusy = null; }
+}
+const qrSvg = url => (S.qr && S.qr.url === url ? S.qr.svg : "");
+function renderPlan() {
+  const sec = $("s5");
+  if (!S.business || !S.results.some(r => r.top3)) { sec.classList.add("hidden"); return; }
+  sec.classList.remove("hidden");
+  $("printPlan").checked = S.printPlan !== false;
+  if (gapsLoading()) { $("plan").innerHTML = `<p class="note"><span class="spin"></span>Builds when the numbers are in.</p>`; return; }
+  const P = planData();
+  if (P.link) ensureQr(P.link.url);
+  const sc = P.score;
+  $("plan").innerHTML = `<div class="ap">
+    <div class="box"><h3>Google profile score</h3>${sc ? `<div class="scorebig"><b>${sc.score}</b><span>out of 100${P.avg !== null ? ` &middot; the top 3 average <b style="font-size:16px;color:var(--navy)">${P.avg}</b>` : ""}</span></div>
+      <div class="bars">${sc.parts.map(x => `<div class="bar"><span>${esc(x.label)}</span><small>${x.points}/${x.max}${typeof x.v === "number" && x.ref !== null ? ` &middot; ${esc(fmtN(x.v))}${x.key === "replies" ? "%" : ""} vs ${esc(fmtN(Math.round(x.ref * 10) / 10))}${x.key === "replies" ? "%" : ""}` : ""}</small><i><em style="width:${Math.round(x.points / x.max * 100)}%"></em></i></div>`).join("")}</div>
+      <p class="note" style="margin:8px 0 0">Measured against the top 3 for these keywords (their median). Parts with no data are left out.</p>` : `<p class="note">Not enough data for a score.</p>`}</div>
+    <div class="box"><h3>Their Google review link</h3>${P.link ? `<div class="qr"><div class="code">${qrSvg(P.link.url) || '<span class="spin"></span>'}</div><div><p style="margin:0 0 6px">Print it for the counter, add it to invoices and text it after every job.${P.link.direct ? "" : " It opens their Google profile, where customers tap Write a review."}</p><a href="${esc(P.link.url)}" target="_blank" rel="noopener noreferrer">${esc(P.link.url)}</a><div class="row"><button class="btn alt" type="button" data-copy="${esc(P.link.url)}">Copy link</button></div></div></div>` : `<p class="note">No Google ID for this listing, so no review link. Open their profile and use Ask for reviews.</p>`}</div>
+    <div class="box"><h3>Do these 3 this week</h3><ol>${P.wins.map(w => `<li><b>${esc(w.title)}</b>${esc(w.how)}</li>`).join("")}</ol></div>
+    <div class="box"><h3>Text this after every job</h3><textarea readonly id="smsText">${esc(P.sms)}</textarea><div class="row"><button class="btn alt" type="button" data-copy-el="smsText">Copy text</button></div></div>
+    ${P.topics.known ? `<div class="box"><h3>What reviews talk about</h3><div class="tp"><div><b>Them</b><ul>${P.topics.you.map(t => `<li>${esc(t.keyword)} (${t.mentions})</li>`).join("") || "<li>No topics yet</li>"}</ul></div><div><b>The top 3</b><ul>${P.topics.top3.map(t => `<li>${esc(t.keyword)} (${t.mentions})</li>`).join("")}</ul></div></div>${P.topics.missing.length ? `<p class="note" style="margin:6px 0 0">The top 3 get praised for ${esc(P.topics.missing.map(t => t.keyword).join(", "))}. Their reviews don't mention these yet.</p>` : ""}</div>` : ""}
+    <div class="box"><h3>4 ready-to-post Google updates</h3><div class="posts">${P.posts.map((x, i) => `<div class="post"><b>${esc(x.title)}</b><div id="post${i}">${esc(x.text)}</div><small>Photo: ${esc(x.photo)}. Fill in the [brackets].</small><div class="row"><button class="btn ghost" type="button" data-copy-el="post${i}">Copy</button></div></div>`).join("")}</div></div>
+  </div>`;
+  $("plan").querySelectorAll("[data-copy],[data-copy-el]").forEach(b => b.addEventListener("click", async () => {
+    const t = b.dataset.copy || ($(b.dataset.copyEl).value ?? $(b.dataset.copyEl).textContent);
+    try { await navigator.clipboard.writeText(t); const o = b.textContent; b.textContent = "Copied"; setTimeout(() => (b.textContent = o), 1500); } catch { b.textContent = "Copy blocked"; }
+  }));
+}
 function renderSummary() {
   const sec = $("s3");
   if (!S.business || !S.results.some(r => r.top3)) { sec.classList.add("hidden"); return; }
   sec.classList.remove("hidden");
-  renderGaps();
+  renderGaps(); renderPlan();
   const b = S.business, d = det(b.data_id) || {};
   // Categories: every one Google has shown for them (listing + each keyword match) vs the top 3's.
   const catSet = new Map(), add = (m, c) => { const k = String(c || "").trim(); if (k && !m.has(k.toLowerCase())) m.set(k.toLowerCase(), k); };
@@ -875,9 +968,37 @@ function printRows(r) {
   return rowHtml(youRank, S.business.title, you, true, "you") +
     top.map((p, k) => rowHtml(String(k + 1), p ? p.title : "", p, false, (isMe(p) ? "circ " : "") + (k === 2 ? "last" : ""))).join("");
 }
+// Page 3: the free action plan, theirs to keep.
+function planPage(P) {
+  const sc = P.score, logo = document.querySelector(".top .logo img").src;
+  const colors = { good: "#16a34a", mid: "#d97706", low: "#dc2626", none: "#94a3b8" };
+  const map = P.scan ? (() => { const n = P.scan.n, ranks = P.scan.ranks; const st = scanSummary(ranks.map(x => (x === "err" ? undefined : x)));
+    return `<div class="card"><h3>Where you show up: &ldquo;${esc(P.scan.term)}&rdquo;</h3><div style="display:flex;gap:.16in;align-items:center"><div class="mini" style="grid-template-columns:repeat(${n},1fr)">${ranks.map((r, i) => `<span style="background:${colors[rankColor(r === "err" || r === undefined ? null : r)]}${i === (n * n - 1) / 2 ? ";outline:2px solid #122349" : ""}">${r && r !== "err" ? r : "-"}</span>`).join("")}</div>
+      <p style="margin:0;font-size:9pt;line-height:1.35">Each square is a spot ${P.scan.sp} mi apart around your business (outlined). The number is your rank there. Green: top 3. Orange: 4 to 10. Red: 11+. Gray: not found.<br><b>Top 3 in ${st.top3} of ${st.checked} spots.</b></p></div></div>`; })() : "";
+  const posts = map && P.topics.known ? P.posts.slice(0, 2) : P.posts; // keep page 3 on one sheet
+  return `<div class="pp pplan"><div class="ps">
+    <div class="hd"><img src="${logo}" alt="OnCall Local"><div class="t"><b>Your Free Action Plan</b><span>For ${esc(S.business.title)} &middot; ${esc(S.date)}</span></div></div>
+    <div class="row1">
+      <div class="card"><h3>Your Google profile score</h3>${sc ? `<div class="scb"><b>${sc.score}</b><span>out of 100${P.avg !== null ? `<br>The top 3 average <strong>${P.avg}</strong>` : ""}</span></div>
+        <div class="pb">${sc.parts.map(x => `<span>${esc(x.label)}</span><i><em style="width:${Math.round(x.points / x.max * 100)}%"></em></i><span class="v">${x.points}/${x.max}</span>`).join("")}</div>
+        <p class="note">Measured against the top 3 for your keywords, on ${esc(S.date)}.</p>` : `<p class="note">Not enough data for a score.</p>`}</div>
+      <div class="card qrbox">${P.link && qrSvg(P.link.url) ? `<h3>Your Google review link</h3>${qrSvg(P.link.url)}<p>Put this by the register, on invoices and in your follow-up texts. Customers scan it and ${P.link.direct ? "the review box opens" : "tap Write a review"}.</p>` : `<h3>Your Google review link</h3><p>Open your profile on Google and tap Ask for reviews to get your link.</p>`}</div>
+    </div>
+    <div class="sh"><div class="n">1</div><h2>Do These 3 This Week</h2></div>
+    <ol class="qw">${P.wins.map(w => `<li><b>${esc(w.title)}</b>${esc(w.how)}</li>`).join("")}</ol>
+    <div class="row2">
+      <div class="card"><h3>Text this after every job</h3><div class="sms">${esc(P.sms)}</div></div>
+      ${P.topics.known ? `<div class="card"><h3>What your reviews talk about</h3><div class="tps"><div><b>You</b><ul>${P.topics.you.slice(0, 5).map(t => `<li>${esc(t.keyword)} (${t.mentions})</li>`).join("") || "<li>Not enough yet</li>"}</ul></div><div><b>The top 3</b><ul>${P.topics.top3.slice(0, 5).map(t => `<li>${esc(t.keyword)} (${t.mentions})</li>`).join("")}</ul></div></div></div>` : map}
+    </div>
+    ${P.topics.known && map ? `<div style="margin-top:.1in">${map}</div>` : ""}
+    <div class="sh"><div class="n">2</div><h2>Ready-to-Post Google Updates</h2></div>
+    <div class="pst">${posts.map(x => `<div><b>${esc(x.title)}</b>${esc(x.text)}<small>Add a photo: ${esc(x.photo)}. Fill in the [brackets].</small></div>`).join("")}</div>
+    <div class="ft2">Want us to handle all of this for you? <b>972-608-3131</b> &middot; info@oncalllocal.com &middot; oncalllocal.com</div>
+  </div></div>`;
+}
 function buildPrintSheet() {
   const kws = [0, 1, 2].map(i => S.results[i] || { term: S.keywords[i] || "" });
-  const rep = gapData(), fixes = rep.fixes.filter(f => !f.info).slice(0, 5);
+  const P = planData(), rep = P.rep, fixes = rep.fixes.filter(f => !f.info).slice(0, 5);
   const gaps = fixes.length ? fixes.map(f => f.short) : rep.fixes.filter(f => f.info).map(f => f.short).slice(0, 1);
   $("printSheet").innerHTML = `<div class="pp pfront"><flyer-front></flyer-front></div><div class="pp pback"><div class="ps">
     <div class="hd"><img src="${document.querySelector(".top .logo img").src}" alt="OnCall Local"><div class="t"><b>Your Google Visibility Snapshot</b><span>Prepared for ${esc(S.business.title)} by OnCall Local</span></div></div>
@@ -889,11 +1010,11 @@ function buildPrintSheet() {
         : `<tr class="you"><td>#</td><td class="l">${esc(S.business.title)}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>` + [1, 2, 3].map(k => `<tr class="${k === 3 ? "last" : ""}"><td>${k}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join(""))).join("")}</tbody></table>
     <p class="note">Rank 30+ means not in the first 30 results. A highlighted top-3 row is your business. Miles away: distance from where the search was made. Photos: 30+ means 30 or more. Ads are not counted. Results change with location and time.</p>
     <div class="sh"><div class="n">2</div><h2>Your Biggest Gaps vs. the Top 3</h2></div>
-    <ol class="g">${(gaps.length ? gaps : [rep.status.length && rep.status.every(x => x.inTop3) ? "In the top 3 for every keyword checked. Keep the review pace and posts going to hold it." : "No major gaps found in this check."]).map(g => `<li>${esc(g)}</li>`).join("")}</ol>
+    <div class="${P && P.link && qrSvg(P.link.url) ? "twocol" : ""}"><ol class="g">${(gaps.length ? gaps : [rep.status.length && rep.status.every(x => x.inTop3) ? "In the top 3 for every keyword checked. Keep the review pace and posts going to hold it." : "No major gaps found in this check."]).map(g => `<li>${esc(g)}</li>`).join("")}</ol>${P && P.link && qrSvg(P.link.url) ? `<div class="rq">${qrSvg(P.link.url)}<b>Your review link</b></div>` : ""}</div>
     <div class="sh"><h2>We Keep Your Google Profile Working for You</h2></div>
     <div class="svc"><div><b>Stay Visible</b><span>Full profile setup plus ongoing tune-ups.</span></div><div><b>Stay Active</b><span>Posts, photos and updates that show you&rsquo;re open.</span></div><div><b>Stay Accurate</b><span>Same name, address and phone on supported directories.</span></div><div><b>Build Trust</b><span>Easy review requests, plus replies to reviews.</span></div><div><b>Track Progress</b><span>We monitor visibility and results, then keep improving.</span></div></div>
     <div class="ft">${QR_SVG}<div class="tx"><h2>Want the full picture?<em>Get Your FREE Google Visibility Audit</em></h2><p>Scan the code, or call and we&rsquo;ll walk you through it.</p></div><div class="ct"><b>972-608-3131</b>info@oncalllocal.com<br>oncalllocal.com</div></div>
-  </div></div>`;
+  </div></div>${S.printPlan !== false ? planPage(P) : ""}`;
   // Page 1: the flyer front, rendered in a Shadow DOM so its styles stay separate from the app's.
   const host = $("printSheet").querySelector("flyer-front");
   if (FRONT && host) {
@@ -901,11 +1022,12 @@ function buildPrintSheet() {
     root.innerHTML = `<style>${FRONT.css}\n:host{display:block}</style><div class="flyer-root mode-office">${FRONT.html}</div>`;
   } else if (host) host.parentElement.remove(); // front missing: still print the filled-in back
 }
-$("btnPrint").addEventListener("click", () => {
+$("btnPrint").addEventListener("click", async () => {
   if (!S.business || !S.results.some(r => r.top3)) return show("sheetMsg", "err", "Run the comparison first.");
   if (S.results.some(r => r.top3) && Object.values(S.details).some(d => d && d.loading)) return show("sheetMsg", "warn", "Still loading some numbers. Try again in a moment.");
+  const P0 = planData(); if (P0.link) await ensureQr(P0.link.url);
   buildPrintSheet();
-  show("sheetMsg", "info", "Prints 2 pages: front, then the filled-in back. Print double-sided (flip on long edge), or choose Save as PDF on a phone to text or email it.");
+  show("sheetMsg", "info", (S.printPlan !== false ? "Prints 3 pages: front, the filled-in back, then the free action plan." : "Prints 2 pages: front, then the filled-in back.") + " Print double-sided (flip on long edge), or choose Save as PDF on a phone to text or email it.");
   try { window.print(); } catch { show("sheetMsg", "err", "This browser blocked printing. Try Chrome or Safari."); }
 });
 
@@ -1020,6 +1142,7 @@ async function openHistory() {
 }
 const gbpLinkSafe = name => esc(name || "Unnamed");
 $("btnHist").addEventListener("click", openHistory);
+$("printPlan").addEventListener("change", () => { S.printPlan = $("printPlan").checked; saveDraft(); });
 $("btnHistClose").addEventListener("click", () => $("dlgHist").close());
 async function openSaved() {
   $("savedWhere").textContent = health.hasKV ? "Synced across your devices." : "Stored on this device. Add the PROSPECTS storage in Cloudflare to sync.";
@@ -1072,7 +1195,7 @@ async function runScan(term) {
     else if (S.scan.errors) show("scanMsg", "warn", `${S.scan.errors} spot(s) failed and were left out.`);
     saveDraft(); if (S.pullId && S.results.some(r => r.top3)) savePull();
   } catch (err) { show("scanMsg", "err", err.message); }
-  finally { busy("btnScan", false); $("btnStop").classList.add("hidden"); scanCtl = null; renderResults(); renderScan(); }
+  finally { busy("btnScan", false); $("btnStop").classList.add("hidden"); scanCtl = null; renderResults(); renderSummary(); renderScan(); }
 }
 function renderScanKw() {
   const sel = $("scanKw"), kws = S.keywords.map(k => k.trim()).filter(Boolean), cur = sel.value || S.scan?.term || kws[0] || "";

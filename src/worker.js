@@ -10,6 +10,7 @@
 // Optional:             DETAILS_CACHE_DAYS (default 7)
 // Test-only overrides:  SERPER_BASE, SERPAPI_BASE, CENSUS_BASE, NOMINATIM_BASE, ALLOW_LINK_HOST, ALLOW_PRIVATE_FETCH
 
+import qrcode from "qrcode-generator";
 import { parseLocal, findTarget, matchScore, normalizeUrl, parseMapsUrl, LINK_HOSTS, haversineMi,
   countRecent, replyRate, WINDOW_DAYS, PHOTO_CAP, cleanSuggestions, keywordCore, extractPage, siteRelevance, sameSite, hostOf, hasAllStems } from "./core.js";
 import PAGE_HTML from "./page.html";
@@ -57,6 +58,7 @@ export default {
         case "/api/selftest": out = await apiSelftest(body, ctx); break;
         case "/api/prospects": out = await apiProspects(request, body, env, url); break;
         case "/api/pulls": out = await apiPulls(request, body, env, url); break;
+        case "/api/qr": out = apiQr(body); break;
         default: return json({ error: "Unknown endpoint." }, 404);
       }
       if (out && typeof out === "object" && !Array.isArray(out)) {
@@ -431,6 +433,19 @@ async function apiSelftest(body, ctx) {
 }
 
 // Saved prospects (optional KV). Each prospect is one key: p:<id>.
+// QR code (SVG) for a business's Google review link. Only Google review/profile links are encoded.
+function apiQr(body) {
+  const text = String(body.text || "");
+  if (!/^https:\/\/(search\.google\.com\/local\/writereview\?placeid=[A-Za-z0-9_-]{16,}|maps\.google\.com\/\?cid=\d{1,20})$/.test(text))
+    throw userErr("Only a Google review link can be turned into a QR code.", 400, "input");
+  const q = qrcode(0, "M"); q.addData(text); q.make();
+  const n = q.getModuleCount(), quiet = 4, size = n + quiet * 2;
+  let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + quiet} ${r + quiet}h1v1h-1z`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="QR code: Google review link"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  return { svg, modules: n };
+}
+
 // Every comparison run is kept as a "pull" so you can look back and see ranks change over time.
 // Key h:<id>; the list view reads only the metadata (business, spot, keywords and ranks).
 async function apiPulls(request, body, env, url) {

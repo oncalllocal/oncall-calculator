@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
   daysAgo, countRecent, replyRate, findGaps, parseMapsUrl, looksLikeUrl, normalizeUrl, gridPoints, scanSummary,
-  rankColor, suggestKeywords, cidFromDataId, gbpUrl, cleanSuggestions, NICHE_KEYWORDS, stem, keywordCore, cityFromAddress, reviewMentions, extractPage, siteRelevance, sameSite, hostOf, keywordPlan, gapReport } from "../src/core.js";
+  rankColor, suggestKeywords, cidFromDataId, gbpUrl, cleanSuggestions, NICHE_KEYWORDS, stem, keywordCore, cityFromAddress, reviewMentions, extractPage, siteRelevance, sameSite, hostOf, keywordPlan, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas } from "../src/core.js";
 
 const close = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} != ${b}`);
 const NOW = Date.parse("2026-12-02T18:00:00Z");
@@ -268,4 +268,40 @@ test("gap report: unknowns never become gaps; basics come first", () => {
   const top = gapReport([{ term: "x", you: { rank: 1, reviews: 5 }, comps: [{ reviews: 500 }] }], { you: { reviews: 5, newReviews: 9 }, comps: [{ reviews: 500, newReviews: 9 }] });
   assert.deepEqual(top.fixes, []); assert.equal(top.status[0].inTop3, true);
   assert.deepEqual(gapReport([], {}), { status: [], fixes: [] });
+});
+
+test("action plan: review link", () => {
+  assert.deepEqual(reviewLink({ place_id: "ChIJAllenHairStudio_0001" }), { url: "https://search.google.com/local/writereview?placeid=ChIJAllenHairStudio_0001", direct: true });
+  assert.deepEqual(reviewLink({ place_id: "bad id", data_id: "0x1:0xff" }), { url: "https://maps.google.com/?cid=255", direct: false });
+  assert.equal(reviewLink({ place_id: "short" }), null); assert.equal(reviewLink(null), null);
+});
+
+test("action plan: profile score vs the top 3", () => {
+  const comps = [{ reviews: 400, newReviews: 20, posts: 12, photos: 30, photosCapped: true, replyPct: 100, rating: 4.9, unclaimed: false, website: true, hoursListed: true },
+                 { reviews: 200, newReviews: 10, posts: 6, photos: 30, photosCapped: true, replyPct: 90, rating: 4.8, website: true }];
+  const s1 = profileScore({ reviews: 150, newReviews: 3, posts: 0, photos: 7, photosCapped: false, replyPct: 33, rating: 4.5, unclaimed: false, website: false, hoursListed: true }, comps);
+  const pts = Object.fromEntries(s1.parts.map(x => [x.key, x.points]));
+  assert.deepEqual(pts, { reviews: 13, pace: 4, posts: 0, photos: 2, replies: 3, rating: 7, basics: 7 });
+  assert.equal(s1.score, 36); assert.equal(s1.measured, 7);
+  const full = profileScore(comps[0], comps); assert.ok(full.score >= 95, String(full.score));
+  // unknown parts are left out, not scored as zero
+  const part = profileScore({ reviews: 300, rating: null, posts: null }, comps);
+  assert.deepEqual(part.parts.map(x => x.key), ["reviews"]); assert.equal(part.score, 100);
+  assert.equal(profileScore({}, comps), null); assert.equal(profileScore(null, comps), null);
+});
+
+test("action plan: quick wins, texts, topics, posts", () => {
+  const rep = { fixes: [{ key: "page" }, { key: "category", data: { category: "Junk removal service" } }, { key: "pace", data: { perMonth: "6.7" } }, { key: "reviews" }, { key: "mentions", data: { label: "hot tub removal" } }, { key: "distance", info: true }] };
+  const w = quickWins(rep, { reviewUrl: "https://x" });
+  assert.deepEqual(w.map(x => x.key), ["category", "pace", "mentions"]);
+  assert.match(w[0].title, /"Junk removal service"/); assert.match(w[1].how, /review QR code .* about 6\.7 new reviews a month/); assert.match(w[2].how, /hot tub removal we did/);
+  assert.deepEqual(quickWins({ fixes: [{ key: "pace", data: { perMonth: "3" } }] }).map(x => x.key), ["pace", "keep-posts", "keep-replies"]);
+  assert.equal(quickWins({ fixes: [] }).length, 3);
+  assert.equal(reviewRequestText({ name: "Junk Guys", label: "hot tub removal" }), "Hi [first name], thanks for choosing Junk Guys! Would you leave us a quick Google review? It really helps. If you can, mention the hot tub removal we did. Here's the link: [review link]");
+  const t = topicsCompare({ topics: [{ keyword: "Price", mentions: 5 }, { keyword: "crew", mentions: 3 }] }, [{ topics: [{ keyword: "hot tub", mentions: 9 }, { keyword: "price", mentions: 4 }] }, { topics: [{ keyword: "Hot tub", mentions: 3 }] }, null]);
+  assert.deepEqual(t.top3[0], { keyword: "hot tub", mentions: 12 }); assert.deepEqual(t.missing.map(x => x.keyword), ["hot tub"]); assert.equal(t.you[0].keyword, "price");
+  assert.equal(topicsCompare(null, []).known, false);
+  const p = postIdeas({ name: "Junk Guys", city: "McKinney", phone: "972-555-1234", services: ["hot tub removal", "Hot tub removal", "refrigerator pickup"] });
+  assert.equal(p.length, 4); assert.equal(p[0].title, "Hot tub removal in McKinney"); assert.match(p[1].text, /refrigerator pickup job in \[neighborhood\], McKinney/); assert.match(p[0].text, /Call 972-555-1234/);
+  p.forEach(x => assert.ok(!/[–—]/.test(x.text + x.title)));
 });

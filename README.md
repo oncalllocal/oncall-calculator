@@ -67,6 +67,18 @@ One ranked list built from every keyword and every number above: what's keeping 
 - Unknown values never create a gap. Keywords already in the top 3 don't add keyword-specific gaps.
 - The printed back shows the top 5 as one line each. Copy summary includes the full list.
 
+## Free action plan (section 4, printed as page 3)
+A leave-behind that's theirs to keep, built from the same data (no extra searches except a free QR code):
+- **Google profile score** out of 100, next to the top 3's average. Seven measured parts: reviews (25), new reviews in 90 days (20), posts in 90 days (15), photos (10), replies to reviews (10), rating (10), profile basics: claimed, website, hours (10). Each part is measured against the median of the top 3; parts with no data are left out and the rest scaled to 100.
+- **Their Google review link and QR code** (the direct "write a review" box when Google gives a place ID, otherwise their profile). Also printed on the back next to the gaps.
+- **Do these 3 this week:** the top do-it-yourself fixes from the gap report (category, review link, ask customers to name the job, replies, posts, photos, hours), with how-to steps.
+- **Review request text** that asks customers to mention the service.
+- **What reviews talk about:** their Google review topics next to the top 3's.
+- **4 ready-to-post Google updates** for their services and city. [Brackets] are for the owner to fill in; nothing is claimed on their behalf.
+- **Where you show up:** the map coverage grid, if one was run.
+
+Untick "Print this as page 3" to print only the 2-page flyer.
+
 ## History
 Every comparison run is saved automatically as a "pull" (with the PROSPECTS storage: on all devices; without it: the newest 25 on this phone). Tap **History** at the top:
 - Pulls are grouped by business, newest first, with each keyword's rank and the change since the last pull of that keyword (green up, red down, = no change).

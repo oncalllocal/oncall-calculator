@@ -2,7 +2,7 @@
 // Response shapes follow SerpApi's documented google_maps, google_maps_reviews, google_maps_posts and google_maps_photos APIs.
 import http from "node:http";
 const CENTER = { lat: 33.1031, lng: -96.6706 };
-const ME = { title: "Allen Hair Studio", data_id: "0xa:0x100", place_id: "PME", data_cid: "256", address: "100 Main St, Allen, TX 75013", phone: "(972) 555-1234", rating: 4.5, reviews: 88, type: "Hair salon", types: ["Hair salon"], gps_coordinates: { latitude: CENTER.lat, longitude: CENTER.lng }, hours: "Open ⋅ Closes 7 PM" };
+const ME = { title: "Allen Hair Studio", data_id: "0xa:0x100", place_id: "ChIJAllenHairStudio_0001", data_cid: "256", address: "100 Main St, Allen, TX 75013", phone: "(972) 555-1234", rating: 4.5, reviews: 88, type: "Hair salon", types: ["Hair salon"], gps_coordinates: { latitude: CENTER.lat, longitude: CENTER.lng }, hours: "Open ⋅ Closes 7 PM" };
 const stats = { total: 0 };
 const now = Date.now(), ago = d => new Date(now - d * 86400000).toISOString();
 const send = (res, code, obj) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(obj)); };
