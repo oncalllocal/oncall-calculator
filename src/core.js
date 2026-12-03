@@ -864,7 +864,7 @@ export function quickWins(report, { reviewUrl = null } = {}) {
     claim: () => ({ title: "Claim the Google profile", how: "Go to business.google.com, search the business name and follow the steps to verify it." }),
     category: f => ({ title: `Make "${f.data.category}" a category`, how: `On Google, search the business name, tap Edit profile, then Business category. Make "${f.data.category}" the primary category if it fits, or add it.` }),
     pace: f => ({ title: "Text the review link after every job", how: `${reviewUrl ? "Use the review QR code and link in this plan. " : ""}Send it the same day. Target: about ${f.data.perMonth} new reviews a month.` }),
-    mentions: f => ({ title: `Ask customers to mention "${f.data.label}"`, how: `Add one line to the review request: "If you can, mention the ${f.data.label} we did." Google reads review text.` }),
+    mentions: f => ({ title: `Ask customers to mention "${f.data.label}"`, how: `Add one line to the review request: "If you can, include the words '${f.data.label}' in your review." Google reads review text.` }),
     replies: () => ({ title: "Reply to every review", how: "Start with the newest. Thank them by name and mention the service and city." }),
     hours: () => ({ title: "Add opening hours", how: "Edit profile, then Hours. Add holiday hours too, so the profile never shows the wrong hours." }),
     posts: () => ({ title: "Post one update this week", how: "A real job photo, what was done and the city. It takes about 5 minutes in the Google Maps app." }),
@@ -884,7 +884,7 @@ export function quickWins(report, { reviewUrl = null } = {}) {
 
 /** A review request text that asks for the job by name. */
 export function reviewRequestText({ name = "", label = "" } = {}) {
-  return `Hi [first name], thanks for choosing ${name || "us"}! Would you leave us a quick Google review? It really helps.${label ? ` If you can, mention the ${label} we did.` : ""} Here's the link: [review link]`;
+  return `Hi [first name], thanks for choosing ${name || "us"}! Would you leave us a quick Google review? It really helps.${label ? ` If you can, include the words "${label}" in your review. It helps neighbors searching for that find us.` : ""} Here's the link: [review link]`;
 }
 
 /** What reviews talk about: their Google review topics next to the top 3's (summed). */
@@ -900,12 +900,21 @@ export function topicsCompare(you, comps) {
 /** Four ready-to-post Google updates. Brackets are for the owner to fill in; nothing is claimed for them. */
 export function postIdeas({ name = "", city = "", phone = "", services = [] } = {}) {
   const sv = [...new Set(services.map(x => String(x || "").trim().toLowerCase()).filter(Boolean))];
-  const a = sv[0] || "our service", b = sv[1] || a, c = sv[2] || a;
+  const a = sv[0] || "", b = sv[1] || a;
   const inCity = city ? ` in ${city}` : "", call = phone ? ` Call ${phone}` : " Call us";
   return [
-    { title: `${cap(a)}${inCity}`, text: `Need ${a}${inCity}? [One line on how you do it.]${call} or tap Call to book.`, photo: `A recent ${a} job` },
-    { title: "Recent job", text: `Just finished a ${b} job in [neighborhood]${city ? ", " + city : ""}. [What you did, in one line.] Need the same?${call}.`, photo: "Before and after" },
+    { title: a ? `${cap(a)}${inCity}` : `Serving ${city || "the area"}`, text: `${a ? `Looking for ${withArticle(a)}${inCity}?` : `Serving${inCity || " the area"}.`} [One line on what you do and why people pick you.]${call} or tap Call to book.`, photo: "A recent job or your team at work" },
+    { title: "Recent work", text: `A recent job in [neighborhood]${city ? ", " + city : ""}: [what you did, in one line]. Need the same?${call}.`, photo: "Before and after" },
     { title: "Thank you", text: `Thank you${city ? ", " + city : ""}! Every review helps neighbors find a business they can trust. If ${name || "we"} helped you, we'd love a quick Google review.`, photo: "Your team" },
-    { title: "Question we get a lot", text: `"[A question customers ask about ${c}]" [Your answer in two lines.] Have another question?${call}.`, photo: `Your ${c} work` },
+    { title: "Question we get a lot", text: `"[A question customers often ask${b ? ` about ${b}` : ""}]" [Your answer in two lines.] Have another question?${call}.`, photo: "Your place or your work" },
   ];
+}
+
+// "a chiropractor", "a hair salon", but "hot tub removal" and "pizza" stay as they are.
+const KIND = /(er|or|ist|ian|ant|man|salon|shop|studio|store|company|center|centre|clinic|agency|restaurant|bar|cafe|spa|gym|firm|office|service|contractor|attorney|vet|daycare|school|hotel|church|bakery|florist|realtor|dentist|groomer)$/;
+const NOT_KIND = /(repair|removal|cleaning|installation|replacement|care|pickup|hauling|washing|service[s]? near me|painting|roofing|plumbing|landscaping|remodeling|lessons|classes|treatment|therapy|delivery|food|catering|detailing|towing)$/;
+export function withArticle(label) {
+  const t = String(label || "").trim();
+  if (!t || NOT_KIND.test(t) || !KIND.test(t)) return t;
+  return (/^[aeiou]/i.test(t) ? "an " : "a ") + t;
 }

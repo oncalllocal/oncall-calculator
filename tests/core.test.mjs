@@ -294,15 +294,18 @@ test("action plan: quick wins, texts, topics, posts", () => {
   const rep = { fixes: [{ key: "page" }, { key: "category", data: { category: "Junk removal service" } }, { key: "pace", data: { perMonth: "6.7" } }, { key: "reviews" }, { key: "mentions", data: { label: "hot tub removal" } }, { key: "distance", info: true }] };
   const w = quickWins(rep, { reviewUrl: "https://x" });
   assert.deepEqual(w.map(x => x.key), ["category", "pace", "mentions"]);
-  assert.match(w[0].title, /"Junk removal service"/); assert.match(w[1].how, /review QR code .* about 6\.7 new reviews a month/); assert.match(w[2].how, /hot tub removal we did/);
+  assert.match(w[0].title, /"Junk removal service"/); assert.match(w[1].how, /review QR code .* about 6\.7 new reviews a month/); assert.match(w[2].how, /include the words 'hot tub removal' in your review/);
   assert.deepEqual(quickWins({ fixes: [{ key: "pace", data: { perMonth: "3" } }] }).map(x => x.key), ["pace", "keep-posts", "keep-replies"]);
   assert.equal(quickWins({ fixes: [] }).length, 3);
-  assert.equal(reviewRequestText({ name: "Junk Guys", label: "hot tub removal" }), "Hi [first name], thanks for choosing Junk Guys! Would you leave us a quick Google review? It really helps. If you can, mention the hot tub removal we did. Here's the link: [review link]");
+  assert.equal(reviewRequestText({ name: "Junk Guys", label: "hot tub removal" }), 'Hi [first name], thanks for choosing Junk Guys! Would you leave us a quick Google review? It really helps. If you can, include the words "hot tub removal" in your review. It helps neighbors searching for that find us. Here\'s the link: [review link]');
+  assert.ok(!/the chiropractor we did/.test(reviewRequestText({ name: "Allen Chiro", label: "chiropractor" })));
   const t = topicsCompare({ topics: [{ keyword: "Price", mentions: 5 }, { keyword: "crew", mentions: 3 }] }, [{ topics: [{ keyword: "hot tub", mentions: 9 }, { keyword: "price", mentions: 4 }] }, { topics: [{ keyword: "Hot tub", mentions: 3 }] }, null]);
   assert.deepEqual(t.top3[0], { keyword: "hot tub", mentions: 12 }); assert.deepEqual(t.missing.map(x => x.keyword), ["hot tub"]); assert.equal(t.you[0].keyword, "price");
   assert.equal(topicsCompare(null, []).known, false);
   const p = postIdeas({ name: "Junk Guys", city: "McKinney", phone: "972-555-1234", services: ["hot tub removal", "Hot tub removal", "refrigerator pickup"] });
-  assert.equal(p.length, 4); assert.equal(p[0].title, "Hot tub removal in McKinney"); assert.match(p[1].text, /refrigerator pickup job in \[neighborhood\], McKinney/); assert.match(p[0].text, /Call 972-555-1234/);
+  assert.equal(p.length, 4); assert.equal(p[0].title, "Hot tub removal in McKinney"); assert.match(p[0].text, /^Looking for hot tub removal in McKinney\?/); assert.match(p[1].text, /A recent job in \[neighborhood\], McKinney/); assert.match(p[0].text, /Call 972-555-1234/);
+  assert.match(postIdeas({ city: "Allen", services: ["chiropractor"] })[0].text, /^Looking for a chiropractor in Allen\?/);
+  assert.match(postIdeas({ city: "Allen", services: ["emergency plumber"] })[0].text, /^Looking for an emergency plumber in Allen\?/);
   p.forEach(x => assert.ok(!/[–—]/.test(x.text + x.title)));
 });
 
