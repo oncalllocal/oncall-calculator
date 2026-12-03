@@ -314,17 +314,21 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .ps .card{border:1.5px solid #c9d6ea;border-radius:.12in;padding:.1in .14in}
 .ps .card h3{margin:0 0 .04in;font:800 11.5pt "Plus Jakarta Sans";color:#122349}
 .ps .scb{display:flex;align-items:baseline;gap:.12in}.ps .scb>b{font:800 34pt "Plus Jakarta Sans";color:#122349;line-height:1}.ps .scb>span{font-size:9.5pt;color:#55657c;line-height:1.35}.ps .scb strong{font:800 12pt "Plus Jakarta Sans";color:#122349}
-.ps .pb{display:grid;grid-template-columns:1.35in 1fr .42in;gap:.02in .08in;align-items:center;font-size:8.5pt;margin-top:.05in}
+.ps .pb{display:grid;grid-template-columns:1.35in 1fr .42in;gap:.01in .08in;align-items:center;font-size:8.5pt;line-height:1.15;margin-top:.04in}
 .ps .pb i{height:.08in;background:#e2e8f0;border-radius:.04in;overflow:hidden}.ps .pb i em{display:block;height:100%;background:#e8721c}.ps .pb .v{text-align:right;color:#55657c}
-.ps .qrbox{display:flex;flex-direction:column;align-items:center;text-align:center}.ps .qrbox svg{width:1.55in;height:1.55in}
+.ps .qrbox{display:flex;flex-direction:column;align-items:center;text-align:center}.ps .qrbox svg{width:1.4in;height:1.4in}
 .ps .qrbox p{margin:.04in 0 0;font-size:8.5pt;color:#33445e;line-height:1.3}
-.ps ol.qw{margin:.04in 0 0;padding-left:.22in;font-size:10pt}.ps ol.qw li{margin:0 0 .05in}.ps ol.qw b{display:block;font:800 10.5pt "Plus Jakarta Sans";color:#122349}
+.ps ol.qw{margin:.04in 0 0;padding-left:.22in;font-size:10pt}.ps ol.qw li{margin:0 0 .03in}.ps ol.qw b{display:block;font:800 10.5pt "Plus Jakarta Sans";color:#122349}
 .ps .row2{display:grid;grid-template-columns:1fr 1fr;gap:.18in;margin-top:.1in}.ps .row2>:only-child{grid-column:1/-1}
 .ps .sms{font-size:9.5pt;background:#f1f5f9;border-radius:.08in;padding:.07in .1in;line-height:1.35}
 .ps .tps{display:grid;grid-template-columns:1fr 1fr;gap:.1in;font-size:9pt}.ps .tps ul{margin:.02in 0 0;padding-left:.16in}.ps .tps b{font-size:9pt;color:#122349}
 .ps .pst{display:grid;grid-template-columns:1fr 1fr;gap:.08in .16in;margin-top:.06in}
 .ps .pst div{font-size:9pt;line-height:1.3;border-left:3px solid #e8721c;padding-left:.08in}.ps .pst b{display:block;font:800 9.5pt "Plus Jakarta Sans";color:#122349}.ps .pst small{display:block;color:#55657c;font-size:8pt}
 .ps .mini{display:grid;gap:.02in;width:1.25in;flex:none}.ps .mini span{display:flex;align-items:center;justify-content:center;aspect-ratio:1;font:700 7.5pt Inter;color:#fff;border-radius:.03in}
+.ps .dailyp{margin-top:.1in;border-color:#e8721c;padding-top:.08in;padding-bottom:.06in}.ps .dailyp .dg{display:grid;grid-template-columns:2.15in 1fr;gap:.16in;align-items:center}
+.ps .spd{display:flex;gap:.08in;align-items:center}.ps .spd>b{font:800 22pt/1 "Plus Jakarta Sans";color:#e8721c;flex:none}.ps .spd span{font-size:9pt;line-height:1.25;color:#122349;font-weight:600}
+.ps .dailyp p.src{margin:.03in 0 0;font-size:7pt;color:#55657c}
+.ps .dl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:.04in .12in;font-size:8.5pt;line-height:1.25}.ps .dl li{padding-left:.2in;position:relative}.ps .dl li::before{content:"";position:absolute;left:0;top:.02in;width:.11in;height:.11in;border:1.5px solid #122349;border-radius:.02in}.ps .dl b{font:800 9.5pt "Plus Jakarta Sans";color:#122349;margin-right:.04in}
 .ps .goalp{margin-top:.1in;background:#122349;color:#fff;border-radius:.1in;padding:.07in .14in;font-size:10pt}.ps .goalp b{font:800 11pt "Plus Jakarta Sans"}
 .ps .worthp{margin-top:.1in;border-color:#e8721c}.ps .worthp p.bold{font:800 10.5pt "Plus Jakarta Sans";color:#122349;line-height:1.35}.ps .worthp p{margin:.03in 0 0;font-size:9.5pt;line-height:1.3}.ps .worthp p.src{font-size:7.5pt;color:#55657c}
 .ps .wrow{display:flex;gap:.16in;align-items:center}.ps .wamt{flex:none;font:800 24pt "Plus Jakarta Sans";color:#122349;white-space:nowrap;line-height:1}.ps .wamt span{display:block;font:600 8.5pt Inter;color:#55657c;margin-top:.03in;line-height:1.2}
@@ -1050,6 +1054,14 @@ function printRows(r) {
     top.map((p, k) => rowHtml(String(k + 1), p ? p.title : "", p, false, (isMe(p) ? "circ " : "") + (k === 2 ? "last" : ""))).join("");
 }
 // Page 3: the free action plan, theirs to keep.
+// Daily habits for every owner, whatever the score. Speed-to-lead numbers: Oldroyd and InsideSales.com, 2007.
+const SPEED_SOURCE = "Source: Lead Response Management Study (Oldroyd and InsideSales.com, 2007).";
+const DAILY = [
+  ["Answer every call.", "Missed one? Text back."],
+  ["Answer messages.", "Google, web forms, texts."],
+  ["Reply to new reviews.", "Same day."],
+  ["Ask for a review.", "Every happy customer."],
+];
 function planPage(P) {
   const sc = P.score, logo = document.querySelector(".top .logo img").src;
   const colors = { good: "#16a34a", mid: "#d97706", low: "#dc2626", none: "#94a3b8" };
@@ -1070,6 +1082,9 @@ function planPage(P) {
     <div class="goalp"><b>${esc(P.goal.head)}</b>${P.goal.now ? ` ${esc(P.goal.now)}` : ""}</div>
     <div class="sh"><div class="n">1</div><h2>Do These 3 This Week</h2></div>
     <ol class="qw">${P.wins.map(w => `<li><b>${esc(w.title)}</b>${esc(w.how)}</li>`).join("")}</ol>
+    <div class="card dailyp"><h3>Every day, no matter your score: answer every lead within 5 minutes</h3>
+      <div class="dg"><div class="spd"><b>100x</b><span>more likely to reach a lead if you call back in 5 minutes, not 30.</span></div>
+      <ul class="dl">${DAILY.map(x => `<li><b>${esc(x[0])}</b> ${esc(x[1])}</li>`).join("")}</ul></div><p class="src">${esc(SPEED_SOURCE)}</p></div>
     <div class="row2">
       <div class="card"><h3>Text this after every job</h3><div class="sms">${esc(P.sms)}</div></div>
       ${P.topics.known ? `<div class="card tpcard"><h3>What your reviews talk about</h3><div class="tps"><div><b>You</b><ul>${P.topics.you.slice(0, 5).map(t => `<li>${esc(t.keyword)} (${t.mentions})</li>`).join("") || "<li>Not enough yet</li>"}</ul></div><div><b>The top 3</b><ul>${P.topics.top3.slice(0, 5).map(t => `<li>${esc(t.keyword)} (${t.mentions})</li>`).join("")}</ul></div></div></div>` : map}
@@ -1087,10 +1102,11 @@ function fitPlanPage() {
   sheet.classList.add("measure");
   try { trimPlan(page); } finally { sheet.classList.remove("measure"); }
 }
-// Least important first: the sample posts (whole section), then the map, then the topics. The call to action always stays.
+// Least important first: the sample posts (whole section), then the map, then the topics.
 function trimPlan(page) {
   const over = () => { const c = page.querySelector(".ps"), st = getComputedStyle(page); return c.scrollHeight > page.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom); };
-  const drops = [() => page.querySelector(".postsec"), () => page.querySelector(".mapcard"), () => page.querySelector(".tpcard")];
+  // Then the sample text box (it's also in Copy and share). The daily habits, review goal and call to action always stay.
+  const drops = [() => page.querySelector(".postsec"), () => page.querySelector(".mapcard"), () => page.querySelector(".tpcard"), () => page.querySelector(".row2")];
   for (const pick of drops) { if (!over()) break; const el = pick(); if (el) el.remove(); }
 }
 function buildPrintSheet() {

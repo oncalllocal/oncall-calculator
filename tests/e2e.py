@@ -1,3 +1,4 @@
+import re
 # End-to-end test against wrangler dev + mock SerpApi. Phone-size screen, real browser.
 import sys, json, urllib.request
 from playwright.sync_api import sync_playwright, expect
@@ -206,6 +207,11 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500)
     fits = pg.evaluate("[...document.querySelectorAll('#printSheet .pp')].map(p => { const c = p.querySelector('.ps') || p.firstElementChild; const pad = parseFloat(getComputedStyle(p).paddingTop) + parseFloat(getComputedStyle(p).paddingBottom); return c ? Math.round(p.clientHeight - pad - c.scrollHeight) : 0; })")
     ok(all(x >= 0 for x in fits), f"every printed page's content fits on its page (spare px: {fits})")
+    pp3 = pg.locator("#printSheet .pplan")
+    ok(pp3.locator(".dailyp").count() == 1 and "100x" in pp3.inner_text() and "within 5 minutes" in pp3.inner_text() and pp3.locator(".dailyp .dl li").count() == 4 and pp3.locator(".cta3").count() == 1 and pp3.locator(".goalp").count() == 1,
+       "page 3 always has the daily speed-to-lead habits, review goal and call to action")
+    ok(not re.search(r"[\u2013\u2014]", pp3.inner_text()), "no dashes on page 3")
+    pg.pdf(path="/tmp/print.pdf", prefer_css_page_size=True, print_background=True)
     pg.pdf(path="/tmp/flyer_back_filled.pdf", format="Letter", print_background=True, prefer_css_page_size=True)
     pg.emulate_media(media="screen")
     # printing from the browser menu (no Print button) still gets the same 3 pages
