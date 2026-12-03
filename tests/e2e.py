@@ -50,7 +50,7 @@ with sync_playwright() as p:
     st1 = stats(); d = lambda k: st1.get(k, 0) - st0.get(k, 0)
     ok(d("serper_maps") - d("serperCid") == 6 and 1 <= d("google_maps") <= 3 and d("google_maps") == d("cidLookups"), f"map searches go through Serper; SerpApi only fills in the missing listing ID: serper_maps={d('serper_maps')} serpapi google_maps={d('google_maps')}")
     ok(pg.locator(".kwcard").nth(0).locator(".tbl:not(.ptbl):not(.rtbl) tbody tr", has_text="Shear Magic").first.locator("td[data-l='Photos']").inner_text().strip() == "30+", "business with only a CID still gets its details (photos 30+)")
-    ok("Serper" in pg.inner_text("#credits"), "header counts Serper separately: " + pg.inner_text("#credits"))
+    ok("Serper" in pg.inner_text("#credits") and "object" not in pg.inner_text("#credits") and "Outscraper" in pg.inner_text("#credits"), "header counts Serper separately: " + pg.inner_text("#credits"))
     res = pg.inner_text("#results")
     ok(res.count("Keyword") == 3, "three keyword tables")
     t1 = pg.locator(".kwcard").nth(0).inner_text()
@@ -89,7 +89,7 @@ with sync_playwright() as p:
     ok(pg.locator("#pv .pplan").count() == 1 and "Your Free Action Plan" in pl and "out of 100" in pl and "the top 3 average" in pl.lower(), "action plan: the page 3 layout itself is shown")
     ok(pg.locator("#pv .pb .v").count() == 7, "action plan: score broken into 7 measured parts")
     ok(pg.locator("#plan a[href='" + REVIEW + "']").count() == 1, "action plan: direct review link to copy")
-    ok(pg.locator("#pv ol.qw li").count() == 3 and "Text the review link after every job" in pl and 'Ask customers to mention "hair salon"' in pl, "action plan: 3 quick wins from the gaps")
+    ok(pg.locator("#pv ol.qw li").count() == 3 and "Text the review link after every job" in pl and "Start replying to reviews" in pl, "action plan: 3 quick wins; owner answers 33% of reviews, so replying is a to-do")
     ok('include the words "hair salon" in your review' in pg.input_value("#smsText"), "action plan: review request text names the job")
     ok(pg.locator("#pv .cta3").is_visible() and "Review goal: at least 15" in pl, "app: review goal and call to action shown on the page")
     ok(pg.locator("#plan .post").count() == 4 and "(972) 555-1234" in pl and "What your reviews talk about" not in pl, "action plan: 4 posts to copy; no one-sided topics box")
@@ -278,9 +278,13 @@ with sync_playwright() as p:
     ok(fd["status"] == 200 and fd["j"]["candidates"], "SerpApi out: name lookup still works via Serper")
     kw = call("/api/keyword", {"term": "barber shop", "lat": 33.1031, "lng": -96.6706, "target": fr["j"]["business"]})
     ok(kw["status"] == 200 and len(kw["j"]["top3"]) == 3, "SerpApi out: keyword rankings still work via Serper")
-    dt = call("/api/details", {"data_id": "0xa:0xb", "fresh": True})
+    dt = call("/api/details", {"data_id": "0xa:0xc", "fresh": True})
     ok(dt["status"] == 200 and dt["j"]["reviews"].get("source") == "serper" and dt["j"]["reviews"]["count"] == 22 and dt["j"]["posts"].get("error") and dt["j"]["photos"].get("error"),
        f"SerpApi out: reviews from Serper, posts/photos marked unavailable: {json.dumps(dt['j'])[:200]}")
+    ob = call("/api/details", {"data_id": "0xa:0xb", "fresh": True})["j"]
+    ok(ob.get("osStatus") == {"ok": True} and isinstance(ob.get("outscraper"), int) and ob["claimed"] is False and ob["photos"] == {"count": 120, "capped": False, "source": "outscraper"} and ob["posts"]["count"] == 2 and ob["posts"]["lastPostDays"] == 3 and ob["posts"]["source"] == "outscraper",
+       f"SerpApi out: Outscraper fills claimed, photos and posts: {json.dumps({k: ob[k] for k in ['claimed','photos','posts']})}")
+    ok(ob["reviews"]["replyPct"] == 40 and ob["reviews"].get("replySource") == "outscraper" and ob["reviews"]["source"] == "serper", f"owner replies from Outscraper when Serper has none: {ob['reviews'].get('replyPct')}")
     stt = call("/api/selftest", {"term": "plumber"})["j"]["status"]
     ok(stt["serper"]["ok"] and not stt["serpapi"]["ok"] and "out of searches" in (stt["serpapi"]["note"] or ""), f"self-test with SerpApi out: Serper passes, SerpApi flagged: {stt}")
     urllib.request.urlopen("http://127.0.0.1:8788/serpapi-off?on=0").read()

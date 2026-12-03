@@ -43,6 +43,21 @@ http.createServer(async (req, res) => {
   if (u.pathname === "/short/hair") { res.writeHead(302, { location: "/short/hop2" }); return res.end(); }
   if (u.pathname === "/short/hop2") { res.writeHead(302, { location: "https://www.google.com/maps/place/Allen+Hair+Studio/@33.1029,-96.6710,17z/data=!4m6!3m5!1s0x0:0x100!8m2!3d33.1031!4d-96.6706" }); return res.end(); }
   if (u.pathname === "/short/evil") { res.writeHead(302, { location: "https://evil.example.com/steal" }); return res.end(); }
+  if (u.pathname.startsWith("/outscraper/")) { // fake Outscraper: only "0xa:0xb" (The Hair Bar) has data
+    if (req.headers["x-api-key"] !== "test-outscraper") return send(res, 401, { error: true, errorMessage: "Unauthorized" });
+    stats.outscraper = (stats.outscraper || 0) + 1;
+    const q = u.searchParams.get("query") || "", path = u.pathname.slice(11);
+    if (u.searchParams.get("async") !== "false") return send(res, 400, { error: true, errorMessage: "mock: expected async=false" });
+    if (q !== "0xa:0xb") return send(res, 200, { id: "x", status: "Success", data: [[]] });
+    const place = { name: "The Hair Bar", google_id: q, place_id: "ChIJHairBar_000000001", verified: false, photos_count: 120,
+      posts: [{ post_datetime_utc: ago(3).replace("T", " ").slice(0, 19) + " UTC" }, { post_datetime_utc: ago(40).replace("T", " ").slice(0, 19) }, { post_datetime_utc: ago(200) }] };
+    if (path === "/maps/search-v3") return send(res, 200, { id: "s", status: "Success", data: [[place]] });
+    if (path === "/maps/reviews-v3") {
+      if (u.searchParams.get("sort") !== "newest") return send(res, 400, { error: true, errorMessage: "mock: expected newest" });
+      return send(res, 200, { id: "r", status: "Success", data: [{ ...place, reviews_data: Array.from({ length: 10 }, (_, i) => ({ review_text: "ok", review_datetime_utc: ago(i * 3), owner_answer: i < 4 ? "Thanks!" : null })) }] });
+    }
+    return send(res, 404, { error: true, errorMessage: "mock: unknown outscraper path" });
+  }
   if (u.pathname.startsWith("/serper/")) { // fake Serper (POST JSON, key in X-API-KEY)
     const body = await readBody(req), path = u.pathname.slice(8);
     if (req.headers["x-api-key"] !== "test-serper") return send(res, 403, { message: "Unauthorized.", statusCode: 403 });
@@ -88,7 +103,8 @@ http.createServer(async (req, res) => {
            { rating: 5, isoDate: ago(60) }, { rating: 4, isoDate: ago(85) }, { rating: 5, isoDate: ago(95) }, { rating: 5, isoDate: ago(130) }];
       const start = +(body.nextPageToken || 0), page = all.slice(start, start + 10);
       stats.serperReviewPages = (stats.serperReviewPages || 0) + 1;
-      return send(res, 200, { reviews: page.map(r => ({ ...r, date: "recently", user: { name: "A" } })), ...(start + 10 < all.length ? { nextPageToken: String(start + 10) } : {}) });
+      const strip = id === "0xa:0xb" ? (({ response, ...r }) => r) : (r => r); // like real Serper: no owner replies for this place
+      return send(res, 200, { reviews: page.map(r => ({ ...strip(r), date: "recently", user: { name: "A" } })), ...(start + 10 < all.length ? { nextPageToken: String(start + 10) } : {}) });
     }
     return send(res, 404, { message: "mock: unknown serper path", statusCode: 404 });
   }

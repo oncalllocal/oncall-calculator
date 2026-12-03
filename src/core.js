@@ -792,12 +792,17 @@ export function gapReport(keywords, profile, { city = "" } = {}) {
       problem: `${n0(you.photos)} photos. The top 3 have about ${n0(ph)}${compCapped ? "+" : ""}.`,
       fix: "Add a few real photos every week: the work, the team, the place, before and after. No stock photos.",
       short: `Photos: ${n0(you.photos)} vs ${n0(ph)}${compCapped ? "+" : ""} for the top 3. Add job photos weekly.` }, behind.map(k => k.term));
+  // Owner replies: always a to-do when they answer fewer than half of recent reviews, whatever the top 3 do.
   const rp = med(comps.map(c => c.replyPct));
-  if (rp !== null && typeof you.replyPct === "number" && you.replyPct < 80 && rp >= you.replyPct + 20)
-    add({ key: "replies", score: 30, title: "Reply to every review",
-      problem: `They reply to ${you.replyPct}% of recent reviews. The top 3 reply to about ${Math.round(rp)}%.`,
+  if (typeof you.replyPct === "number" && (you.replyPct < REPLY_MIN || (rp !== null && you.replyPct < 80 && rp >= you.replyPct + 20))) {
+    const of = you.replyRead ? ` (${Math.round(you.replyPct * you.replyRead / 100)} of the last ${you.replyRead})` : "";
+    const vs = rp !== null ? ` The top 3 reply to about ${Math.round(rp)}%.` : "";
+    const silent = you.replyPct < REPLY_MIN;
+    add({ key: "replies", score: silent ? 60 : 30, title: silent ? "Start replying to reviews" : "Reply to every review", data: { notResponding: silent },
+      problem: `They reply to ${you.replyPct}% of recent reviews${of}.${vs}${silent ? " Customers and Google both see an owner who doesn't answer." : ""}`,
       fix: "Reply to every review within a day or two, and mention the service and city in the reply.",
-      short: `Replies to reviews: ${you.replyPct}% vs ${Math.round(rp)}% for the top 3.` }, behind.map(k => k.term));
+      short: `Replies to reviews: ${you.replyPct}%${rp !== null ? ` vs ${Math.round(rp)}% for the top 3` : ""}. Reply to every one.` }, behind.map(k => k.term));
+  }
   const ra = med(comps.map(c => c.rating));
   if (ra !== null && typeof you.rating === "number" && ra - you.rating >= 0.2)
     add({ key: "rating", score: 30, title: "Raise the rating",
@@ -870,13 +875,18 @@ export function quickWins(report, { reviewUrl = null } = {}) {
     category: f => ({ title: `Make "${f.data.category}" a category`, how: `On Google, search the business name, tap Edit profile, then Business category. Make "${f.data.category}" the primary category if it fits, or add it.` }),
     pace: () => ({ title: "Text the review link after every job", how: `${reviewUrl ? "Use the review QR code and link in this plan. " : ""}Send it the same day. At least ${REVIEW_GOAL.min} new reviews every month, goal ${REVIEW_GOAL.goal}.` }),
     mentions: f => ({ title: `Ask customers to mention "${f.data.label}"`, how: `Add one line to the review request: "If you can, include the words '${f.data.label}' in your review." Google reads review text.` }),
-    replies: () => ({ title: "Reply to every review", how: "Start with the newest. Thank them by name and mention the service and city." }),
+    replies: f => ({ title: f.data && f.data.notResponding ? "Start replying to reviews" : "Reply to every review", how: "Start with the newest. Thank them by name and mention the service and city. Then reply to each new one within a day or two." }),
     hours: () => ({ title: "Add opening hours", how: "Edit profile, then Hours. Add holiday hours too, so the profile never shows the wrong hours." }),
     posts: () => ({ title: "Post one update this week", how: "A real job photo, what was done and the city. It takes about 5 minutes in the Google Maps app." }),
     photos: () => ({ title: "Add 10 real photos", how: "The work, the team and the place, uploaded from your phone in the Google Maps app. No stock photos." }),
   };
   const out = [];
-  for (const f of (report && report.fixes) || []) { if (out.length >= 3) break; if (how[f.key] && !f.info) out.push({ key: f.key, ...how[f.key](f) }); }
+  const fixes = ((report && report.fixes) || []).filter(f => how[f.key] && !f.info);
+  // Not answering reviews is always on the to-do list, even when other fixes rank higher.
+  const must = fixes.find(f => f.key === "replies" && f.data && f.data.notResponding);
+  const picked = fixes.filter(f => f !== must).slice(0, must ? 2 : 3);
+  if (must) picked.splice(Math.min(fixes.indexOf(must), picked.length), 0, must);
+  for (const f of picked) out.push({ key: f.key, ...how[f.key](f) });
   const keep = [
     { key: "keep-reviews", title: "Keep asking every customer for a review", how: `${reviewUrl ? "Use the review QR code and link in this plan. " : ""}At least ${REVIEW_GOAL.min} new reviews every month, goal ${REVIEW_GOAL.goal}. A steady flow is what holds a top-3 spot.` },
     { key: "keep-posts", title: "Post one update every week", how: "A real job photo, what was done and the city." },
@@ -952,8 +962,20 @@ export function valueEstimate({ jobValue, closeOf10, calls, bestRank } = {}) {
 }
 
 /* OnCall Local's review standard for every client. */
+/** Below this share of recent reviews answered, the owner counts as not responding. */
+export const REPLY_MIN = 50;
 export const REVIEW_GOAL = { min: 15, goal: 30 };
 export function reviewGoalLine(newReviews90) {
   const now = typeof newReviews90 === "number" ? ` Right now: about ${perMonth(newReviews90)} a month.` : "";
   return { head: `Review goal: at least ${REVIEW_GOAL.min} new Google reviews every month. Aim for ${REVIEW_GOAL.goal}.`, now: now.trim() };
+}
+
+// Dates come as ISO strings, unix seconds/ms, "Jan 13, 2026" or "2 weeks ago".
+export function whenToIso(v) {
+  if (v === null || v === undefined || v === "") return null;
+  if (typeof v === "number" || /^\d{9,13}$/.test(String(v))) { const n = Number(v); return new Date(n < 1e12 ? n * 1000 : n).toISOString(); }
+  const s = String(v).trim(), rel = /^(a|an|one|\d+)\s+(minute|hour|day|week|month|year)s?\s+ago$/i.exec(s);
+  if (rel) { const n = /^\d+$/.test(rel[1]) ? +rel[1] : 1, d = { minute: 1 / 1440, hour: 1 / 24, day: 1, week: 7, month: 30.44, year: 365.25 }[rel[2].toLowerCase()]; return new Date(Date.now() - n * d * 86400000).toISOString(); }
+  const t = Date.parse(s.replace(/ UTC$/, "Z").replace(" ", "T")); if (!isNaN(t)) return new Date(t).toISOString();
+  const t2 = Date.parse(s); return isNaN(t2) ? null : new Date(t2).toISOString();
 }

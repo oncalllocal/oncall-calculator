@@ -4,20 +4,22 @@
 // Secrets / variables (Cloudflare dashboard > Worker > Settings > Variables and Secrets):
 //   SERPAPI_KEY   (secret, required)
 //   ACCESS_PIN    (secret, strongly recommended: anyone with the link could otherwise spend your searches)
+//   OUTSCRAPER_KEY (secret, optional: claimed status, posts, photo count and owner replies; SerpApi is the backup)
 //   SERPER_KEY    (secret, optional: map rank searches, map coverage, web rank and keyword ideas go through
 //                  Serper, which is much cheaper; SerpApi is used automatically if it's missing or fails)
 // Optional KV binding:  PROSPECTS  (saved prospects on every device + 7-day cache of competitor details)
 // Optional:             DETAILS_CACHE_DAYS (default 7)
-// Test-only overrides:  SERPER_BASE, SERPAPI_BASE, CENSUS_BASE, NOMINATIM_BASE, ALLOW_LINK_HOST, ALLOW_PRIVATE_FETCH
+// Test-only overrides:  OUTSCRAPER_BASE, SERPER_BASE, SERPAPI_BASE, CENSUS_BASE, NOMINATIM_BASE, ALLOW_LINK_HOST, ALLOW_PRIVATE_FETCH
 
 import qrcode from "qrcode-generator";
 import { parseLocal, findTarget, matchScore, normalizeUrl, parseMapsUrl, LINK_HOSTS, haversineMi,
-  countRecent, replyRate, WINDOW_DAYS, PHOTO_CAP, cleanSuggestions, keywordCore, extractPage, siteRelevance, sameSite, hostOf, hasAllStems } from "./core.js";
+  countRecent, replyRate, WINDOW_DAYS, PHOTO_CAP, cleanSuggestions, whenToIso, keywordCore, extractPage, siteRelevance, sameSite, hostOf, hasAllStems } from "./core.js";
 import PAGE_HTML from "./page.html";
 import CORE_SRC from "./core.js.txt";
 
 const SERP_BASE = "https://serpapi.com";
 const SERPER_BASE = "https://google.serper.dev";
+const OUTSCRAPER_BASE = "https://api.app.outscraper.com";
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 
 export default {
@@ -35,7 +37,7 @@ export default {
         return new Response(CORE_SRC, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } });
       }
       if (url.pathname === "/api/health") {
-        return json({ ok: true, build: typeof __BUILD__ === "string" ? __BUILD__ : "dev", hasKey: Boolean(env.SERPAPI_KEY), hasSerper: Boolean(env.SERPER_KEY), pinRequired: Boolean(env.ACCESS_PIN), hasKV: Boolean(env.PROSPECTS),
+        return json({ ok: true, build: typeof __BUILD__ === "string" ? __BUILD__ : "dev", hasKey: Boolean(env.SERPAPI_KEY || env.SERPER_KEY), hasSerpApi: Boolean(env.SERPAPI_KEY), hasSerper: Boolean(env.SERPER_KEY), hasOutscraper: Boolean(env.OUTSCRAPER_KEY), pinRequired: Boolean(env.ACCESS_PIN), hasKV: Boolean(env.PROSPECTS),
           windowDays: WINDOW_DAYS, photoCap: PHOTO_CAP });
       }
       if (!url.pathname.startsWith("/api/")) return new Response("Not found", { status: 404 });
@@ -43,7 +45,7 @@ export default {
         return json({ error: "Wrong or missing PIN.", code: "pin" }, 401);
       }
       const body = request.method === "POST" ? await readJson(request) : {};
-      const ctx = { env, searches: 0, serper: 0, serperNote: null };
+      const ctx = { env, searches: 0, serper: 0, outscraper: 0, serperNote: null };
       let out;
       switch (url.pathname) {
         case "/api/fromurl": out = await apiFromUrl(body, ctx); break;
@@ -62,7 +64,7 @@ export default {
         default: return json({ error: "Unknown endpoint." }, 404);
       }
       if (out && typeof out === "object" && !Array.isArray(out)) {
-        out.searches = (out.searches || 0) + ctx.searches; out.serper = (out.serper || 0) + ctx.serper;
+        out.searches = (out.searches || 0) + ctx.searches; out.serper = (out.serper || 0) + ctx.serper; out.outscraper = (out.outscraper || 0) + ctx.outscraper;
         if (ctx.serperNote) out.serperNote = ctx.serperNote;
       }
       return json(out);
@@ -203,20 +205,29 @@ async function apiDetails(body, ctx) {
   const kv = ctx.env.PROSPECTS, key = "d3:" + dataId; // d3: review text for every review in the last 90 days
   if (kv && !body.fresh) {
     const hit = await kv.get(key, "json").catch(() => null);
-    if (hit) return { ...hit, cached: true };
+    if (hit && !(ctx.env.OUTSCRAPER_KEY && !hit.osStatus)) return { ...hit, cached: true }; // refetch old entries once Outscraper is set up
   }
-  const [reviews, posts, photos] = await Promise.all([
+  // Outscraper (if set up) gives claimed status, posts, photo count and owner replies in one go.
+  const osP = ctx.env.OUTSCRAPER_KEY ? outscraperProfile(ctx, dataId).catch(e => ({ error: e.publicMessage || "Outscraper unavailable." })) : Promise.resolve(null);
+  const [reviews, os] = await Promise.all([
     viaSerper(ctx, () => recentReviewsSerper(ctx, { fid: dataId, cid: cidFrom(dataId), placeId: clean(body.place_id, 200) }), () => recentReviews(ctx, dataId))
       .catch(e => ({ error: e.publicMessage || "Reviews unavailable.", code: e.code })),
-    recentPosts(ctx, dataId).catch(e => ({ error: e.publicMessage || "Posts unavailable." })),
-    photoCount(ctx, dataId).catch(e => ({ error: e.publicMessage || "Photos unavailable." })),
+    osP,
   ]);
+  const [posts, photos] = await Promise.all([
+    os && os.posts ? os.posts : recentPosts(ctx, dataId).catch(e => ({ error: e.publicMessage || "Posts unavailable." })),
+    os && os.photos ? os.photos : photoCount(ctx, dataId).catch(e => ({ error: e.publicMessage || "Photos unavailable." })),
+  ]);
+  if (os && !os.error && !reviews.error && (reviews.replyPct === null || reviews.replyPct === undefined) && os.replyPct !== null) {
+    reviews.replyPct = os.replyPct; reviews.replyRead = os.replyRead; reviews.replySource = "outscraper";
+  }
   // A hard account problem should stop the run, not show up as a blank cell.
   for (const r of [reviews, posts, photos]) if (r.code && ["serpauth", "noquota", "nokey"].includes(r.code)) throw userErr(r.error, 402, r.code);
-  const out = { data_id: dataId, reviews, posts, photos, fetchedAt: new Date().toISOString(), windowDays: WINDOW_DAYS };
+  const claimed = os && !os.error && typeof os.claimed === "boolean" ? os.claimed : null;
+  const out = { data_id: dataId, reviews, posts, photos, claimed, osStatus: os ? (os.error ? { error: os.error } : { ok: true }) : null, fetchedAt: new Date().toISOString(), windowDays: WINDOW_DAYS };
   const ok = !reviews.error && !posts.error && !photos.error;
-  if (kv && ok) {
-    const days = Math.max(1, Math.min(30, num(ctx.env.DETAILS_CACHE_DAYS) ?? 7));
+  if (kv && !reviews.error) { // keep good review data even when posts/photos failed, just for a shorter time
+    const days = ok ? Math.max(1, Math.min(30, num(ctx.env.DETAILS_CACHE_DAYS) ?? 7)) : 1;
     await kv.put(key, JSON.stringify(out), { expirationTtl: Math.round(days * 86400) }).catch(() => {});
   }
   return { ...out, cached: false };
@@ -280,6 +291,44 @@ async function recentReviewsSerper(ctx, { fid, cid, placeId }) {
   return sum;
 }
 
+// Outscraper: one place lookup (claimed, photos, posts) and the 10 newest reviews (owner replies).
+async function outscraper(ctx, path, params, timeout = 45000) {
+  if (!ctx.env.OUTSCRAPER_KEY) throw userErr("No Outscraper key set.", 500, "nooutscraper");
+  const u = new URL((ctx.env.OUTSCRAPER_BASE || OUTSCRAPER_BASE) + path);
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== "") u.searchParams.set(k, String(v));
+  let r;
+  try { r = await fetchT(u.href, { headers: { "X-API-KEY": ctx.env.OUTSCRAPER_KEY } }, timeout); ctx.outscraper++; }
+  catch { throw userErr("Outscraper didn't answer in time.", 504, "ostimeout"); }
+  const j = await r.json().catch(() => null);
+  if (r.status === 401 || r.status === 403) throw userErr("Outscraper rejected the key. Check OUTSCRAPER_KEY in the Worker settings.", 502, "osauth");
+  if (r.status === 402) throw userErr("Outscraper needs credits or a payment method.", 402, "osquota");
+  if (!r.ok || !j || j.error) throw userErr("Outscraper: " + String((j && (j.errorMessage || j.error)) || r.status).slice(0, 140), 502, "outscraper");
+  if (String(j.status || "").toLowerCase() === "pending") throw userErr("Outscraper is still working on it. Try again in a minute.", 504, "ospending");
+  return j;
+}
+const firstPlace = j => { let d = j && j.data; while (Array.isArray(d)) d = d[0]; return d && typeof d === "object" ? d : null; };
+async function outscraperProfile(ctx, dataId) {
+  const [place, rvPlace] = await Promise.all([
+    outscraper(ctx, "/maps/search-v3", { query: dataId, limit: 1, async: false, language: "en" }).then(firstPlace),
+    outscraper(ctx, "/maps/reviews-v3", { query: dataId, reviewsLimit: 10, limit: 1, sort: "newest", async: false, language: "en" }).then(firstPlace).catch(() => null),
+  ]);
+  const p = place || rvPlace;
+  if (!p) throw userErr("Outscraper found no listing.", 404, "outscraper");
+  const out = { claimed: typeof p.verified === "boolean" ? p.verified : null, posts: null, photos: null, replyPct: null, replyRead: 0 };
+  const pc = toInt(p.photos_count ?? p.photo_count);
+  if (pc !== null) out.photos = { count: pc, capped: false, source: "outscraper" };
+  if (Array.isArray(p.posts)) {
+    const items = p.posts.map(x => ({ posted_at: whenToIso(x && (x.post_datetime_utc || x.datetime_utc || x.post_date || x.date || x.timestamp || x.time || x.created)) }));
+    const c = countRecent(items, "posted_at");
+    out.posts = { count: c.count, capped: false, lastPostDays: c.newestDays === null ? null : Math.round(c.newestDays), seen: items.length, source: "outscraper" };
+  }
+  const rv = rvPlace && Array.isArray(rvPlace.reviews_data) ? rvPlace.reviews_data : null;
+  if (rv && rv.length) {
+    const answered = rv.filter(r => r && r.owner_answer && String(r.owner_answer).trim()).length;
+    out.replyPct = Math.round(answered / rv.length * 100); out.replyRead = rv.length;
+  }
+  return out;
+}
 async function recentPosts(ctx, dataId) {
   let token = null, all = [], pages = 0, complete = false;
   while (pages < 3) {
@@ -481,7 +530,11 @@ async function apiSelftest(body, ctx) {
     serper: !ctx.env.SERPER_KEY ? { ok: false, note: "No SERPER_KEY set." }
       : { ok: places.length > 0 && mapsBy === "serper" && Boolean(okReviews && det.reviews.source === "serper") && Boolean(serperCheck && !serperCheck.error && serperCheck.places > 0) && Boolean(web && !web.error && web.organicResults > 0) && !ctx.serperNote,
           note: ctx.serperNote || (serperCheck && serperCheck.error) || null },
-    serpapi: det && det.posts && !det.posts.error && det.photos && !det.photos.error ? { ok: true, note: null }
+    outscraper: !ctx.env.OUTSCRAPER_KEY ? { ok: false, setup: false, note: "No OUTSCRAPER_KEY set." }
+      : det && det.osStatus && det.osStatus.ok ? { ok: true, setup: true, note: null, claimed: det.claimed, posts: det.posts && det.posts.source === "outscraper", photos: det.photos && det.photos.source === "outscraper", replies: det.reviews && det.reviews.replySource === "outscraper" }
+      : { ok: false, setup: true, note: (det && det.osStatus && det.osStatus.error) || "No listing to check." },
+    serpapi: det && det.posts && !det.posts.error && det.photos && !det.photos.error && det.posts.source !== "outscraper" ? { ok: true, note: null }
+      : det && det.posts && det.posts.source === "outscraper" && det.photos && det.photos.source === "outscraper" ? { ok: true, note: "Not needed: Outscraper covered posts and photos." }
       : { ok: false, note: (det && ((det.posts && det.posts.error) || (det.photos && det.photos.error))) || "No listing to check." },
   };
   return { status,

@@ -1,7 +1,7 @@
 // Unit tests for src/core.js.  Run: node --test tests/core.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
+import { whenToIso, REPLY_MIN, toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
   daysAgo, countRecent, replyRate, findGaps, parseMapsUrl, looksLikeUrl, normalizeUrl, gridPoints, scanSummary,
   rankColor, suggestKeywords, cidFromDataId, gbpUrl, cleanSuggestions, NICHE_KEYWORDS, stem, keywordCore, cityFromAddress, reviewMentions, extractPage, siteRelevance, sameSite, hostOf, keywordPlan, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, REVIEW_GOAL, reviewGoalLine } from "../src/core.js";
 
@@ -342,4 +342,29 @@ test("review standard: minimum 15 a month, goal 30", () => {
   assert.ok(slow.fixes.some(f => f.key === "pace"));
   const fine = gapReport(k, { you: { reviews: 100, newReviews: 48 }, comps: [{ reviews: 110, newReviews: 30 }] });
   assert.ok(!fine.fixes.some(f => f.key === "pace")); // 16 a month, ahead of the top 3
+});
+
+test("whenToIso reads Outscraper date styles", () => {
+  const now = Date.now();
+  assert.equal(whenToIso("2026-11-20 10:00:00 UTC"), "2026-11-20T10:00:00.000Z");
+  assert.equal(whenToIso(1764000000), whenToIso(1764000000000));
+  assert.ok(Math.abs(Date.parse(whenToIso("2 weeks ago")) - (now - 14 * 86400000)) < 60000);
+  assert.equal(whenToIso("nonsense"), null);
+  assert.equal(whenToIso(""), null);
+});
+
+test("not replying to reviews is always a gap and always on the to-do list", () => {
+  const C = (o) => ({ reviews: 300, newReviews: 20, mentions: 9, page: true, webRank: 3, webChecked: true, miles: 2, category: "Hair salon", ...o });
+  const kws = [{ term: "hair salon", label: "hair salon", subject: "hair", you: { rank: 12, reviews: 20, newReviews: 2, lastReviewDays: 40, mentions: 0, page: false, webRank: null, webChecked: true, miles: 3, category: "Hair salon" }, comps: [C(), C(), C()] }];
+  const comp = { reviews: 300, newReviews: 20, posts: 3, photos: 30, photosCapped: true, rating: 4.8, replyPct: 10, hoursListed: true, website: true };
+  const you = { reviews: 20, newReviews: 2, lastReviewDays: 40, posts: 0, photos: 3, rating: 4.2, replyPct: 20, replyRead: 10, unclaimed: false, hoursListed: false, website: true };
+  const run = y => gapReport(kws, { you: { ...you, ...y }, comps: [comp, { ...comp, replyPct: 0 }, { ...comp, replyPct: 20 }] }, { city: "Allen" });
+  const r = run({}), f = r.fixes.find(x => x.key === "replies");
+  assert.ok(f, "replies gap present even though the top 3 reply less: " + r.fixes.map(x => x.key));
+  assert.match(f.problem, /20% of recent reviews \(2 of the last 10\)/); assert.ok(f.data.notResponding);
+  assert.ok(!/[–—]/.test(f.title + f.problem + f.fix + f.short) && f.short.length <= 110, f.short);
+  const wins = quickWins(r);
+  assert.equal(wins.length, 3); assert.ok(wins.some(w => w.key === "replies"), "to-do list keeps replies: " + wins.map(w => w.key));
+  assert.ok(!run({ replyPct: REPLY_MIN }).fixes.some(x => x.key === "replies"), "replying at the minimum, with top 3 lower, is no gap");
+  assert.ok(!run({ replyPct: null }).fixes.some(x => x.key === "replies"), "unknown reply rate is never a gap");
 });

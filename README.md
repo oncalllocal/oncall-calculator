@@ -102,6 +102,10 @@ Add a secret named `SERPER_KEY` (Worker > Settings > Variables and Secrets). Wit
 
 Finding the business (by link or by name) and reviews from the last 90 days also come from Serper. SerpApi is only needed for posts and photos (Serper has no posts or profile-photo lookup), and as the backup if Serper fails. If SerpApi is out of searches, everything else keeps working and posts and photos show "n/a". Serper doesn't report whether a profile is claimed, so that shows "n/a" for businesses found through Serper. If Serper's reviews don't include owner replies, the reply rate shows "n/a" instead of 0%. When Serper gives a business without the listing ID SerpApi needs, it's looked up once (1 SerpApi search) and remembered for 180 days.
 
+**Outscraper** (secret `OUTSCRAPER_KEY`, optional) fills what Serper can't: whether the profile is claimed, posts in the last 90 days and the last post date, photo count, and the owner reply rate (from the 10 newest reviews). Order: Outscraper, then SerpApi, then "n/a". It costs about 2 Outscraper requests per business (one place lookup, one 10-review lookup); results are cached 7 days. Free tier: 500 places and 500 reviews a month. Settings > Run test shows an Outscraper line.
+
+**Not answering reviews:** if the owner replies to fewer than half of recent reviews, "Start replying to reviews" is always a Biggest Gap and always one of the 3 to-dos on the action plan, whatever the top 3 do.
+
 If Serper fails or runs out of credits, SerpApi takes over automatically and a notice shows at the top. The header counts both: "12 SerpApi · 30 Serper". **Settings > Run test** checks Serper too and shows what its reviews lookup returns.
 
 Web rank via Serper uses the business's city ("McKinney, Texas, United States") rather than the exact search spot.

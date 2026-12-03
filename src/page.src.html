@@ -493,7 +493,7 @@ const blank = () => ({ id: null, business: null, keywords: ["", "", ""], from: "
 let S = Object.assign(blank(), store.get("draft", {}));
 let settings = Object.assign({ pin: "", city: "Allen, TX", zoom: 14 }, store.get("settings", {}));
 let health = { hasKV: false, pinRequired: false, hasKey: true };
-let usedSerper = 0, serperWarned = false;
+let usedSerper = 0, usedOs = 0, serperWarned = false;
 let used = 0, runCtl = null, scanCtl = null;
 const saveDraft = () => store.set("draft", S);
 
@@ -501,8 +501,8 @@ const saveDraft = () => store.set("draft", S);
 async function api(path, body, method) {
   const r = await fetch(path, { method: method || (body ? "POST" : "GET"), headers: { "content-type": "application/json", "x-access-pin": settings.pin || "" }, body: body ? JSON.stringify(body) : undefined });
   let j = null; try { j = await r.json(); } catch {}
-  if (j && (j.searches || j.serper)) { used += j.searches || 0; usedSerper += j.serper || 0;
-    $("credits").textContent = usedSerper ? `${used.toLocaleString()} SerpApi · ${usedSerper.toLocaleString()} Serper` : used.toLocaleString() + " searches"; }
+  if (j && (j.searches || j.serper || j.outscraper)) { used += j.searches || 0; usedSerper += j.serper || 0; usedOs += j.outscraper || 0;
+    $("credits").textContent = [usedSerper && `${usedSerper.toLocaleString()} Serper`, `${used.toLocaleString()} SerpApi`, usedOs && `${usedOs.toLocaleString()} Outscraper`].filter(Boolean).join(" · "); }
   if (j && j.serperNote && !serperWarned) { serperWarned = true; $("banner").textContent = j.serperNote; $("banner").classList.remove("hidden"); }
   if (!r.ok) { const e = new Error(j?.error || `Request failed (${r.status}).`); e.code = j?.code; if (e.code === "pin") openSettings("Enter your access PIN to continue."); throw e; }
   return j;
@@ -555,7 +555,7 @@ function renderBiz() {
     <button class="btn ghost" type="button" id="btnChange" style="min-height:40px">Change</button></div>
     <div class="kpis"><div class="kpi"><small>Star rating</small><b>${b.rating !== null ? esc(b.rating.toFixed(1)) + "★" : "n/a"}</b></div>
     <div class="kpi"><small>Google reviews</small><b>${b.reviews !== null ? esc(fmtN(b.reviews)) : "n/a"}</b></div>
-    <div class="kpi"><small>Profile</small>${b.unclaimed === true ? `<b class="r" style="font-size:18px">Unclaimed</b>` : b.unclaimed === false ? `<b class="g" style="font-size:18px">Claimed</b>` : `<b style="font-size:18px">n/a</b>`}</div></div>`;
+    <div class="kpi"><small>Profile</small>${(u => u === true ? `<b class="r" style="font-size:18px">Unclaimed</b>` : u === false ? `<b class="g" style="font-size:18px">Claimed</b>` : `<b style="font-size:18px">n/a</b>`)(unclaimedOf(b))}</div></div>`;
   $("btnChange").addEventListener("click", () => { S.business = null; S.results = []; S.details = {}; saveDraft(); renderAll(); $("q").focus(); });
 }
 
@@ -742,13 +742,19 @@ function profVals(p, isYou) {
   if (!b) return { cat: "", claimed: "", lastPost: "", lastReview: "", replies: "", hours: "", site: "" };
   return {
     cat: b.category ? esc(b.category) : NA,
-    claimed: b.unclaimed === null || b.unclaimed === undefined ? NA : b.unclaimed ? flag("No", false) : flag("Yes", true),
+    claimed: (u => (u === null ? NA : u ? flag("No", false) : flag("Yes", true)))(unclaimedOf(b)),
     lastPost: fromDet(d?.posts, x => x.lastPostDays !== null ? (x.lastPostDays > 90 ? flag(ago(x.lastPostDays), false) : esc(ago(x.lastPostDays))) : flag(x.seen ? "over 90 days ago" : "never", false)),
     lastReview: fromDet(d?.reviews, x => x.lastReviewDays !== null && x.lastReviewDays !== undefined ? (x.lastReviewDays > 90 ? flag(ago(x.lastReviewDays), false) : esc(ago(x.lastReviewDays))) : flag("none", false)),
     replies: fromDet(d?.reviews, x => x.replyPct !== null && x.replyPct !== undefined ? flag(`${x.replyPct}%`, x.replyPct >= 50) : NA),
     hours: b.hoursListed === null || b.hoursListed === undefined ? NA : b.hoursListed ? flag("Yes", true) : flag("No", false),
     site: b.website ? flag("Yes", true) : flag("No", false),
   };
+}
+// Claimed: from the listing when the source says so, otherwise from Outscraper's check (details.claimed).
+function unclaimedOf(b) {
+  if (!b) return null;
+  if (b.unclaimed === true || b.unclaimed === false) return b.unclaimed;
+  const d = det(b.data_id); return d && typeof d.claimed === "boolean" ? !d.claimed : null;
 }
 /* ---------- why they rank: relevance for one keyword ---------- */
 // "McKinney, Texas, United States" from the business address, for web results by place name.
@@ -872,9 +878,10 @@ function profFacts(b) {
   return { reviews: typeof b.reviews === "number" ? b.reviews : null, rating: typeof b.rating === "number" ? b.rating : null,
     newReviews: rv ? rv.count : null, lastReviewDays: rv && typeof rv.lastReviewDays === "number" ? rv.lastReviewDays : null,
     replyPct: rv && typeof rv.replyPct === "number" ? rv.replyPct : null,
+    replyRead: rv && rv.replyRead ? rv.replyRead : null,
     posts: po ? po.count : null, lastPostDays: po && typeof po.lastPostDays === "number" ? po.lastPostDays : null,
     photos: ph ? ph.count : null, photosCapped: Boolean(ph && ph.capped),
-    unclaimed: b.unclaimed === true ? true : b.unclaimed === false ? false : null,
+    unclaimed: unclaimedOf(b),
     hoursListed: b.hoursListed === true ? true : b.hoursListed === false ? false : null,
     website: Boolean(b.website) };
 }
@@ -978,7 +985,7 @@ function renderSummary() {
   const lastRev = d.reviews && !d.reviews.error ? (d.reviews.lastReviewDays === null ? "none found" : ago(d.reviews.lastReviewDays)) : null;
   const items = [
     ["Primary category", b.category || null, ""],
-    ["Profile claimed", b.unclaimed === true ? "No" : b.unclaimed === false ? "Yes" : null, b.unclaimed === true ? "bad" : b.unclaimed === false ? "good" : ""],
+    ...(u => [["Profile claimed", u === true ? "No" : u === false ? "Yes" : null, u === true ? "bad" : u === false ? "good" : ""]])(unclaimedOf(b)),
     ["Last post", lastPost, lastPost && (/none|over|months|years/.test(lastPost)) ? "bad" : ""],
     ["Last review", lastRev, ""],
     ["Owner replies to recent reviews", d.reviews && d.reviews.replyPct !== null && d.reviews.replyPct !== undefined ? `${d.reviews.replyPct}% of last ${d.reviews.replyRead}` : null, d.reviews?.replyPct < 50 ? "bad" : "good"],
@@ -1290,10 +1297,11 @@ $("btnAcct").addEventListener("click", async () => {
 $("btnTest").addEventListener("click", async () => {
   settings.pin = $("pin").value.trim(); const out = $("testOut"); out.classList.remove("hidden"); out.textContent = "Running one keyword and one listing...";
   try { const j = await api("/api/selftest", { term: "plumber" });
-    const st = j.status || {}, se = st.serper || {}, sa = st.serpapi || {};
+    const st = j.status || {}, se = st.serper || {}, sa = st.serpapi || {}, os = st.outscraper || {};
     const lines = [
+      !os.setup ? "Outscraper: not set up (no OUTSCRAPER_KEY). Claimed and owner replies may show n/a." : os.ok ? `Outscraper: PASS. Claimed ${os.claimed === null || os.claimed === undefined ? "(not reported)" : "status"}, ${[os.posts && "posts", os.photos && "photos", os.replies && "owner replies"].filter(Boolean).join(", ") || "no extra fields for this listing"} came through.` : `Outscraper: CHECK. ${os.note || "Something is missing."}`,
       health.hasSerper ? (se.ok ? "Serper: PASS. Business lookup, rankings, map coverage, 90-day reviews and Google web results all came through." : `Serper: CHECK. ${se.note || "Something is missing."}`) : "Serper: not set up (no SERPER_KEY). SerpApi does everything.",
-      sa.ok ? "SerpApi: PASS. Posts and photos came through." : `SerpApi: not working (${sa.note || "unknown"}). Posts and photos will show n/a. Everything else still works${health.hasSerper ? " through Serper" : ""}.`,
+      sa.ok ? (sa.note ? `SerpApi: ${sa.note}` : "SerpApi: PASS. Posts and photos came through.") : `SerpApi: not working (${sa.note || "unknown"}). Posts and photos will show n/a. Everything else still works${health.hasSerper ? " through Serper" : ""}.`,
     ];
     const ok = health.hasSerper ? se.ok : sa.ok;
     out.textContent = (ok ? "PASS\n" : "CHECK: send this to Claude.\n") + lines.join("\n") + "\n\n" + JSON.stringify(j, null, 2);
@@ -1304,7 +1312,7 @@ $("btnTest").addEventListener("click", async () => {
 async function checkHealth() {
   try { health = Object.assign(health, await (await fetch("/api/health")).json());
     const b = $("banner");
-    if (!health.hasKey) { b.textContent = "Setup needed: add SERPAPI_KEY in the Cloudflare Worker settings."; b.classList.remove("hidden"); }
+    if (!health.hasKey) { b.textContent = "Setup needed: add SERPER_KEY (or SERPAPI_KEY) in the Cloudflare Worker settings."; b.classList.remove("hidden"); }
     else if (health.pinRequired && !settings.pin) { b.textContent = "Enter your access PIN in Settings to start."; b.classList.remove("hidden"); }
     else b.classList.add("hidden");
     updateCost(); renderResults();
