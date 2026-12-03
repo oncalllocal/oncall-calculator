@@ -370,7 +370,7 @@ async function sitePage(url, ctx) {
   const h = u.hostname.toLowerCase();
   const privateHost = h === "localhost" || h.endsWith(".local") || h.endsWith(".internal") || /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|0\.|\[)/.test(h);
   if (privateHost && !ctx.env.ALLOW_PRIVATE_FETCH) throw userErr("Skipped a private address.", 400, "site");
-  const kv = ctx.env.PROSPECTS, key = "h:" + u.origin + u.pathname;
+  const kv = ctx.env.PROSPECTS, key = "h2:" + u.origin + u.pathname; // h2: includes the page URL
   if (kv) { const hit = await kv.get(key, "json").catch(() => null); if (hit) return hit; }
   let r;
   try {

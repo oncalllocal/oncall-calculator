@@ -80,9 +80,14 @@ with sync_playwright() as p:
     miles = pg.locator(".kwcard").nth(0).locator("tbody tr").nth(2).inner_text()
     ok(any(x in miles for x in ["0.3", "0.4", "0.7", "0.6", "1.0"]), "competitor distance filled: " + miles.replace("\n", " "))
     # 3. gaps + checklist
-    gaps = pg.inner_text("#gaps"); chk = pg.inner_text("#checklist")
-    ok("Reviews: you have 88" in gaps or "New reviews" in gaps, "gaps computed: " + gaps.replace("\n", " | "))
-    ok("Posts: none from you in 90 days" in gaps, "posts gap shown")
+    pg.wait_for_function("!document.querySelector('#gaps .spin')", timeout=60000)
+    gaps = pg.inner_text("#gaps"); chk = pg.inner_text("#checklist"); st = pg.inner_text("#kwStatus")
+    pg.locator("#s3").screenshot(path="/tmp/s3.png")
+    order = pg.locator("#gaps li").evaluate_all("els => els.map(e => e.dataset.k)")
+    ok(order[:4] == ["website", "pace", "reviews", "mentions"] and "posts" in order and "photos" in order, f"gaps ranked biggest first: {order}")
+    ok("Get to about 380 reviews" in gaps and "About 292 more reviews" in gaps and "about 3 years" in gaps, "review target and timeline")
+    ok('mention "hair salon" (0 vs 40)' in gaps and "0 posts in 90 days" in gaps and "Fix:" not in gaps, "problems carry their numbers (Fix label is CSS)")
+    ok("#1, in the top 3" in st and "hair salon near me: #5. Held back by: no website, review count, review pace, reviews don't name the job" in st.replace("\n", " ") and "gone salon: not in the top 30" in st, "per-keyword status: " + st.replace("\n", " | "))
     ok("Hair salon" in chk and "7 months ago" in chk and "33% of last 3" in chk and "Hours listed" in chk, "checklist filled")
     # why they rank + plan
     pg.wait_for_function("!document.querySelector('#results .plan .spin')", timeout=60000)
@@ -180,6 +185,8 @@ with sync_playwright() as p:
         ok(okq and "https://audit.clientportal.on-calllocal.com" in (dec or []), f"page {i+1} QR scans to the audit page")
     d[0].get_pixmap(dpi=90).save("/tmp/print_front.png")
     ok(all(x in txt for x in ["Your Google Visibility Snapshot", "Allen Hair Studio", "Keyword 1", "hair salon", "Glow Salon", "30+", "Biggest Gaps", "972-608-3131"]), "printout has the filled table, gaps and contact")
+    pg_gaps = pg.locator("#printSheet ol.g li").all_inner_texts()
+    ok(len(pg_gaps) == 5 and pg_gaps[0].startswith("No website on the profile") and all(len(x) <= 110 for x in pg_gaps), f"printed gaps: top 5 short lines {pg_gaps}")
     ok("n/a" not in txt and "Searching" not in txt and "Not found?" not in txt, "printout has no screen-only text")
     d[1].get_pixmap(dpi=90).save("/tmp/flyer_back_filled.png")
     # copy

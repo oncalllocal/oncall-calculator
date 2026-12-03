@@ -201,7 +201,17 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .check li span{color:var(--muted)}
 .check li b{text-align:right}
 .check li b.bad{color:var(--red)}.check li b.good{color:var(--green)}
-.gaps li{margin:6px 0;font-size:15px}
+.gaps{padding-left:22px;margin:10px 0 0}
+.gaps li{margin:0 0 12px;font-size:15px;line-height:1.45}
+.gaps li b.t{display:block;font:800 15.5px "Plus Jakarta Sans";color:var(--navy)}
+.gaps li .why{display:block}
+.gaps li .fx{display:block;margin-top:3px}.gaps li .fx::before{content:"Fix: ";font-weight:700;color:var(--green)}
+.gaps li small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.gaps li.info{color:var(--muted)}.gaps li.info .fx::before{content:"Note: ";color:var(--muted)}
+.kwstat{display:grid;gap:6px;margin-top:10px}
+.kwstat div{border-radius:10px;padding:8px 10px;font-size:14px;background:#fff7ed;border:1px solid #fed7aa}
+.kwstat div.in3{background:#ecfdf5;border-color:#a7f3d0}
+.kwstat b{color:var(--navy)}
 .progress{height:6px;background:var(--tint);border-radius:4px;overflow:hidden;margin-top:10px}
 .progress i{display:block;height:100%;width:0;background:var(--orange);transition:width .3s}
 .kwin{display:grid;gap:8px}
@@ -252,7 +262,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .ps tr.circ td{background:#fff6ee;font-weight:700}
 .ps tr.last td{border-bottom:1.5px solid #122349}
 .ps .note{font-size:8.5pt;color:#55657c;margin:.05in 0 0}
-.ps ul.g{margin:.05in 0 0;padding-left:.2in;font-size:10.5pt}.ps ul.g li{margin:.03in 0}
+.ps ol.g{margin:.05in 0 0;padding-left:.22in;font-size:10.5pt}.ps ol.g li{margin:.03in 0}
 .ps .svc{display:grid;grid-template-columns:repeat(5,1fr);gap:.08in;margin-top:.06in}
 .ps .svc div{background:#f1f5f9;border-radius:.08in;padding:.06in .08in}.ps .svc b{display:block;font:800 9.5pt "Plus Jakarta Sans";color:#122349}.ps .svc span{font-size:8.5pt;color:#55657c;line-height:1.25;display:block;margin-top:.02in}
 .ps .ft{display:flex;align-items:center;gap:.18in;margin-top:.14in;background:#eaf1f8;border-radius:.12in;padding:.1in .18in}
@@ -328,7 +338,9 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
   <!-- 3. profile checklist + 4. gaps -->
   <section class="card hidden" id="s3">
     <div class="sh"><div class="num">3</div><h2>Biggest gaps vs. the top 3</h2></div>
-    <ul class="gaps" id="gaps"></ul>
+    <p class="hint" style="margin-top:4px">What's keeping them out of the top 3, biggest first, and what it will take. Built from every keyword above.</p>
+    <div id="kwStatus" class="kwstat"></div>
+    <ol class="gaps" id="gaps"></ol>
     <h3 style="font-size:16px;margin-top:14px">Their profile checklist</h3>
     <ul class="check" id="checklist"></ul>
     <div class="acts">
@@ -393,7 +405,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 </div></dialog>
 
 <script type="module">
-import { haversineMi, fmtMiles, findGaps, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress } from "/core.js";
+import { haversineMi, fmtMiles, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress, gapReport } from "/core.js";
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -705,7 +717,7 @@ function relRow(label, p, isYou, cls, r) {
 }
 function whyBlock(r, i, you, youRank) {
   const core = coreOf(r);
-  return `<details class="more prof" data-ui="why${i}"${uiOpen("why" + i, true)}><summary>Why they rank for &ldquo;${esc(core.label || r.term)}&rdquo;</summary><div class="tblwrap"><table class="tbl rtbl"><thead><tr><th>Rank</th><th>Business</th><th>Category shown</th><th>Reviews<br>a month</th><th>Reviews mention<br>&ldquo;${esc(core.label || r.term)}&rdquo;</th><th>Service<br>page</th><th>Google<br>web rank</th></tr></thead>
+  return `<details class="more prof" data-ui="why${i}"${uiOpen("why" + i, true)}><summary>Why they rank for &ldquo;${esc(core.label || r.term)}&rdquo;</summary><div class="tblwrap"><table class="tbl rtbl"><thead><tr><th>Rank</th><th>Business</th><th>Category shown</th><th>Reviews<br>a month</th><th>Reviews mention<br>&ldquo;${esc(core.subject || r.term)}&rdquo;</th><th>Service<br>page</th><th>Google<br>web rank</th></tr></thead>
     <tbody>${relRow(youRank, you, true, "you", r)}${(r.top3 || []).map((p, k) => relRow(String(k + 1), p, false, isMeRow(p) ? "you" : "", r)).join("")}</tbody></table></div>
     <p class="note" style="margin:6px 0 0">Category shown is the one Google matched to this search. Web rank is Google's regular results from the same spot (top 10).${r.web && r.web.error ? ` Website check failed: ${esc(r.web.error)}` : ""}</p></details>`;
 }
@@ -775,14 +787,51 @@ function detVals(p) {
     newReviews: d.reviews && !d.reviews.error ? d.reviews.count : null, posts: d.posts && !d.posts.error ? d.posts.count : null,
     photos: d.photos && !d.photos.error ? d.photos.count : null, photosCapped: Boolean(d.photos?.capped), unclaimed: Boolean(p?.unclaimed) };
 }
+/* Biggest gaps: every keyword's facts in, one ranked list of problems and fixes out. */
+const HOLD_LABEL = { claim: "unclaimed profile", website: "no website", category: "category", page: "no service page", reviews: "review count",
+  pace: "review pace", mentions: "reviews don't name the job", web: "website not in Google's top 10", posts: "posts", photos: "photos",
+  replies: "review replies", rating: "rating", hours: "no hours", distance: "distance" };
+function profFacts(b) {
+  if (!b) return null;
+  const d = det(b.data_id) || {}, rv = d.reviews && !d.reviews.error ? d.reviews : null, po = d.posts && !d.posts.error ? d.posts : null, ph = d.photos && !d.photos.error ? d.photos : null;
+  return { reviews: typeof b.reviews === "number" ? b.reviews : null, rating: typeof b.rating === "number" ? b.rating : null,
+    newReviews: rv ? rv.count : null, lastReviewDays: rv && typeof rv.lastReviewDays === "number" ? rv.lastReviewDays : null,
+    replyPct: rv && typeof rv.replyPct === "number" ? rv.replyPct : null,
+    posts: po ? po.count : null, lastPostDays: po && typeof po.lastPostDays === "number" ? po.lastPostDays : null,
+    photos: ph ? ph.count : null, photosCapped: Boolean(ph && ph.capped),
+    unclaimed: b.unclaimed === true ? true : b.unclaimed === false ? false : null,
+    hoursListed: b.hoursListed === true ? true : b.hoursListed === false ? false : null,
+    website: b.website ? true : (b.unclaimed === null || b.unclaimed === undefined ? null : false) };
+}
+function gapData() {
+  const live = S.results.filter(r => r.top3 && r.top3.length);
+  const keywords = live.map(r => {
+    const comps = r.top3.filter(p => !isMeRow(p));
+    const core = coreOf(r);
+    return { term: r.term, label: core.label, subject: core.subject, you: relFacts(r.matched || null, true, r), comps: comps.map(p => relFacts(p, false, r)) };
+  });
+  const seen = new Set(), comps = [];
+  live.forEach(r => r.top3.forEach(p => { const k = p.data_id || p.title; if (!isMeRow(p) && !seen.has(k)) { seen.add(k); comps.push(profFacts(p)); } }));
+  const youBiz = Object.assign({}, S.business, ...live.map(r => r.matched || {}).reverse(), { unclaimed: S.business.unclaimed, website: S.business.website, hoursListed: S.business.hoursListed ?? live.map(r => r.matched?.hoursListed).find(x => x !== undefined && x !== null) });
+  return gapReport(keywords, { you: profFacts(youBiz), comps }, { city: bizCity() });
+}
+const gapsLoading = () => S.results.some(r => r.webPending) || [S.business, ...S.results.flatMap(r => r.top3 || [])].some(b => b && b.data_id && (!det(b.data_id) || det(b.data_id).loading));
+function renderGaps() {
+  const rep = gapData(), loading = gapsLoading();
+  $("kwStatus").innerHTML = rep.status.map(st => st.inTop3
+    ? `<div class="in3"><b>${esc(st.term)}</b>: #${st.rank}, in the top 3.</div>`
+    : `<div><b>${esc(st.term)}</b>: ${st.rank ? "#" + st.rank : "not in the top 30"}. ${st.holding.length ? "Held back by: " + esc(st.holding.map(k => HOLD_LABEL[k] || k).join(", ")) + "." : loading ? "" : "No single visible gap."}</div>`).join("");
+  $("gaps").innerHTML = loading ? `<li class="info"><span class="spin"></span>Still gathering reviews, posts and websites. The list fills in when they're done.</li>`
+    : rep.fixes.length ? rep.fixes.map(f => `<li class="${f.info ? "info" : ""}" data-k="${esc(f.key)}"><b class="t">${esc(f.title)}</b><span class="why">${esc(f.problem)}</span><span class="fx">${esc(f.fix)}</span>${f.keywords.length && f.keywords.length < rep.status.length ? `<small>Affects: ${esc(f.keywords.join(", "))}</small>` : ""}</li>`).join("")
+    : rep.status.length && rep.status.every(x => x.inTop3) ? `<li class="info">In the top 3 for every keyword checked. Keep the review pace and weekly posts going to hold it.</li>`
+    : `<li class="info">No single visible gap. The difference is likely in what this check can't see: links to the website, directory listings or profile age.</li>`;
+  return rep;
+}
 function renderSummary() {
   const sec = $("s3");
   if (!S.business || !S.results.some(r => r.top3)) { sec.classList.add("hidden"); return; }
   sec.classList.remove("hidden");
-  const seen = new Set(), comps = [];
-  S.results.forEach(r => (r.top3 || []).forEach(p => { const k = p.data_id || p.title; if (!seen.has(k) && p.data_id !== S.business.data_id) { seen.add(k); comps.push(detVals(p)); } }));
-  const gaps = findGaps(detVals(S.business), comps);
-  $("gaps").innerHTML = gaps.length ? gaps.map(g => `<li>${esc(g)}</li>`).join("") : `<li class="note">No clear gaps yet (still loading, or they're keeping pace with the top 3).</li>`;
+  renderGaps();
   const b = S.business, d = det(b.data_id) || {};
   // Categories: every one Google has shown for them (listing + each keyword match) vs the top 3's.
   const catSet = new Map(), add = (m, c) => { const k = String(c || "").trim(); if (k && !m.has(k.toLowerCase())) m.set(k.toLowerCase(), k); };
@@ -828,7 +877,8 @@ function printRows(r) {
 }
 function buildPrintSheet() {
   const kws = [0, 1, 2].map(i => S.results[i] || { term: S.keywords[i] || "" });
-  const gaps = [...$("gaps").querySelectorAll("li")].map(li => li.textContent.trim()).filter(t => t && !/^No clear gaps/.test(t));
+  const rep = gapData(), fixes = rep.fixes.filter(f => !f.info).slice(0, 5);
+  const gaps = fixes.length ? fixes.map(f => f.short) : rep.fixes.filter(f => f.info).map(f => f.short).slice(0, 1);
   $("printSheet").innerHTML = `<div class="pp pfront"><flyer-front></flyer-front></div><div class="pp pback"><div class="ps">
     <div class="hd"><img src="${document.querySelector(".top .logo img").src}" alt="OnCall Local"><div class="t"><b>Your Google Visibility Snapshot</b><span>Prepared for ${esc(S.business.title)} by OnCall Local</span></div></div>
     <div class="sh"><div class="n">1</div><h2>Who Shows Up When Customers Search?</h2></div>
@@ -839,7 +889,7 @@ function buildPrintSheet() {
         : `<tr class="you"><td>#</td><td class="l">${esc(S.business.title)}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>` + [1, 2, 3].map(k => `<tr class="${k === 3 ? "last" : ""}"><td>${k}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join(""))).join("")}</tbody></table>
     <p class="note">Rank 30+ means not in the first 30 results. A highlighted top-3 row is your business. Miles away: distance from where the search was made. Photos: 30+ means 30 or more. Ads are not counted. Results change with location and time.</p>
     <div class="sh"><div class="n">2</div><h2>Your Biggest Gaps vs. the Top 3</h2></div>
-    <ul class="g">${(gaps.length ? gaps : ["No major gaps found in this check."]).map(g => `<li>${esc(g)}</li>`).join("")}</ul>
+    <ol class="g">${(gaps.length ? gaps : [rep.status.length && rep.status.every(x => x.inTop3) ? "In the top 3 for every keyword checked. Keep the review pace and posts going to hold it." : "No major gaps found in this check."]).map(g => `<li>${esc(g)}</li>`).join("")}</ol>
     <div class="sh"><h2>We Keep Your Google Profile Working for You</h2></div>
     <div class="svc"><div><b>Stay Visible</b><span>Full profile setup plus ongoing tune-ups.</span></div><div><b>Stay Active</b><span>Posts, photos and updates that show you&rsquo;re open.</span></div><div><b>Stay Accurate</b><span>Same name, address and phone on supported directories.</span></div><div><b>Build Trust</b><span>Easy review requests, plus replies to reviews.</span></div><div><b>Track Progress</b><span>We monitor visibility and results, then keep improving.</span></div></div>
     <div class="ft">${QR_SVG}<div class="tx"><h2>Want the full picture?<em>Get Your FREE Google Visibility Audit</em></h2><p>Scan the code, or call and we&rsquo;ll walk you through it.</p></div><div class="ct"><b>972-608-3131</b>info@oncalllocal.com<br>oncalllocal.com</div></div>
@@ -872,7 +922,8 @@ function summaryText() {
     if (plan.length) L.push(r.rank && r.rank <= 3 ? "Holding the top 3:" : "To reach the top 3:", ...plan.map(x => "- " + x.text));
     L.push("");
   });
-  const g = [...$("gaps").querySelectorAll("li")].map(li => "- " + li.textContent); if (g.length) L.push("BIGGEST GAPS", ...g);
+  const rep = gapData();
+  if (rep.fixes.length) { L.push("BIGGEST GAPS (biggest first)"); rep.fixes.forEach((f, i) => L.push(`${i + 1}. ${f.title}`, `   ${f.problem}`, `   ${f.info ? "Note" : "Fix"}: ${f.fix}`)); }
   return L.join("\n");
 }
 $("btnCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(summaryText()); show("sheetMsg", "info", "Copied. Paste it into your CRM notes or a text."); } catch { show("sheetMsg", "err", "Copy was blocked by the browser."); } });

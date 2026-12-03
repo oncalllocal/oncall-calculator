@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
   daysAgo, countRecent, replyRate, findGaps, parseMapsUrl, looksLikeUrl, normalizeUrl, gridPoints, scanSummary,
-  rankColor, suggestKeywords, cidFromDataId, gbpUrl, cleanSuggestions, NICHE_KEYWORDS, stem, keywordCore, cityFromAddress, reviewMentions, extractPage, siteRelevance, sameSite, hostOf, keywordPlan } from "../src/core.js";
+  rankColor, suggestKeywords, cidFromDataId, gbpUrl, cleanSuggestions, NICHE_KEYWORDS, stem, keywordCore, cityFromAddress, reviewMentions, extractPage, siteRelevance, sameSite, hostOf, keywordPlan, gapReport } from "../src/core.js";
 
 const close = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} != ${b}`);
 const NOW = Date.parse("2026-12-02T18:00:00Z");
@@ -167,7 +167,9 @@ test("Google ideas are cleaned", () => {
 });
 
 test("keyword core: what the search is about", () => {
-  const c = (t, city) => keywordCore(t, { city }).label;
+  const c = (t, city) => keywordCore(t, { city }).subject;
+  assert.equal(keywordCore("hot tub removal mckinney tx", { city: "McKinney" }).label, "hot tub removal");
+  assert.equal(keywordCore("junk removal near me").label, "junk removal");
   assert.equal(c("hot tub removal mckinney tx", "McKinney"), "hot tub");
   assert.equal(c("junk removal near me"), "junk");
   assert.equal(c("refrigerator pickup near me"), "refrigerator");
@@ -205,6 +207,9 @@ test("website: links, service page, mentions", () => {
   assert.deepEqual(siteRelevance(pg, keywordCore("hot tub removal mckinney tx", { city: "McKinney" }), "McKinney"), { page: "https://www.junkguys.com/services/hot-tub-removal/", mentioned: true, city: true });
   assert.deepEqual(siteRelevance(pg, keywordCore("refrigerator pickup near me"), "Plano"), { page: null, mentioned: true, city: false });
   assert.deepEqual(siteRelevance(pg, keywordCore("piano movers"), ""), { page: null, mentioned: false, city: null });
+  const home = extractPage(`<html><head><title>Junk Guys | Junk Removal in McKinney</title></head><body><a href="/about/">About</a></body></html>`, "https://junkguys.com/");
+  assert.equal(siteRelevance(home, keywordCore("junk removal near me"), "").page, "https://junkguys.com/"); // homepage about the main service counts
+  assert.equal(siteRelevance(home, keywordCore("hot tub removal"), "").page, null);
   assert.ok(sameSite("https://www.a.com/x", "http://a.com")); assert.ok(!sameSite("https://a.com", "https://b.com")); assert.ok(!sameSite("", "a.com"));
   assert.equal(hostOf("www.Example.com/x"), "example.com");
 });
@@ -225,4 +230,42 @@ test("plan: what it takes to reach the top 3", () => {
   assert.deepEqual(keywordPlan(you, []), []);
   assert.equal(keywordPlan({ ...you, page: "nosite" }, [comp()]).find(x => x.key === "page").text.includes("no website"), true);
   assert.ok(!keywordPlan({ ...you, webChecked: false }, [comp(), comp()]).some(x => x.key === "web")); // unknown is not a gap
+});
+
+test("gap report: Junk Guys case, ranked fixes with targets", () => {
+  const C = (o) => ({ reviews: 469, newReviews: 20, mentions: 9, page: true, webRank: 3, webChecked: true, miles: 2, category: "Junk removal service", ...o });
+  const you = (o) => ({ rank: null, reviews: 52, newReviews: 4, lastReviewDays: 30, mentions: 0, page: false, mentioned: false, webRank: null, webChecked: true, miles: 7, category: "Junk removal service", ...o });
+  const kws = [
+    { term: "junk removal near me", label: "junk removal", subject: "junk", you: you({ rank: 31, mentions: 3 }), comps: [C({ reviews: 143, miles: 2.2, mentions: 4, page: true }), C({ reviews: 1082, miles: 5.2, newReviews: 37 }), C({ reviews: 469, miles: 0.8 })] },
+    { term: "hot tub removal mckinney tx", label: "hot tub removal", subject: "hot tub", you: you({ rank: 2, category: "Debris removal service" }), comps: [C({ reviews: 1144 }), C({ reviews: 363 })] },
+    { term: "refrigerator pickup near me", label: "refrigerator pickup", subject: "refrigerator", you: you({ rank: 18, category: "Debris removal service" }), comps: [C({ reviews: 469, mentions: 12 }), C({ reviews: 1082, mentions: 6 }), C({ reviews: 143, mentions: 5 })] },
+  ];
+  const profile = { you: { reviews: 52, newReviews: 4, lastReviewDays: 30, posts: 18, lastPostDays: 2, photos: 30, photosCapped: true, rating: 4.7, replyPct: 90, unclaimed: false, hoursListed: true, website: true },
+    comps: [{ reviews: 143, newReviews: 15, posts: 13, photos: 30, photosCapped: true, rating: 5, replyPct: 100, hoursListed: true, website: true },
+            { reviews: 1082, newReviews: 37, posts: 12, photos: 30, photosCapped: true, rating: 4.9, replyPct: 100, website: true },
+            { reviews: 469, newReviews: 20, posts: 21, photos: 30, photosCapped: true, rating: 5, replyPct: 100, website: true }] };
+  const rep = gapReport(kws, profile, { city: "McKinney" });
+  const keys = rep.fixes.map(f => f.key);
+  assert.deepEqual(keys, ["category", "pace", "page", "reviews", "mentions", "web", "rating", "distance"]);
+  const f = k => rep.fixes.find(x => x.key === k);
+  assert.match(f("category").problem, /"refrigerator pickup near me"/); assert.ok(!f("category").keywords.includes("hot tub removal mckinney tx")); // already top 3 there
+  assert.match(f("reviews").title, /about 143 reviews/); assert.match(f("reviews").fix, /About 91 more/); assert.match(f("reviews").fix, /At 1\.3 a month .* about 6 years; at 6\.7 a month .* about 14 months/);
+  assert.match(f("pace").problem, /about 1\.3 a month\. The top 3 get about 6\.7 a month\. The last one was 30 days ago/);
+  assert.match(f("page").title, /"junk removal" and "refrigerator pickup"/); assert.match(f("page").fix, /"Junk removal in McKinney"/);
+  assert.match(f("mentions").problem, /"refrigerator" \(0 vs 5 to 12\)/);
+  assert.equal(f("distance").info, true); assert.equal(rep.fixes[rep.fixes.length - 1].key, "distance");
+  assert.ok(!keys.includes("posts") && !keys.includes("photos") && !keys.includes("replies")); // they keep pace there
+  assert.deepEqual(rep.status.map(x => [x.rank, x.inTop3]), [[31, false], [2, true], [18, false]]);
+  assert.ok(rep.status[1].holding.length === 0 && rep.status[2].holding.includes("category"));
+  rep.fixes.forEach(x => { assert.ok(x.short.length <= 110, x.short); assert.ok(!/[–—]/.test(x.title + x.problem + x.fix + x.short)); });
+});
+
+test("gap report: unknowns never become gaps; basics come first", () => {
+  const k = [{ term: "plumber", label: "plumber", you: { rank: 9, reviews: 10, newReviews: null, mentions: null, page: null, webChecked: false, miles: null, category: "" }, comps: [{ reviews: 300, newReviews: null }, { reviews: 250 }] }];
+  const rep = gapReport(k, { you: { reviews: 10, unclaimed: true, website: false, hoursListed: null, posts: null, photos: null, rating: null, replyPct: null }, comps: [{ website: true, hoursListed: true }, {}] });
+  assert.deepEqual(rep.fixes.map(f => f.key), ["claim", "website", "reviews"]);
+  assert.match(rep.fixes[2].fix, /About 240 more/); assert.ok(!/a month/.test(rep.fixes[2].fix)); // no pace known: no made-up timeline
+  const top = gapReport([{ term: "x", you: { rank: 1, reviews: 5 }, comps: [{ reviews: 500 }] }], { you: { reviews: 5, newReviews: 9 }, comps: [{ reviews: 500, newReviews: 9 }] });
+  assert.deepEqual(top.fixes, []); assert.equal(top.status[0].inTop3, true);
+  assert.deepEqual(gapReport([], {}), { status: [], fixes: [] });
 });

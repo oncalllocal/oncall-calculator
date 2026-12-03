@@ -531,7 +531,8 @@ export function keywordCore(term, { city = "" } = {}) {
   const base = words(term).filter(w => !KW_STOP.has(w) && !KW_STATES.has(w) && !cityW.has(w));
   const core = base.filter(w => !KW_ACTION.has(w));
   const pick = core.length ? core : base;
-  return { words: pick, stems: [...new Set(pick.map(stem).filter(Boolean))], label: pick.join(" ") };
+  // label: the search without city or filler ("hot tub removal"); subject: what it's about ("hot tub").
+  return { words: pick, stems: [...new Set(pick.map(stem).filter(Boolean))], label: base.join(" "), subject: pick.join(" ") };
 }
 /** True when every core stem appears in the text (or a stem list). */
 export function hasAllStems(textOrStems, stems) {
@@ -583,7 +584,7 @@ export function extractPage(html, baseUrl) {
   }
   const text = decode(body.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
   const stems = [...new Set(words(title + " " + text).map(stem).filter(s => s.length > 1))].slice(0, 6000);
-  return { title: decode(title).replace(/\s+/g, " ").trim().slice(0, 200), links, stems };
+  return { url: baseUrl, title: decode(title).replace(/\s+/g, " ").trim().slice(0, 200), links, stems };
 }
 function decode(s) {
   return String(s).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&apos;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">")
@@ -598,7 +599,9 @@ export function siteRelevance(page, core, city) {
   });
   const have = new Set(page.stems || []);
   const cityStems = words(city).map(stem);
-  return { page: link ? link.href : null, mentioned: hasAllStems(have, core.stems), city: cityStems.length ? cityStems.every(s => have.has(s)) : null };
+  // A homepage whose title is about the subject is that service's page (e.g. a junk removal company's homepage).
+  const home = !link && page.title && hasAllStems(page.title, core.stems) ? (page.url || null) : null;
+  return { page: link ? link.href : home, mentioned: hasAllStems(have, core.stems), city: cityStems.length ? cityStems.every(s => have.has(s)) : null };
 }
 
 /* ---------------- what it takes to reach the top 3 for one keyword ---------------- */
@@ -652,3 +655,159 @@ export function keywordPlan(you, top3, { label = "", coverage = null } = {}) {
   if (!out.length) out.push({ key: "none", text: "No single visible gap. The difference is likely in what this page can't see: links to the website, directory listings or profile age." });
   return out;
 }
+
+/* ---------------- biggest gaps: what's wrong and what it takes, across all keywords ---------------- */
+const nums = a => a.filter(x => typeof x === "number" && isFinite(x));
+const med = a => median(nums(a));
+const n0 = n => Math.round(n).toLocaleString("en-US");
+const perMonth = x => { const m = x / 3; return m >= 10 ? n0(m) : String(Math.round(m * 10) / 10); };
+const listJoin = a => a.length <= 1 ? (a[0] || "") : a.length === 2 ? `${a[0]} and ${a[1]}` : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`;
+const q = s => `"${s}"`;
+const range = a => { const v = nums(a); if (!v.length) return ""; const lo = Math.min(...v), hi = Math.max(...v); return lo === hi ? n0(lo) : `${n0(lo)} to ${n0(hi)}`; };
+function timeTo(need, perMo) {
+  if (!(need > 0)) return "";
+  if (!(perMo > 0)) return "never at their current pace";
+  const mo = need / perMo;
+  return mo < 1.5 ? "about a month" : mo < 24 ? `about ${Math.round(mo)} months` : `about ${Math.round(mo / 12)} years`;
+}
+
+/**
+ * Turns every comparison number into a ranked list of problems, each with the fix and what it takes.
+ * keywords: [{ term, label, rank, you: F, comps: [F] }]
+ *   F (per business, per keyword): reviews, newReviews, lastReviewDays, mentions, page (true/false/"nosite"/null),
+ *     mentioned, webRank, webChecked, miles, category
+ * profile: { you: P, comps: [P] } with P: reviews, newReviews, lastReviewDays, posts, lastPostDays, photos, photosCapped,
+ *   rating, replyPct, unclaimed, hoursListed, website. comps are the distinct top-3 businesses across all keywords.
+ * Unknown values (null/undefined) never create a gap.
+ * Returns { status: [{ term, rank, inTop3, holding: [keys] }], fixes: [{ key, title, problem, fix, short, keywords, score, info? }] }
+ */
+export function gapReport(keywords, profile, { city = "" } = {}) {
+  const kws = (keywords || []).filter(k => k && k.you && Array.isArray(k.comps) && k.comps.length);
+  const you = (profile && profile.you) || {}, comps = ((profile && profile.comps) || []).filter(Boolean);
+  const out = [], holding = new Map(kws.map(k => [k.term, []]));
+  const behind = kws.filter(k => !(k.you.rank && k.you.rank <= 3));
+  const add = (f, terms = []) => { out.push({ keywords: terms, ...f }); terms.forEach(t => holding.get(t)?.push(f.key)); };
+  const where = city ? ` in ${city}` : "";
+
+  // 1. Basics that block everything else
+  if (you.unclaimed === true) add({ key: "claim", score: 100, title: "Claim the Google profile",
+    problem: "The profile isn't claimed, so nobody can post, reply to reviews or fix the details.",
+    fix: "Claim and verify it in Google Business Profile first. Every other fix depends on it.",
+    short: "Profile isn't claimed. Claim and verify it first." }, behind.map(k => k.term));
+  if (you.website === false && comps.some(c => c.website)) add({ key: "website", score: 90, title: "Link a website",
+    problem: "No website is linked on the profile. Google uses the website to learn which services the business offers.",
+    fix: "Link a website with a page for each main service and the area served.",
+    short: "No website on the profile. Link one with a page per service." }, behind.map(k => k.term));
+
+  // 2. Category Google matched to each search
+  const catGroups = new Map();
+  for (const k of behind) {
+    const cats = k.comps.map(c => c.category).filter(Boolean);
+    const top = Object.entries(cats.reduce((m, c) => (m[c] = (m[c] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1])[0];
+    if (top && top[1] >= 2 && k.you.category && k.you.category !== top[0]) {
+      const g = catGroups.get(top[0]) || { theirs: k.you.category, terms: [] }; g.terms.push(k.term); catGroups.set(top[0], g);
+    }
+  }
+  for (const [cat, g] of catGroups) add({ key: "category", score: 85 + 5 * g.terms.length, title: `Use the category "${cat}"`,
+    problem: `For ${listJoin(g.terms.map(q))}, Google shows the top 3 as "${cat}" and this business as "${g.theirs}".`,
+    fix: `Make "${cat}" the primary category if it describes the main service, or add it as a secondary category.`,
+    short: `Category: top 3 are "${cat}", they're "${g.theirs}". Add or switch.` }, g.terms);
+
+  // 3. Service pages on the website
+  const pageTerms = behind.filter(k => k.you.page === false && k.comps.some(c => c.page === true));
+  if (pageTerms.length) {
+    const subjects = [...new Set(pageTerms.map(k => k.label || k.term))];
+    const have = pageTerms.map(k => k.comps.filter(c => c.page === true).length);
+    add({ key: "page", score: 70 + 6 * pageTerms.length, title: `Add a page for ${listJoin(subjects.map(q))}`,
+      problem: `The website has no page about ${listJoin(subjects.map(q))}${pageTerms.some(k => k.you.mentioned) ? " (it's only mentioned in passing)" : ""}. ${Math.max(...have)} of the top 3 have one.`,
+      fix: `Build one page per service${where ? `, e.g. "${cap(subjects[0])}${where}"` : ""}: what's included, area served, real job photos, a few FAQs and a call button. Link it from the profile's services.`,
+      short: `No page for ${listJoin(subjects.map(q))} on the site. Build one per service.` }, pageTerms.map(k => k.term));
+  }
+
+  // 4. Reviews: how many, how often, and whether they mention the job
+  const yr = typeof you.reviews === "number" ? you.reviews : null;
+  if (yr !== null && behind.length) {
+    const weakest = behind.map(k => Math.min(...nums(k.comps.map(c => c.reviews)))).filter(isFinite);
+    const target = weakest.length ? Math.max(...weakest) : null; // enough to match the weakest top-3 business on every keyword behind
+    if (target !== null && target > yr * 1.25) {
+      const need = target - yr, paceNow = typeof you.newReviews === "number" ? you.newReviews / 3 : null;
+      const paceTop = med(comps.map(c => c.newReviews)), paceTopMo = paceTop !== null ? paceTop / 3 : null;
+      const when = [paceNow !== null ? `At ${perMonth(you.newReviews)} a month (their pace now) that's ${timeTo(need, paceNow)}` : "",
+        paceTopMo ? `at ${perMonth(paceTop)} a month (the top 3's pace), ${timeTo(need, paceTopMo)}` : ""].filter(Boolean).join("; ");
+      add({ key: "reviews", score: 60 + Math.min(30, 10 * Math.log2(target / Math.max(1, yr))), title: `Get to about ${n0(target)} reviews`,
+        problem: `${n0(yr)} reviews. The top 3 have ${range(behind.flatMap(k => k.comps.map(c => c.reviews)))}.`,
+        fix: `About ${n0(need)} more reviews puts them level with the weakest top-3 business on ${behind.length === kws.length ? "every keyword" : "each keyword they're behind on"}.${when ? " " + when + "." : ""}`,
+        short: `Reviews: ${n0(yr)} vs ${range(behind.flatMap(k => k.comps.map(c => c.reviews)))} in the top 3. Need about ${n0(need)} more.` }, behind.map(k => k.term));
+    }
+  }
+  const pm = med(comps.map(c => c.newReviews));
+  if (pm !== null && pm >= 3 && typeof you.newReviews === "number" && you.newReviews < pm * 0.6) {
+    const stale = typeof you.lastReviewDays === "number" && you.lastReviewDays > 21 ? ` The last one was ${you.lastReviewDays} days ago.` : "";
+    add({ key: "pace", score: 75 + Math.min(15, 5 * Math.log2((pm + 1) / (you.newReviews + 1))), title: `Ask for reviews every week (about ${perMonth(pm)} a month)`,
+      problem: `${n0(you.newReviews)} new reviews in 90 days, about ${perMonth(you.newReviews)} a month. The top 3 get about ${perMonth(pm)} a month.${stale}`,
+      fix: `Text a review link after every job, the same day. Target about ${perMonth(pm)} new reviews a month to keep pace with the top 3.`,
+      short: `New reviews: ${perMonth(you.newReviews)}/mo vs ${perMonth(pm)}/mo for the top 3. Ask after every job.` }, behind.map(k => k.term));
+  }
+  const menTerms = behind.map(k => ({ k, mine: k.you.mentions, theirs: nums(k.comps.map(c => c.mentions)) }))
+    .filter(x => typeof x.mine === "number" && x.theirs.length && median(x.theirs) >= 2 && x.mine < median(x.theirs) * 0.5);
+  if (menTerms.length) {
+    const parts = menTerms.map(x => `${q(x.k.subject || x.k.label || x.k.term)} (${n0(x.mine)} vs ${range(x.theirs)})`);
+    add({ key: "mentions", score: 60 + 5 * menTerms.length, title: "Get reviews that name the job",
+      problem: `Few reviews mention ${listJoin(parts)} compared with the top 3. Google reads review text to match a business to a search.`,
+      fix: `When asking for a review, ask the customer to mention the service by name ("${menTerms[0].k.label || menTerms[0].k.term}"). Aim for about ${n0(Math.min(...menTerms[0].theirs))} reviews that mention it.`,
+      short: `Reviews rarely mention ${listJoin(menTerms.map(x => q(x.k.subject || x.k.label || x.k.term)))}. Ask customers to name the job.` }, menTerms.map(x => x.k.term));
+  }
+
+  // 5. Website showing in Google's regular results
+  const webTerms = behind.filter(k => k.you.webChecked && !k.you.webRank && k.you.page !== "nosite" && k.comps.filter(c => c.webRank).length >= 2);
+  if (webTerms.length) add({ key: "web", score: 30 + 4 * webTerms.length, title: "Get the website into Google's top 10",
+    problem: `The website isn't in Google's top 10 for ${listJoin(webTerms.map(k => q(k.term)))}. Most of the top 3 are.`,
+    fix: `Put the service and city in each page's title and heading, and get listed on local sites that link back (chamber, suppliers, sponsors).`,
+    short: `Website not in Google's top 10 for ${webTerms.length} keyword${webTerms.length > 1 ? "s" : ""}. Fix titles and local links.` }, webTerms.map(k => k.term));
+
+  // 6. Profile activity
+  const po = med(comps.map(c => c.posts));
+  if (po !== null && typeof you.posts === "number" && (you.posts < po * 0.5 || (po >= 2 && you.posts === 0))) {
+    const last = typeof you.lastPostDays === "number" ? ` Last post ${you.lastPostDays} days ago.` : you.posts === 0 ? " None in 90 days." : "";
+    add({ key: "posts", score: 35, title: "Post every week",
+      problem: `${n0(you.posts)} posts in 90 days. The top 3 average ${n0(po)}.${last}`,
+      fix: `Post once a week: a real job photo, the service and the city${where && behind[0] ? ` (e.g. "${cap(behind[0].label || behind[0].term)}${where} this week")` : ""}.`,
+      short: `Posts: ${n0(you.posts)} in 90 days vs about ${n0(po)} for the top 3. Post weekly.` }, behind.map(k => k.term));
+  }
+  const ph = med(comps.map(c => c.photos)), compCapped = comps.some(c => c.photosCapped);
+  if (ph !== null && typeof you.photos === "number" && !you.photosCapped && you.photos < ph * 0.6)
+    add({ key: "photos", score: 25, title: "Add real job photos",
+      problem: `${n0(you.photos)} photos. The top 3 have about ${n0(ph)}${compCapped ? "+" : ""}.`,
+      fix: "Add a few real photos every week: the work, the team, the place, before and after. No stock photos.",
+      short: `Photos: ${n0(you.photos)} vs ${n0(ph)}${compCapped ? "+" : ""} for the top 3. Add job photos weekly.` }, behind.map(k => k.term));
+  const rp = med(comps.map(c => c.replyPct));
+  if (rp !== null && typeof you.replyPct === "number" && you.replyPct < 80 && rp >= you.replyPct + 20)
+    add({ key: "replies", score: 30, title: "Reply to every review",
+      problem: `They reply to ${you.replyPct}% of recent reviews. The top 3 reply to about ${Math.round(rp)}%.`,
+      fix: "Reply to every review within a day or two, and mention the service and city in the reply.",
+      short: `Replies to reviews: ${you.replyPct}% vs ${Math.round(rp)}% for the top 3.` }, behind.map(k => k.term));
+  const ra = med(comps.map(c => c.rating));
+  if (ra !== null && typeof you.rating === "number" && ra - you.rating >= 0.2)
+    add({ key: "rating", score: 30, title: "Raise the rating",
+      problem: `${you.rating.toFixed(1)} stars. The top 3 average ${ra.toFixed(1)}.`,
+      fix: "More reviews from happy customers lift the average fastest. Answer the negative ones calmly and offer to make it right.",
+      short: `Rating: ${you.rating.toFixed(1)} vs ${ra.toFixed(1)} for the top 3.` }, behind.map(k => k.term));
+  if (you.hoursListed === false && comps.some(c => c.hoursListed)) add({ key: "hours", score: 20, title: "Add opening hours",
+    problem: "No opening hours on the profile.", fix: "Add regular hours and holiday hours so the profile shows as open.",
+    short: "No hours on the profile. Add them." }, behind.map(k => k.term));
+
+  // 7. Distance: can't be fixed, but explains a gap
+  const far = behind.filter(k => typeof k.you.miles === "number" && nums(k.comps.map(c => c.miles)).length && k.you.miles > Math.max(...nums(k.comps.map(c => c.miles))) + 0.5);
+  if (far.length) {
+    const ms = far.flatMap(k => nums(k.comps.map(c => c.miles)));
+    add({ key: "distance", score: 5, info: true, title: "Distance from the searcher",
+      problem: `From this search spot they're ${far[0].you.miles.toFixed(1)} mi away. The top 3 are ${Math.min(...ms).toFixed(1)} to ${Math.max(...ms).toFixed(1)} mi.`,
+      fix: "Distance can't be changed. The fixes above are how a farther business still makes the top 3. Map coverage shows where they already rank.",
+      short: `They're farther away (${far[0].you.miles.toFixed(1)} mi) than the top 3 from this spot.` }, far.map(k => k.term));
+  }
+
+  const fixes = out.sort((a, b) => (a.info ? 1 : 0) - (b.info ? 1 : 0) || b.score - a.score);
+  const status = kws.map(k => ({ term: k.term, rank: k.you.rank || null, inTop3: Boolean(k.you.rank && k.you.rank <= 3), holding: holding.get(k.term) || [] }));
+  return { status, fixes };
+}
+const cap = s => String(s || "").replace(/^./, c => c.toUpperCase());

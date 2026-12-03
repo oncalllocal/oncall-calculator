@@ -59,6 +59,14 @@ The checklist also lists every category Google has shown for them, and the top 3
 
 Every business name opens its Google profile.
 
+## Biggest gaps (section 3)
+One ranked list built from every keyword and every number above: what's keeping them out of the top 3, biggest first, with the fix and what it takes.
+- **Per keyword:** rank, and what's holding it back ("no service page, review count, distance"). Keywords already in the top 3 are marked.
+- **Each gap:** the problem with its numbers, the fix, and a target, e.g. "About 91 more reviews puts them level with the weakest top-3 business. At 1.3 a month that's about 6 years; at 6.7 a month, about 14 months."
+- **Order:** unclaimed profile and missing website first, then category, review pace, service pages, review count, reviews that name the job, website rank, posts, replies, rating, photos, hours. Distance is listed last as a note, since it can't be changed.
+- Unknown values never create a gap. Keywords already in the top 3 don't add keyword-specific gaps.
+- The printed back shows the top 5 as one line each. Copy summary includes the full list.
+
 ## History
 Every comparison run is saved automatically as a "pull" (with the PROSPECTS storage: on all devices; without it: the newest 25 on this phone). Tap **History** at the top:
 - Pulls are grouped by business, newest first, with each keyword's rank and the change since the last pull of that keyword (green up, red down, = no change).
