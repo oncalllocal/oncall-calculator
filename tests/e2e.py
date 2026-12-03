@@ -93,7 +93,7 @@ with sync_playwright() as p:
     pg.wait_for_selector("#pv .pplan svg", timeout=20000)
     pl = pg.inner_text("#plan")
     ok(pg.locator("#pv .pplan").count() == 1 and "Your Free Action Plan" in pl and "out of 100" in pl and "the top 3 average" in pl.lower(), "action plan: the page 3 layout itself is shown")
-    ok(pg.locator("#pv .pb .v").count() == 7, "action plan: score broken into 7 measured parts")
+    ok(pg.locator("#pv .pb .v").count() == 8 and "Map pack rank" in pg.inner_text("#pv .pb"), "action plan: score broken into 8 parts, map pack rank first")
     ok(pg.locator("#plan a[href='" + REVIEW + "']").count() == 1, "action plan: direct review link to copy")
     ok(pg.locator("#pv ol.qw li").count() == 3 and "Text the review link after every job" in pl and "Start replying to reviews" in pl, "action plan: 3 quick wins; owner answers 33% of reviews, so replying is a to-do")
     ok('include the words "hair salon" in your review' in pg.input_value("#smsText"), "action plan: review request text names the job")
@@ -209,6 +209,8 @@ with sync_playwright() as p:
     pg.evaluate("window.__printed = 0; window.print = () => { window.__printed++; }; 0")
     pg.click("#btnPrint")
     pg.wait_for_timeout(300); ok(pg.evaluate("window.__printed") == 1, "Print button builds the sheet and opens print: " + pg.inner_text("#sheetMsg") + " printed=" + str(pg.evaluate("window.__printed")))
+    fc = pg.inner_text("#finalCheck")
+    ok("Final check passed" in fc and "Printing 4 pages" in fc and pg.locator("#btnPrintAnyway").is_hidden(), "final check passes before printing and names the 4 pages: " + fc[:160])
     pg.emulate_media(media="print")
     pg.wait_for_timeout(500)
     fits = pg.evaluate("[...document.querySelectorAll('#printSheet .pp')].map(p => { const c = p.querySelector('.ps') || p.firstElementChild; const pad = parseFloat(getComputedStyle(p).paddingTop) + parseFloat(getComputedStyle(p).paddingBottom); return c ? Math.round(p.clientHeight - pad - c.scrollHeight) : 0; })")
@@ -226,6 +228,15 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1600); pg.evaluate("document.getElementById('printSheet').innerHTML = ''; window.dispatchEvent(new Event('beforeprint')); 0")
     ok(pg.locator("#printSheet .pp").count() == 4 and pg.locator("#printSheet .pplan .cta3").count() == 1 and pg.locator("#printSheet .pplan .goalp").count() == 1 and pg.locator("#printSheet .pplan ol.qw li").count() == 3,
        "browser-menu print builds the same pages, action plan included")
+    # the final check stops a bad printout: a broken value in the business name
+    draft = pg.evaluate("localStorage.getItem('ocl2.draft')")
+    bad = json.loads(draft); bad["business"]["title"] = bad["business"]["title"] + " undefined"
+    pg.evaluate("d => localStorage.setItem('ocl2.draft', d)", json.dumps(bad)); pg.reload(); pg.wait_for_selector("#btnPrint")
+    pg.evaluate("window.__printed = 0; window.print = () => { window.__printed++; }; 0"); pg.wait_for_timeout(1200); pg.click("#btnPrint"); pg.wait_for_timeout(400)
+    ok(pg.evaluate("window.__printed") == 0 and "Final check found" in pg.inner_text("#finalCheck") and "broken value" in pg.inner_text("#finalCheck") and pg.locator("#btnPrintAnyway").is_visible(),
+       "final check blocks a printout with a broken value: " + pg.inner_text("#sheetMsg")[:200])
+    pg.click("#btnPrintAnyway"); pg.wait_for_timeout(300); ok(pg.evaluate("window.__printed") == 1, "Print anyway still prints on purpose")
+    pg.evaluate("d => localStorage.setItem('ocl2.draft', d)", draft); pg.reload(); pg.wait_for_selector("#btnPrint"); pg.wait_for_timeout(1200)
     import pymupdf
     d = pymupdf.open("/tmp/flyer_back_filled.pdf")
     ok(len(d) == 4, f"printout is exactly 4 pages (got {len(d)})")

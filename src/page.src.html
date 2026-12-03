@@ -186,6 +186,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .lnk{background:none;border:0;color:var(--blue);font:700 13px "Plus Jakarta Sans";padding:6px 0;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .lnk:disabled{color:var(--muted);cursor:default}
 .prof{padding-top:4px}
+.fcl{margin:6px 0 0;padding-left:18px}.fcl li{margin:2px 0}.fcl li.w{color:#8a5a00}
 .mpintro{background:#eef3fb;border:1px solid #c9d6ea;border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.45;color:#122349}.prof .tblwrap{margin-top:6px}
 @media(max-width:640px){
  .tbl thead{display:none}
@@ -328,9 +329,9 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .ps .row1{display:grid;grid-template-columns:1.25fr 1fr;gap:.18in;margin-top:.12in}
 .ps .card{border:1.5px solid #c9d6ea;border-radius:.12in;padding:.08in .14in}
 .ps .card h3{margin:0 0 .04in;font:800 11.5pt "Plus Jakarta Sans";color:#122349}
-.ps .scb{display:flex;align-items:baseline;gap:.12in}.ps .scb>b{font:800 34pt "Plus Jakarta Sans";color:#122349;line-height:1}.ps .scb>span{font-size:9.5pt;color:#55657c;line-height:1.35}.ps .scb strong{font:800 12pt "Plus Jakarta Sans";color:#122349}
-.ps .pb{display:grid;grid-template-columns:1.35in 1fr .42in;gap:.01in .08in;align-items:center;font-size:8.5pt;line-height:1.15;margin-top:.04in}
-.ps .pb i{height:.08in;background:#e2e8f0;border-radius:.04in;overflow:hidden}.ps .pb i em{display:block;height:100%;background:#e8721c}.ps .pb .v{text-align:right;color:#55657c}
+.ps .scb{display:flex;align-items:baseline;gap:.12in}.ps .scb>b{font:800 30pt "Plus Jakarta Sans";color:#122349;line-height:1}.ps .scb>span{font-size:9.5pt;color:#55657c;line-height:1.35}.ps .scb strong{font:800 12pt "Plus Jakarta Sans";color:#122349}
+.ps .pb{display:grid;grid-template-columns:1.35in 1fr .42in;gap:0 .08in;align-items:center;font-size:8.5pt;line-height:1.12;margin-top:.03in}
+.ps .pb i{height:.08in;background:#e2e8f0;border-radius:.04in;overflow:hidden}.ps .pb i em{display:block;height:100%;background:#e8721c}.ps .pb .v{text-align:right;color:#55657c}.ps .scb .nos{font:700 10.5pt "Plus Jakarta Sans";color:#122349;line-height:1.3}
 .ps .qrbox{display:flex;flex-direction:column;align-items:center;text-align:center}.ps .qrbox svg{width:1.4in;height:1.4in}
 .ps .qrbox p{margin:.04in 0 0;font-size:8.5pt;color:#33445e;line-height:1.3}
 .ps ol.qw{margin:.04in 0 0;padding-left:.22in;font-size:10pt}.ps ol.qw li{margin:0 0 .03in}.ps ol.qw b{display:block;font:800 10.5pt "Plus Jakarta Sans";color:#122349}
@@ -430,6 +431,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
     <div class="acts">
       <button class="btn or" id="btnSave" type="button">Save prospect</button>
       <button class="btn" id="btnPrint" type="button">Print full flyer</button>
+      <button class="btn or hidden" id="btnPrintAnyway" type="button">Print anyway</button>
       <button class="btn alt" id="btnCopy" type="button">Copy summary</button>
       <button class="btn ghost" id="btnNew" type="button">New prospect</button>
     </div>
@@ -497,7 +499,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 </div></dialog>
 
 <script type="module">
-import { haversineMi, fmtMiles, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, mapPackIntro, isRealCategory, MAP_PACK, reviewGoalLine } from "/core.js";
+import { haversineMi, fmtMiles, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, mapPackIntro, isRealCategory, rankCredit, MAP_PACK, reviewGoalLine } from "/core.js";
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -816,7 +818,7 @@ const bizCity = () => cityFromAddress(S.business?.address || "");
 function coreOf(r) { return keywordCore(r.term, { city: bizCity() }); }
 function coverageOf(term) { const sc = S.scans?.[term]; if (!sc || !sc.ranks) return null; const st = scanSummary(sc.ranks.map(x => (x === "err" ? undefined : x))); return st.checked && st.checked === sc.ranks.filter(x => x !== "err").length ? { pct: st.pct, top3: st.top3, checked: st.checked, running: false } : { pct: st.pct, top3: st.top3, checked: st.checked, running: true }; }
 function relFacts(p, isYou, r) {
-  const b = isYou ? Object.assign({}, S.business, p || {}) : p;
+  const b = isYou ? Object.assign({}, S.business, p || {}, { data_id: S.business.data_id || (p && p.data_id) }) : p;
   if (!b) return null;
   const d = det(b.data_id), rev = d && d.reviews && !d.reviews.error ? d.reviews : null;
   const men = rev ? reviewMentions(rev, coreOf(r)) : null;
@@ -952,7 +954,7 @@ function gapInputs() {
   });
   const seen = new Set(), comps = [], compBiz = [];
   live.forEach(r => r.top3.forEach(p => { const k = p.data_id || p.title; if (!isMeRow(p) && !seen.has(k)) { seen.add(k); comps.push(profFacts(p)); compBiz.push(p); } }));
-  const youBiz = Object.assign({}, S.business, ...live.map(r => r.matched || {}).reverse(), { unclaimed: S.business.unclaimed, website: S.business.website, hoursListed: S.business.hoursListed ?? live.map(r => r.matched?.hoursListed).find(x => x !== undefined && x !== null) });
+  const youBiz = Object.assign({}, S.business, ...live.map(r => r.matched || {}).reverse(), { data_id: S.business.data_id || live.map(r => r.matched?.data_id).find(Boolean), unclaimed: S.business.unclaimed, website: S.business.website, hoursListed: S.business.hoursListed ?? live.map(r => r.matched?.hoursListed).find(x => x !== undefined && x !== null) });
   return { keywords, you: profFacts(youBiz), comps, youBiz, compBiz };
 }
 const gapsLoading = () => S.results.some(r => r.webPending) || [S.business, ...S.results.flatMap(r => r.top3 || [])].some(b => b && b.data_id && (!det(b.data_id) || det(b.data_id).loading));
@@ -971,8 +973,13 @@ function renderGaps() {
 function planData() {
   const g = gapInputs(), rep = gapReport(g.keywords, { you: g.you, comps: g.comps }, { city: bizCity() });
   const link = reviewLink(Object.assign({}, g.youBiz, { place_id: S.business.place_id || g.youBiz.place_id }));
-  const score = profileScore(g.you, g.comps);
-  const compScores = g.comps.map(c => profileScore(c, g.comps)).filter(Boolean).map(x => x.score);
+  // Map pack rank across the keywords checked: the prospect's own ranks, and each top-3 business's rank in the same lists.
+  const live = S.results.filter(r => r.top3 && r.top3.length);
+  const rankOf = (b, r) => { if (!b) return null; const k = b.data_id || b.title;
+    const list = r.list && r.list.length ? r.list.filter(x => !x.sponsored) : r.top3 || []; const i = list.findIndex(x => (x.data_id || x.title) === k); return i < 0 ? null : i + 1; };
+  const vis = ranks => live.length ? ranks.reduce((a, x) => a + rankCredit(x), 0) / live.length : undefined;
+  const score = profileScore({ ...g.you, visibility: vis(live.map(r => r.rank || null)) }, g.comps);
+  const compScores = g.comps.map((c, i) => profileScore({ ...c, visibility: vis(live.map(r => rankOf(g.compBiz[i], r))) }, g.comps)).filter(x => x && x.score !== null).map(x => x.score);
   const avg = compScores.length ? Math.round(compScores.reduce((a, b) => a + b, 0) / compScores.length) : null;
   const labels = S.results.filter(r => r.top3).map(r => coreOf(r).label).filter(Boolean);
   const mainLabel = (rep.fixes.find(f => f.key === "mentions")?.data?.label) || labels[0] || (S.business.category || "").toLowerCase();
@@ -1103,9 +1110,9 @@ function planPage(P) {
   return `<div class="pp pplan"><div class="ps">
     <div class="hd"><img src="${logo}" alt="OnCall Local"><div class="t"><b>Your Free Action Plan</b><span>For ${esc(S.business.title)} &middot; ${esc(S.date)}</span></div></div>
     <div class="row1">
-      <div class="card"><h3>Your Google profile score</h3>${sc ? `<div class="scb"><b>${sc.score}</b><span>out of 100${P.avg !== null ? `<br>The top 3 average <strong>${P.avg}</strong>` : ""}</span></div>
-        <div class="pb">${sc.parts.map(x => `<span>${esc(x.label)}</span><i><em style="width:${Math.round(x.points / x.max * 100)}%"></em></i><span class="v">${x.points}/${x.max}</span>`).join("")}</div>
-        <p class="note">Measured against the top 3 for your keywords, on ${esc(S.date)}.</p>` : `<p class="note">Not enough data for a score.</p>`}</div>
+      <div class="card"><h3>Your Google visibility score</h3>${sc ? `<div class="scb">${sc.score !== null ? `<b>${sc.score}</b><span>out of 100${P.avg !== null ? `<br>The top 3 average <strong>${P.avg}</strong>` : ""}</span>` : `<span class="nos">Not enough data for a fair score yet: ${sc.measured} of ${sc.of} parts measured.</span>`}</div>
+        <div class="pb">${sc.parts.map(x => `<span>${esc(x.label)}</span><i>${x.points !== null ? `<em style="width:${Math.round(x.points / x.max * 100)}%"></em>` : ""}</i><span class="v">${x.points !== null ? `${x.points}/${x.max}` : "n/a"}</span>`).join("")}</div>
+` : `<p class="note">Not enough data for a score.</p>`}</div>
       <div class="card qrbox">${P.link && qrSvg(P.link.url) ? `<h3>Your Google review link</h3>${qrSvg(P.link.url)}<p>Put this by the register, on invoices and in your follow-up texts. Customers scan it and ${P.link.direct ? "the review box opens" : "tap Write a review"}.</p>` : `<h3>Your Google review link</h3><p>Open your profile on Google and tap Ask for reviews to get your link.</p>`}</div>
     </div>
     ${(() => { const w = worthData(); return `<div class="card worthp"><h3>What the top 3 is worth</h3><p class="intro">${esc(mapPackIntro(firstTerm()))}</p><p class="bold">${esc(w.split)} ${esc(w.lift)} ${esc(w.share)}</p><p class="src">${esc(WORTH_SOURCES)}</p></div>`; })()}
@@ -1201,13 +1208,85 @@ function buildPrintSheet() {
   } else if (host) host.parentElement.remove(); // front missing: still print the filled-in back
 }
 $("btnPrint").addEventListener("click", async () => {
+  $("btnPrintAnyway").classList.add("hidden");
   if (!S.business || !S.results.some(r => r.top3)) return show("sheetMsg", "err", "Run the comparison first.");
-  if (S.results.some(r => r.top3) && Object.values(S.details).some(d => d && d.loading)) return show("sheetMsg", "warn", "Still loading some numbers. Try again in a moment.");
+  if (gapsLoading()) return show("sheetMsg", "warn", "Still loading some numbers. Try again in a moment.");
   const P0 = planData(); if (P0.link) await ensureQr(P0.link.url);
   buildPrintSheet(); fitPlanPage(); lastPrintBuild = Date.now();
-  show("sheetMsg", "info", (S.printPlan !== false ? "Prints 4 pages: the flyer front and back, then the free action plan and the full gap report on its back." : "Prints 2 pages: front, then the filled-in back.") + " Print double-sided (flip on long edge), or choose Save as PDF on a phone to text or email it.");
-  try { window.print(); } catch { show("sheetMsg", "err", "This browser blocked printing. Try Chrome or Safari."); }
+  const chk = finalCheck();
+  showCheck(chk);
+  if (chk.errors.length) { $("btnPrintAnyway").classList.remove("hidden"); return; } // fix first, or print anyway on purpose
+  doPrint();
 });
+$("btnPrintAnyway").addEventListener("click", () => { $("btnPrintAnyway").classList.add("hidden"); buildPrintSheet(); fitPlanPage(); lastPrintBuild = Date.now(); doPrint(); });
+function doPrint() { try { window.print(); } catch { show("sheetMsg", "err", "This browser blocked printing. Try Chrome or Safari."); } }
+function showCheck(c) {
+  const n = S.printPlan !== false ? 4 : 2;
+  const head = c.errors.length ? `Final check found ${c.errors.length} problem${c.errors.length > 1 ? "s" : ""}. Fix ${c.errors.length > 1 ? "them" : "it"} before printing, or print anyway.`
+    : `Final check passed (${c.passed} checks). Printing ${n} pages: ${n === 4 ? "the flyer front and back, then the free action plan and the full gap report on its back" : "the flyer front and back"}. Print double-sided (flip on long edge), or choose Save as PDF on a phone.`;
+  const li = (arr, cls) => arr.map(x => `<li class="${cls}">${esc(x)}</li>`).join("");
+  $("sheetMsg").innerHTML = `<div class="msg ${c.errors.length ? "err" : c.warnings.length ? "warn" : "info"}" id="finalCheck"><b>${esc(head)}</b>${c.errors.length || c.warnings.length ? `<ul class="fcl">${li(c.errors, "e")}${li(c.warnings, "w")}</ul>` : ""}</div>`;
+}
+/* Final check before printing: the built pages and the data behind them must agree, read clean and fit. */
+function finalCheck() {
+  const errors = [], warnings = []; let passed = 0;
+  const ok = (cond, msg, warn) => { if (cond) passed++; else (warn ? warnings : errors).push(msg); };
+  const sheet = $("printSheet"), pages = [...sheet.querySelectorAll(".pp")], want = S.printPlan !== false ? 4 : 2;
+  const g = gapInputs(), rep = gapReport(g.keywords, { you: g.you, comps: g.comps }, { city: bizCity() }), you = g.you || {};
+  const keys = new Set(rep.fixes.map(f => f.key)), items = Object.fromEntries(checklistItems().map(([l, v]) => [l, v]));
+  // 1. Pages: all there, nothing cut off.
+  ok(pages.length === want, `Expected ${want} pages but built ${pages.length}.`);
+  sheet.classList.add("measure");
+  try {
+    pages.forEach((pg, i) => { const c = pg.querySelector(".ps"); if (!c) return; const st = getComputedStyle(pg);
+      ok(c.scrollHeight <= pg.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) + 1, `Page ${i + 1} runs past the bottom of the sheet.`); });
+  } finally { sheet.classList.remove("measure"); }
+  // 2. No contradictions between the gaps and the facts.
+  if (keys.has("website")) ok(!g.youBiz.website, "Says to link a website, but a website is linked.");
+  if (keys.has("claim")) ok(you.unclaimed === true, "Says to claim the profile, but it isn't known to be unclaimed.");
+  if (keys.has("hours")) ok(you.hoursListed === false, "Says to add hours, but hours are listed or unknown.");
+  if (keys.has("replies")) ok(typeof you.replyPct === "number", "Says to reply to reviews, but the reply rate is unknown.");
+  if (keys.has("posts")) ok(typeof you.posts === "number", "Says to post more, but their post count is unknown.");
+  if (keys.has("photos")) ok(typeof you.photos === "number", "Says to add photos, but their photo count is unknown.");
+  const primary = String(items["Primary category"] || "").toLowerCase();
+  rep.fixes.filter(f => f.key === "category").forEach(f => ok(!primary || String(f.data.category).toLowerCase() !== primary, `Says to use the category "${f.data.category}", but it's already the primary category.`));
+  const rv = rep.fixes.find(f => f.key === "reviews");
+  if (rv && typeof you.reviews === "number") ok(rv.problem.startsWith(you.reviews.toLocaleString("en-US") + " reviews"), "The review count in the gaps doesn't match the table.");
+  // 3. Same ranks everywhere: page 2 table, page 4 status.
+  rep.status.forEach(st => { const r = S.results.find(x => x.term === st.term); ok(r && (r.rank || null) === (st.rank || null), `"${st.term}": the rank differs between the table and the gap report.`); });
+  ok(rep.status.every(st => !st.inTop3 || !rep.fixes.some(f => !f.info && f.keywords.length === 1 && f.keywords[0] === st.term)), "A keyword shows as in the top 3 but also has a gap of its own.");
+  // 4. The action plan's to-dos come from the gaps.
+  const P = planData();
+  P.wins.filter(w => !w.key.startsWith("keep-")).forEach(w => ok(keys.has(w.key), `To-do "${w.title}" isn't one of the gaps.`));
+  // 5. Clean text: no broken values, no dashes, no dollar claims, business name and phone on every page.
+  const txt = pages.map(p => p.innerText || "");
+  txt.forEach((t, i) => {
+    if (i === 0) return; // the front is the fixed flyer design
+    ok(!/\b(undefined|NaN|null|Infinity)\b|\[object/.test(t), `Page ${i + 1} has a broken value (like "undefined").`);
+    ok(!/[\u2013\u2014]/.test(t), `Page ${i + 1} has a long dash.`);
+    ok(!/\$\s?\d/.test(t), `Page ${i + 1} shows a dollar figure.`);
+    ok(t.includes("972-608-3131"), `Page ${i + 1} is missing the phone number.`);
+    ok(t.includes(S.business.title) || i === 0, `Page ${i + 1} is missing the business name.`);
+  });
+  if (want === 4) {
+    const t3 = txt[2] || "", t4 = txt[3] || "";
+    ok(/Want us to handle all of this for you\?/.test(t3) && /Review goal/.test(t3), "Page 3 is missing the review goal or the call to action.");
+    const shown = [...(pages[3]?.querySelectorAll("ol.fixes li b.t") || [])].map(b => b.textContent);
+    const left = rep.fixes.filter(f => !f.info).length - shown.length;
+    ok(left <= 0, `Page 4 had room for ${shown.length} of ${shown.length + left} gaps; the rest are in the app.`, true);
+    ok(!/n\/a/.test(t4.replace(/Your Profile Checklist[\s\S]*/, "")), "Page 4 shows n/a outside the checklist.");
+  }
+  if (P.link) ok(Boolean(qrSvg(P.link.url)), "The review QR code didn't load. Check the connection and try again.");
+  if (P.score) {
+    ok(P.score.score === null || P.score.enough, "The score shows a number without enough data behind it.");
+    const ranked = S.results.filter(r => r.top3).some(r => r.rank && r.rank <= 10);
+    ok(P.score.score === null || ranked || P.avg === null || P.score.score < P.avg, `Score ${P.score.score} is at or above the top 3's ${P.avg}, but they aren't in the top 10 for any keyword.`, true);
+  }
+  // 6. Heads-ups that don't block printing.
+  S.results.forEach(r => ok(!r.error, `"${r.term}" didn't run: ${r.error || ""}`, true));
+  ok(!(S.ranAt && Date.now() - Date.parse(S.ranAt) > 7 * 86400000), "These results are more than a week old. Run the comparison again for fresh numbers.", true);
+  return { errors, warnings, passed };
+}
 
 // Printing from the browser menu or share sheet (not the Print button) gets the same 3 pages, built fresh.
 let lastPrintBuild = 0;
@@ -1215,6 +1294,7 @@ function buildForPrint() {
   if (Date.now() - lastPrintBuild < 1500) return; // the Print button just built it
   if (!S.business || !S.results.some(r => r.top3)) return;
   buildPrintSheet(); fitPlanPage(); lastPrintBuild = Date.now();
+  try { showCheck(finalCheck()); } catch { }
 }
 window.addEventListener("beforeprint", buildForPrint);
 try { matchMedia("print").addEventListener("change", e => { if (e.matches) buildForPrint(); }); } catch { }

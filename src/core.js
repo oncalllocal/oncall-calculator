@@ -878,6 +878,13 @@ export function reviewLink(b) {
  * Profile strength out of 100, measured against the top 3 (benchmark = their median).
  * Parts with no data are left out and the rest scaled to 100, so a missing number never costs points.
  */
+/** Map pack rank for one keyword, as a share of full credit: top 3 = 1, 4 to 10 = 0.4, 11 to 20 = 0.15, lower or not found = 0. */
+export const rankCredit = r => (typeof r !== "number" || r < 1 ? 0 : r <= 3 ? 1 : r <= 10 ? 0.4 : r <= 20 ? 0.15 : 0);
+/**
+ * Visibility score out of 100: where they rank (when known) plus the profile parts, each against the top 3.
+ * Unknown parts aren't scored as zero, but a score needs at least 70% of the points measured; below that it's
+ * shown as not enough data instead of a number that only reflects a few parts.
+ */
 export function profileScore(p, comps) {
   if (!p) return null;
   const cs = (comps || []).filter(Boolean), ref = k => med(cs.map(c => c[k]));
@@ -885,6 +892,7 @@ export function profileScore(p, comps) {
   const rRating = ref("rating");
   const known = ["unclaimed", "website", "hoursListed"].filter(k => typeof p[k] === "boolean");
   const parts = [
+    ...(p.visibility !== undefined ? [{ key: "rank", label: "Map pack rank", max: 25, v: p.visibility, ref: null, f: typeof p.visibility === "number" ? Math.max(0, Math.min(1, p.visibility)) : null }] : []),
     { key: "reviews", label: "Reviews", max: 25, v: p.reviews, ref: ref("reviews"), f: ratio(p.reviews, ref("reviews")) },
     { key: "pace", label: "New reviews, 90 days", max: 20, v: p.newReviews, ref: ref("newReviews"), f: ratio(p.newReviews, ref("newReviews")) },
     { key: "posts", label: "Posts, 90 days", max: 15, v: p.posts, ref: ref("posts"), f: ratio(p.posts, ref("posts")) },
@@ -897,9 +905,11 @@ export function profileScore(p, comps) {
   ];
   const used = parts.filter(x => x.f !== null);
   if (!used.length) return null;
-  const total = used.reduce((a, x) => a + x.max, 0);
-  used.forEach(x => { x.points = Math.round(x.f * x.max); });
-  return { score: Math.round(used.reduce((a, x) => a + x.f * x.max, 0) / total * 100), parts: used.map(({ f, ...x }) => x), measured: used.length };
+  const all = parts.reduce((a, x) => a + x.max, 0), total = used.reduce((a, x) => a + x.max, 0);
+  parts.forEach(x => { x.points = x.f === null ? null : Math.round(x.f * x.max); });
+  const enough = total >= 0.7 * all;
+  return { score: enough ? Math.round(used.reduce((a, x) => a + x.f * x.max, 0) / total * 100) : null, enough,
+    parts: parts.map(({ f, ...x }) => x), measured: used.length, of: parts.length };
 }
 
 /** The 3 do-it-yourself fixes worth doing this week, picked from the gap report. */

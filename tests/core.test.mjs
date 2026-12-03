@@ -1,7 +1,7 @@
 // Unit tests for src/core.js.  Run: node --test tests/core.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isRealCategory, bestCustomerSpot, whenToIso, REPLY_MIN, toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
+import { rankCredit, isRealCategory, bestCustomerSpot, whenToIso, REPLY_MIN, toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
   daysAgo, countRecent, replyRate, findGaps, parseMapsUrl, looksLikeUrl, normalizeUrl, gridPoints, scanSummary,
   rankColor, suggestKeywords, cidFromDataId, gbpUrl, cleanSuggestions, NICHE_KEYWORDS, stem, keywordCore, cityFromAddress, reviewMentions, extractPage, siteRelevance, sameSite, hostOf, keywordPlan, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, REVIEW_GOAL, reviewGoalLine } from "../src/core.js";
 
@@ -285,9 +285,14 @@ test("action plan: profile score vs the top 3", () => {
   assert.deepEqual(pts, { reviews: 13, pace: 4, posts: 0, photos: 2, replies: 3, rating: 7, basics: 7 });
   assert.equal(s1.score, 36); assert.equal(s1.measured, 7);
   const full = profileScore(comps[0], comps); assert.ok(full.score >= 95, String(full.score));
-  // unknown parts are left out, not scored as zero
-  const part = profileScore({ reviews: 300, rating: null, posts: null }, comps);
-  assert.deepEqual(part.parts.map(x => x.key), ["reviews"]); assert.equal(part.score, 100);
+  // too few parts known: no number, so 3 good parts can't pass for a high score
+  const part = profileScore({ reviews: 300, rating: 5, unclaimed: false, website: true, hoursListed: true }, comps);
+  assert.equal(part.score, null); assert.equal(part.enough, false); assert.equal(part.parts.find(x => x.key === "posts").points, null);
+  // rank counts: a strong profile that ranks nowhere scores well below one that's in the top 3
+  const strong = { reviews: 400, newReviews: 20, posts: 12, photos: 30, photosCapped: true, replyPct: 100, rating: 4.9, unclaimed: false, website: true, hoursListed: true };
+  const nowhere = profileScore({ ...strong, visibility: 0 }, comps), top = profileScore({ ...strong, visibility: 1 }, comps);
+  assert.ok(nowhere.score <= 80 && top.score >= 95, `${nowhere.score} vs ${top.score}`);
+  assert.equal(rankCredit(2), 1); assert.equal(rankCredit(7), 0.4); assert.equal(rankCredit(15), 0.15); assert.equal(rankCredit(26), 0); assert.equal(rankCredit(null), 0);
   assert.equal(profileScore({}, comps), null); assert.equal(profileScore(null, comps), null);
 });
 
