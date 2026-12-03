@@ -79,7 +79,11 @@ A leave-behind that's theirs to keep, built from the same data (no extra searche
 
 **What the top 3 is worth** (top of section 4 and on page 3, in bold): the top 3 get about 44% of the clicks and everyone ranked 4th or lower shares about 8% (seoClarity and BrightLocal); top-3 businesses get about 93% more calls, website clicks and direction requests than businesses ranked 4 to 10 (SOCi), and each top-3 spot gets about 12 to 15 of every 100 clicks (First Page Sage, 2026). Sources are printed with it. No calculator and no dollar figure.
 
-If page 3 runs long, the app drops the least important parts (a post, the map, the review text) before printing so it stays on one sheet.
+**Review goal** (bold, in section 4 and on page 3): at least 15 new Google reviews every month, goal 30, with their current pace. Being under 15 a month also counts as a review-pace gap in section 3.
+
+**Call to action:** a large orange band at the bottom of page 3 and of section 4: "Want us to handle all of this for you?" with the phone number. It's never dropped.
+
+If page 3 runs long, the app drops the least important parts first (the sample posts, then the map, then review topics) so it stays on one sheet. The sample posts are always in the app.
 
 Untick "Print this as page 3" to print only the 2-page flyer.
 

@@ -229,6 +229,10 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .ap textarea{width:100%;min-height:88px;border:1px solid var(--line);border-radius:10px;padding:8px;font:14px Inter,sans-serif;box-sizing:border-box}
 .ap .tp{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13.5px}.ap .tp ul{margin:4px 0 0;padding-left:16px}
 .ap .posts{display:grid;gap:8px}.ap .post{border-top:1px dashed var(--line);padding-top:8px;font-size:14px}.ap .post b{color:var(--navy)}.ap .post small{display:block;color:var(--muted)}
+.ap .goal{border:2px solid var(--navy);background:#eef4ff;font-size:15px}.ap .goal b{color:var(--navy);font-size:16px}.ap .goal span{color:var(--muted)}
+.ctaapp{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--orange);color:#fff;border-radius:16px;padding:16px 18px}
+.ctaapp b{display:block;font:800 20px/1.2 "Plus Jakarta Sans"}.ctaapp span{display:block;font-size:14px;margin-top:4px}
+.ctaapp .ph{font-size:13px;font-weight:700;text-align:right}.ctaapp .ph b{font-size:24px}
 .ap .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.ap .row .btn{min-height:40px}
 .chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14.5px}
 .kwstat{display:grid;gap:6px;margin-top:10px}
@@ -309,14 +313,18 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .ps .qrbox{display:flex;flex-direction:column;align-items:center;text-align:center}.ps .qrbox svg{width:1.55in;height:1.55in}
 .ps .qrbox p{margin:.04in 0 0;font-size:8.5pt;color:#33445e;line-height:1.3}
 .ps ol.qw{margin:.04in 0 0;padding-left:.22in;font-size:10pt}.ps ol.qw li{margin:0 0 .05in}.ps ol.qw b{display:block;font:800 10.5pt "Plus Jakarta Sans";color:#122349}
-.ps .row2{display:grid;grid-template-columns:1fr 1fr;gap:.18in;margin-top:.1in}
+.ps .row2{display:grid;grid-template-columns:1fr 1fr;gap:.18in;margin-top:.1in}.ps .row2>:only-child{grid-column:1/-1}
 .ps .sms{font-size:9.5pt;background:#f1f5f9;border-radius:.08in;padding:.07in .1in;line-height:1.35}
 .ps .tps{display:grid;grid-template-columns:1fr 1fr;gap:.1in;font-size:9pt}.ps .tps ul{margin:.02in 0 0;padding-left:.16in}.ps .tps b{font-size:9pt;color:#122349}
 .ps .pst{display:grid;grid-template-columns:1fr 1fr;gap:.08in .16in;margin-top:.06in}
 .ps .pst div{font-size:9pt;line-height:1.3;border-left:3px solid #e8721c;padding-left:.08in}.ps .pst b{display:block;font:800 9.5pt "Plus Jakarta Sans";color:#122349}.ps .pst small{display:block;color:#55657c;font-size:8pt}
 .ps .mini{display:grid;gap:.02in;width:1.25in;flex:none}.ps .mini span{display:flex;align-items:center;justify-content:center;aspect-ratio:1;font:700 7.5pt Inter;color:#fff;border-radius:.03in}
+.ps .goalp{margin-top:.1in;background:#122349;color:#fff;border-radius:.1in;padding:.07in .14in;font-size:10pt}.ps .goalp b{font:800 11pt "Plus Jakarta Sans"}
 .ps .worthp{margin-top:.1in;border-color:#e8721c}.ps .worthp p.bold{font:800 10.5pt "Plus Jakarta Sans";color:#122349;line-height:1.35}.ps .worthp p{margin:.03in 0 0;font-size:9.5pt;line-height:1.3}.ps .worthp p.src{font-size:7.5pt;color:#55657c}
 .ps .wrow{display:flex;gap:.16in;align-items:center}.ps .wamt{flex:none;font:800 24pt "Plus Jakarta Sans";color:#122349;white-space:nowrap;line-height:1}.ps .wamt span{display:block;font:600 8.5pt Inter;color:#55657c;margin-top:.03in;line-height:1.2}
+.ps .cta3{display:flex;align-items:center;gap:.2in;margin-top:.12in;background:#e8721c;color:#fff;border-radius:.14in;padding:.14in .22in}
+.ps .cta3 .tx{flex:1}.ps .cta3 h2{margin:0;font:800 17pt/1.1 "Plus Jakarta Sans";color:#fff}.ps .cta3 p{margin:.04in 0 0;font-size:9.5pt;color:#fff}
+.ps .cta3 .ct{text-align:right;font-size:9pt;line-height:1.35;white-space:nowrap}.ps .cta3 .ct span{display:block;font-weight:700}.ps .cta3 .ct b{display:block;font:800 18pt "Plus Jakarta Sans";color:#fff;line-height:1.1}
 .ps .ft2{margin-top:.12in;text-align:center;font-size:9.5pt;color:#33445e;border-top:1.5px solid #122349;padding-top:.06in}.ps .ft2 b{color:#122349}
 .ps .ft .ct{text-align:right;font-size:9pt;color:#33445e;line-height:1.4}.ps .ft .ct b{display:block;font:800 12.5pt "Plus Jakarta Sans";color:#122349}
 </style>
@@ -467,7 +475,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 </div></dialog>
 
 <script type="module">
-import { haversineMi, fmtMiles, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, MAP_PACK } from "/core.js";
+import { haversineMi, fmtMiles, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, MAP_PACK, reviewGoalLine } from "/core.js";
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -903,7 +911,7 @@ function planData() {
   const labels = S.results.filter(r => r.top3).map(r => coreOf(r).label).filter(Boolean);
   const mainLabel = (rep.fixes.find(f => f.key === "mentions")?.data?.label) || labels[0] || (S.business.category || "").toLowerCase();
   const rv = d => { const x = det(d?.data_id); return x && x.reviews && !x.reviews.error ? x.reviews : null; };
-  return { rep, link, score, avg, wins: quickWins(rep, { reviewUrl: link && link.url }),
+  return { rep, link, score, avg, goal: reviewGoalLine(g.you.newReviews), wins: quickWins(rep, { reviewUrl: link && link.url }),
     sms: reviewRequestText({ name: S.business.title, label: mainLabel }),
     topics: topicsCompare(rv(g.youBiz), g.compBiz.map(rv)),
     posts: postIdeas({ name: S.business.title, city: bizCity(), phone: S.business.phone || "", services: labels.length ? labels : [mainLabel] }),
@@ -938,10 +946,12 @@ function renderPlan() {
       <div class="bars">${sc.parts.map(x => `<div class="bar"><span>${esc(x.label)}</span><small>${x.points}/${x.max}${typeof x.v === "number" && x.ref !== null ? ` &middot; ${esc(fmtN(x.v))}${x.key === "replies" ? "%" : ""} vs ${esc(fmtN(Math.round(x.ref * 10) / 10))}${x.key === "replies" ? "%" : ""}` : ""}</small><i><em style="width:${Math.round(x.points / x.max * 100)}%"></em></i></div>`).join("")}</div>
       <p class="note" style="margin:8px 0 0">Measured against the top 3 for these keywords (their median). Parts with no data are left out.</p>` : `<p class="note">Not enough data for a score.</p>`}</div>
     <div class="box"><h3>Their Google review link</h3>${P.link ? `<div class="qr"><div class="code">${qrSvg(P.link.url) || '<span class="spin"></span>'}</div><div><p style="margin:0 0 6px">Print it for the counter, add it to invoices and text it after every job.${P.link.direct ? "" : " It opens their Google profile, where customers tap Write a review."}</p><a href="${esc(P.link.url)}" target="_blank" rel="noopener noreferrer">${esc(P.link.url)}</a><div class="row"><button class="btn alt" type="button" data-copy="${esc(P.link.url)}">Copy link</button></div></div></div>` : `<p class="note">No Google ID for this listing, so no review link. Open their profile and use Ask for reviews.</p>`}</div>
+    <div class="box goal"><b>${esc(P.goal.head)}</b>${P.goal.now ? ` <span>${esc(P.goal.now)}</span>` : ""}</div>
     <div class="box"><h3>Do these 3 this week</h3><ol>${P.wins.map(w => `<li><b>${esc(w.title)}</b>${esc(w.how)}</li>`).join("")}</ol></div>
     <div class="box"><h3>Text this after every job</h3><textarea readonly id="smsText">${esc(P.sms)}</textarea><div class="row"><button class="btn alt" type="button" data-copy-el="smsText">Copy text</button></div></div>
     ${P.topics.known ? `<div class="box"><h3>What reviews talk about</h3><div class="tp"><div><b>Them</b><ul>${P.topics.you.map(t => `<li>${esc(t.keyword)} (${t.mentions})</li>`).join("") || "<li>No topics yet</li>"}</ul></div><div><b>The top 3</b><ul>${P.topics.top3.map(t => `<li>${esc(t.keyword)} (${t.mentions})</li>`).join("")}</ul></div></div>${P.topics.missing.length ? `<p class="note" style="margin:6px 0 0">The top 3 get praised for ${esc(P.topics.missing.map(t => t.keyword).join(", "))}. Their reviews don't mention these yet.</p>` : ""}</div>` : ""}
     <div class="box"><h3>4 ready-to-post Google updates</h3><div class="posts">${P.posts.map((x, i) => `<div class="post"><b>${esc(x.title)}</b><div id="post${i}">${esc(x.text)}</div><small>Photo: ${esc(x.photo)}. Fill in the [brackets].</small><div class="row"><button class="btn ghost" type="button" data-copy-el="post${i}">Copy</button></div></div>`).join("")}</div></div>
+    <div class="ctaapp"><div><b>Want us to handle all of this for you?</b><span>We'll take care of everything in this plan. Month to month, no contract.</span></div><div class="ph">Call or text<b>972-608-3131</b></div></div>
   </div>`;
   $("plan").querySelectorAll("[data-copy],[data-copy-el]").forEach(b => b.addEventListener("click", async () => {
     const t = b.dataset.copy || ($(b.dataset.copyEl).value ?? $(b.dataset.copyEl).textContent);
@@ -1014,6 +1024,7 @@ function planPage(P) {
       <div class="card qrbox">${P.link && qrSvg(P.link.url) ? `<h3>Your Google review link</h3>${qrSvg(P.link.url)}<p>Put this by the register, on invoices and in your follow-up texts. Customers scan it and ${P.link.direct ? "the review box opens" : "tap Write a review"}.</p>` : `<h3>Your Google review link</h3><p>Open your profile on Google and tap Ask for reviews to get your link.</p>`}</div>
     </div>
     ${(() => { const w = worthData(); return `<div class="card worthp"><h3>What the top 3 is worth</h3><p class="bold">${esc(w.split)} ${esc(w.lift)} ${esc(w.share)}</p><p class="src">${esc(WORTH_SOURCES)}</p></div>`; })()}
+    <div class="goalp"><b>${esc(P.goal.head)}</b>${P.goal.now ? ` ${esc(P.goal.now)}` : ""}</div>
     <div class="sh"><div class="n">1</div><h2>Do These 3 This Week</h2></div>
     <ol class="qw">${P.wins.map(w => `<li><b>${esc(w.title)}</b>${esc(w.how)}</li>`).join("")}</ol>
     <div class="row2">
@@ -1021,9 +1032,9 @@ function planPage(P) {
       ${P.topics.known ? `<div class="card tpcard"><h3>What your reviews talk about</h3><div class="tps"><div><b>You</b><ul>${P.topics.you.slice(0, 5).map(t => `<li>${esc(t.keyword)} (${t.mentions})</li>`).join("") || "<li>Not enough yet</li>"}</ul></div><div><b>The top 3</b><ul>${P.topics.top3.slice(0, 5).map(t => `<li>${esc(t.keyword)} (${t.mentions})</li>`).join("")}</ul></div></div></div>` : map}
     </div>
     ${P.topics.known && map ? `<div style="margin-top:.1in">${map}</div>` : ""}
-    <div class="sh"><div class="n">2</div><h2>Ready-to-Post Google Updates</h2></div>
-    <div class="pst">${posts.map(x => `<div><b>${esc(x.title)}</b>${esc(x.text)}<small>Add a photo: ${esc(x.photo)}. Fill in the [brackets].</small></div>`).join("")}</div>
-    <div class="ft2">Want us to handle all of this for you? <b>972-608-3131</b> &middot; info@oncalllocal.com &middot; oncalllocal.com</div>
+    <div class="postsec"><div class="sh"><div class="n">2</div><h2>Ready-to-Post Google Updates</h2></div>
+    <div class="pst">${posts.map(x => `<div><b>${esc(x.title)}</b>${esc(x.text)}<small>Add a photo: ${esc(x.photo)}. Fill in the [brackets].</small></div>`).join("")}</div></div>
+    <div class="cta3"><div class="tx"><h2>Want us to handle all of this for you?</h2><p>We'll take care of everything in this plan for you. Month to month, no contract.</p></div><div class="ct"><span>Call or text</span><b>972-608-3131</b>info@oncalllocal.com<br>oncalllocal.com</div></div>
   </div></div>`;
 }
 // If page 3 runs long (long names, long fixes), drop the least important parts until it fits.
@@ -1033,7 +1044,8 @@ function fitPlanPage() {
   sheet.classList.add("measure");
   try {
     const over = () => { const c = page.querySelector(".ps"), st = getComputedStyle(page); return c.scrollHeight > page.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom); };
-    const drops = [() => page.querySelectorAll(".pst > div")[1], () => page.querySelector(".mapcard"), () => page.querySelector(".pst")?.previousElementSibling, () => page.querySelector(".pst"), () => page.querySelector(".tpcard")];
+    // Least important first: the sample posts (whole section), then the map, then the topics. The call to action always stays.
+    const drops = [() => page.querySelector(".postsec"), () => page.querySelector(".mapcard"), () => page.querySelector(".tpcard")];
     for (const pick of drops) { if (!over()) break; const el = pick(); if (el) el.remove(); }
   } finally { sheet.classList.remove("measure"); }
 }
