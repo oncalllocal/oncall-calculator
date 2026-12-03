@@ -709,7 +709,8 @@ $("btnRun").addEventListener("click", async () => {
     add(S.business.data_id);
     S.results.forEach(r => (r.top3 || []).forEach(p => add(p.data_id)));
     // Refetch anything missing, failed, or saved by an older version (no review topics/text yet).
-    const stale = d => !d || d.error || d.loading || (d.reviews && !d.reviews.error && !d.reviews.windowDays); // older versions: no 90-day review text
+    const stale = d => !d || d.error || d.loading || (d.reviews && !d.reviews.error && !d.reviews.windowDays) // older versions: no 90-day review text
+      || (health.hasOutscraper && !d.osStatus); // looked up before Outscraper was set up: fetch claimed, posts, photos and replies now
     const todo = ids.filter(id => stale(S.details[id]));
     let done = 0, k = 0;
     const worker = async () => {
