@@ -115,6 +115,6 @@ The printed front comes from `src/flyer.html`, a copy of the flyer project's `fl
 npm install
 npm test                         # unit tests
 node tests/mock-server.mjs &     # fake SerpApi/Serper/websites on :8788
-npm run dev &                    # wrangler dev on :8787 with test keys from wrangler.test.toml
+npm run dev &                    # wrangler dev on :8787, fresh local storage, test keys from wrangler.test.toml
 python3 tests/e2e.py             # phone-size browser test (needs: pip install playwright; playwright install chromium)
 ```

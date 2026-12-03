@@ -14,7 +14,11 @@ writeFileSync("src/page.html", page.replaceAll("{{LOGO}}", logo).replace("{{QR}}
 writeFileSync("src/core.js.txt", readFileSync("src/core.js", "utf8"));
 if (/—/.test(page + readFileSync("src/worker.js", "utf8"))) throw new Error("em dash found in source");
 mkdirSync("dist", { recursive: true });
-execSync("npx esbuild src/worker.js --bundle --format=esm --target=es2022 --loader:.html=text --loader:.txt=text --outfile=dist/worker.js --log-level=warning", { stdio: "inherit" });
+// Version stamp shown at /api/health: the Git commit Cloudflare built (or "local") and the build time.
+let sha = process.env.WORKERS_CI_COMMIT_SHA || "";
+if (!sha) { try { sha = execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch {} }
+const build = JSON.stringify((sha ? sha.slice(0, 7) : "local") + " " + new Date().toISOString().slice(0, 16) + "Z");
+execSync(`npx esbuild src/worker.js --bundle --format=esm --target=es2022 --loader:.html=text --loader:.txt=text --define:__BUILD__='${build}' --outfile=dist/worker.js --log-level=warning`, { stdio: "inherit" });
 const out = readFileSync("dist/worker.js", "utf8");
 writeFileSync("dist/worker.js", "// OnCall Local Google Visibility Calculator. Paste this whole file into a Cloudflare Worker (see README).\n" + out);
 console.log("dist/worker.js", (out.length / 1024).toFixed(0) + " KB");

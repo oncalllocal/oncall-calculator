@@ -34,7 +34,7 @@ export default {
         return new Response(CORE_SRC, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } });
       }
       if (url.pathname === "/api/health") {
-        return json({ ok: true, hasKey: Boolean(env.SERPAPI_KEY), hasSerper: Boolean(env.SERPER_KEY), pinRequired: Boolean(env.ACCESS_PIN), hasKV: Boolean(env.PROSPECTS),
+        return json({ ok: true, build: typeof __BUILD__ === "string" ? __BUILD__ : "dev", hasKey: Boolean(env.SERPAPI_KEY), hasSerper: Boolean(env.SERPER_KEY), pinRequired: Boolean(env.ACCESS_PIN), hasKV: Boolean(env.PROSPECTS),
           windowDays: WINDOW_DAYS, photoCap: PHOTO_CAP });
       }
       if (!url.pathname.startsWith("/api/")) return new Response("Not found", { status: 404 });
