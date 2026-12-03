@@ -884,7 +884,7 @@ export function quickWins(report, { reviewUrl = null } = {}) {
 
 /** A review request text that asks for the job by name. */
 export function reviewRequestText({ name = "", label = "" } = {}) {
-  return `Hi [first name], thanks for choosing ${name || "us"}! Would you leave us a quick Google review? It really helps.${label ? ` If you can, include the words "${label}" in your review. It helps neighbors searching for that find us.` : ""} Here's the link: [review link]`;
+  return `Hi [first name], thanks for choosing ${name || "us"}! Would you leave us a quick Google review? It really helps.${label ? ` If you can, include the words "${label}" in your review. It helps other people find us.` : ""} Here's the link: [review link]`;
 }
 
 /** What reviews talk about: their Google review topics next to the top 3's (summed). */
