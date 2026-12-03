@@ -111,8 +111,8 @@ with sync_playwright() as p:
     labels = rt.first.evaluate("tr => [...tr.cells].map(c => c.dataset.l)")
     ok(labels == ["Rank", "Business", "Category shown", "Reviews a month", "Reviews mention it", "Service page", "Google web rank"], f"why-they-rank columns {labels}")
     rows = [rt.nth(k).inner_text().replace("\n", " | ").replace("\t", " | ") for k in range(4)]
-    ok("No site" in rows[0] and "0 of 3" in rows[0], f"prospect: no site, 0 of 3 recent reviews mention it: {rows[0]}")
-    ok("Glow Salon" in rows[1] and "Yes" in rows[1] and "#2" in rows[1] and "40" in rows[1], f"Glow: service page, web #2, 40 mentions: {rows[1]}")
+    ok("No site" in rows[0] and "0 of 3" in rows[0] and "newest" in rows[0], f"prospect: no site, 0 of 3 recent reviews mention it: {rows[0]}")
+    ok("Glow Salon" in rows[1] and "Yes" in rows[1] and "#2" in rows[1] and "40 of 410" in rows[1] and "all reviews" in rows[1], f"Glow: service page, web #2, 40 mentions: {rows[1]}")
     ok("Shear Magic" in rows[2] and "Yes" in rows[2] and "#5" in rows[2], f"Shear: ranking page counts as service page, web #5: {rows[2]}")
     ok("Couldn't check" in rows[3] and "10+" in rows[3], f"broken site handled: {rows[3]}")
     ok(c2.locator(".rtbl a.svc[href*='hair-salon-services']").count() == 1, "service page links to the real page (script and other-site links ignored)")
@@ -166,7 +166,7 @@ with sync_playwright() as p:
     s0 = stats()["total"]; pg.click("#btnRun"); pg.wait_for_function("!document.getElementById('btnRun').disabled", timeout=90000)
     pg.wait_for_function("!document.querySelector('#results .plan .spin')", timeout=60000)
     m = pg.locator(".kwcard").nth(1).locator(".rtbl tbody tr").nth(1).locator("td[data-l='Reviews mention it']").inner_text()
-    ok(m.strip() == "40", f"old details refetched with review topics (server cache, {stats()['total'] - s0} searches): {m!r}")
+    ok(m.strip().startswith("40 of 410"), f"old details refetched with review topics (server cache, {stats()['total'] - s0} searches): {m!r}")
     # search as a customer 3 miles north
     pg.click("#fromSeg button[data-v=away]"); pg.select_option("#awayMi", "3"); pg.select_option("#awayDir", "north")
     ok(pg.locator("#awayRow").is_visible(), "miles-away options shown")

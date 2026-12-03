@@ -176,6 +176,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 @keyframes sh{to{background-position:-200% 0}}
 .tblwrap{overflow-x:auto}
 .tbl .ok{color:var(--green);font-weight:700}.tbl .bad{color:var(--red);font-weight:700}.tbl .warn{color:#b45309;font-weight:700}
+.rtbl small.sub{display:block;font-size:11px;color:var(--muted);font-weight:500}
 .rtbl td:nth-child(3){text-align:left;white-space:normal;min-width:110px}.rtbl th:nth-child(3){text-align:left}
 .plan{margin:12px 16px 4px;padding:12px 14px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa}
 .plan.good{background:#ecfdf5;border-color:#a7f3d0}
@@ -752,8 +753,9 @@ function relRow(label, p, isYou, cls, r) {
   if (!f) return `<tr class="${cls || ""}">${cell(label, "Rank")}${cell("", "Business")}${cell("", "Category shown")}${cell("", "Reviews a month")}${cell("", "Reviews mention it")}${cell("", "Service page")}${cell("", "Google web rank")}</tr>`;
   const bad = t => `<span class="bad">${t}</span>`, good = t => `<span class="ok">${t}</span>`;
   const perMo = f.newReviews === null ? (f.loading ? WAIT : NA) : esc((f.newReviews / 3 >= 10 ? Math.round(f.newReviews / 3) : Math.round(f.newReviews / 3 * 10) / 10) + (f.newCapped ? "+" : ""));
-  const men = f.men ? (f.men.fromTopics ? `<span title="Google review topic &quot;${esc(f.men.topic.keyword)}&quot;, counted across all reviews">${esc(fmtN(f.men.count))}</span>`
-      : `<span title="Reviews mentioning it, out of the newest ${esc(f.men.read)} read">${esc(f.men.hits)} of ${esc(f.men.read)}</span>`) : (f.loading ? WAIT : NA);
+  // Google's review topic counts every review; otherwise we count the newest reviews we read. Label which.
+  const men = f.men ? (f.men.fromTopics ? `<span title="Google review topic &quot;${esc(f.men.topic.keyword)}&quot;, counted across all ${esc(fmtN(f.reviews))} reviews">${esc(fmtN(f.men.count))} of ${typeof f.reviews === "number" ? esc(fmtN(f.reviews)) : "all"}<small class="sub">all reviews</small></span>`
+      : `<span title="Reviews mentioning it, out of the newest ${esc(f.men.read)} read">${esc(f.men.hits)} of ${esc(f.men.read)}<small class="sub">newest</small></span>`) : (f.loading ? WAIT : NA);
   const page = f.page === true ? `<a class="svc" href="${esc(f.pageUrl)}" target="_blank" rel="noopener noreferrer"><span class="ok">Yes</span></a>`
     : f.page === "nosite" ? bad("No site") : f.page === false ? (f.mentioned ? `<span class="warn">Mentioned only</span>` : bad("No"))
     : f.siteError ? `<span class="na" title="${esc(f.siteError)}">Couldn't check</span>` : (f.webLoading ? WAIT : NA);
