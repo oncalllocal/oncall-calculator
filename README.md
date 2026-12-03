@@ -47,7 +47,7 @@ If the business shows "30+" but you can see them in the top-30 list under a diff
 |---|---|
 | Category shown | The category Google matched to this search. It can differ by search for the same business. |
 | Reviews a month | New reviews in the last 90 days, divided by 3. |
-| Reviews mention it | Google's review topics, counted across all reviews (e.g. "hot tub: 12"). If Google has no topic for it, the count among the newest reviews read, shown as "2 of 40". |
+| Reviews mention it | Of their reviews from the last 90 days, how many mention the subject ("3 of 18"). Every review in the window is read (newest first, through Serper), so every business is counted the same way. A "+" means there were more than the 150 we read. |
 | Service page | A page on their website about the subject, found in the site's links or its ranking page. "Mentioned only" means the words are on the homepage but there's no page. |
 | Google web rank | Their website's place in Google's regular top 10 for the keyword, searched from the same spot. "10+" means not in the top 10. |
 
@@ -90,7 +90,7 @@ Every comparison run is saved automatically as a "pull" (with the PROSPECTS stor
 Add a secret named `SERPER_KEY` (Worker > Settings > Variables and Secrets). With it, these go through Serper instead of SerpApi:
 - the top 30 for each keyword, map coverage spots, Google web rank, and keyword ideas.
 
-SerpApi still does finding the business, reviews, posts and photos (Serper has no posts or profile-photo lookup). When Serper gives a business without the listing ID SerpApi needs, it's looked up once (1 SerpApi search) and remembered for 180 days.
+Reviews from the last 90 days also come from Serper (newest first, page by page until 90 days back). SerpApi still does finding the business, posts and photos (Serper has no posts or profile-photo lookup), and fills in reviews if Serper fails. When Serper gives a business without the listing ID SerpApi needs, it's looked up once (1 SerpApi search) and remembered for 180 days.
 
 If Serper fails or runs out of credits, SerpApi takes over automatically and a notice shows at the top. The header counts both: "12 SerpApi · 30 Serper". **Settings > Run test** checks Serper too and shows what its reviews lookup returns.
 

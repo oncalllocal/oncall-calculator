@@ -547,6 +547,13 @@ export function hasAllStems(textOrStems, stems) {
  */
 export function reviewMentions(rev, core) {
   if (!rev || rev.error || !core || !core.stems.length) return null;
+  // Current data: the text of every review from the last 90 days. Count those, nothing older.
+  if (rev.windowDays) {
+    if (!Array.isArray(rev.texts)) return null; // text missing: unknown, not 0
+    const texts = rev.texts.map(t => (typeof t === "string" ? t : ""));
+    const hits = texts.filter(x => x && hasAllStems(x, core.stems)).length;
+    return { topic: null, hits, read: texts.length, count: hits, fromTopics: false, windowDays: rev.windowDays, complete: rev.textsComplete !== false };
+  }
   const want = new Set(core.stems);
   let topic = null;
   for (const t of Array.isArray(rev.topics) ? rev.topics : []) {
@@ -635,7 +642,7 @@ export function keywordPlan(you, top3, { label = "", coverage = null } = {}) {
   // Review mentions of the subject
   const mm = median(comp.map(c => c.mentions));
   if (mm !== null && mm >= 2 && typeof you.mentions === "number" && you.mentions < mm * 0.5)
-    out.push({ key: "mentions", text: `Reviews mentioning ${q}: you ${fmt(you.mentions)}, the top 3 ${fmt(mm)} (median). Ask customers to name the job in their review.` });
+    out.push({ key: "mentions", text: `Reviews mentioning ${q} in the last 90 days: you ${fmt(you.mentions)}, the top 3 ${fmt(mm)} (median). Ask customers to name the job in their review.` });
   // Review count and pace
   const rm = median(comp.map(c => c.reviews));
   if (rm !== null && typeof you.reviews === "number" && rm > you.reviews * 1.5)
@@ -753,7 +760,7 @@ export function gapReport(keywords, profile, { city = "" } = {}) {
   if (menTerms.length) {
     const parts = menTerms.map(x => `${q(x.k.subject || x.k.label || x.k.term)} (${n0(x.mine)} vs ${range(x.theirs)})`);
     add({ key: "mentions", data: { label: menTerms[0].k.label || menTerms[0].k.term }, score: 60 + 5 * menTerms.length, title: "Get reviews that name the job",
-      problem: `Few reviews mention ${listJoin(parts)} compared with the top 3. Google reads review text to match a business to a search.`,
+      problem: `In the last 90 days, few of their reviews mention ${listJoin(parts)} compared with the top 3. Google reads review text to match a business to a search.`,
       fix: `When asking for a review, ask the customer to mention the service by name ("${menTerms[0].k.label || menTerms[0].k.term}"). Aim for about ${n0(Math.min(...menTerms[0].theirs))} reviews that mention it.`,
       short: `Reviews rarely mention ${listJoin(menTerms.map(x => q(x.k.subject || x.k.label || x.k.term)))}. Ask customers to name the job.` }, menTerms.map(x => x.k.term));
   }

@@ -305,3 +305,12 @@ test("action plan: quick wins, texts, topics, posts", () => {
   assert.equal(p.length, 4); assert.equal(p[0].title, "Hot tub removal in McKinney"); assert.match(p[1].text, /refrigerator pickup job in \[neighborhood\], McKinney/); assert.match(p[0].text, /Call 972-555-1234/);
   p.forEach(x => assert.ok(!/[–—]/.test(x.text + x.title)));
 });
+
+test("review mentions: last 90 days only, counted over every review in the window", () => {
+  const core = keywordCore("bathroom remodeler near me");
+  const rev = { windowDays: 90, textsComplete: true, topics: [{ keyword: "bathroom", mentions: 50 }], texts: ["they remodeled our bathroom", "great bathroom remodel", "", "kitchen looks great"] };
+  assert.deepEqual(reviewMentions(rev, core), { topic: null, hits: 2, read: 4, count: 2, fromTopics: false, windowDays: 90, complete: true }); // "remodeled our bathroom" counts; topics (all-time) ignored; star-only reviews count in the total
+  assert.equal(reviewMentions({ windowDays: 90, texts: [] }, core).read, 0); // no reviews in 90 days: 0 of 0, not unknown
+  assert.equal(reviewMentions({ windowDays: 90, textsComplete: false, texts: ["x"] }, core).complete, false);
+  assert.equal(reviewMentions({ windowDays: 90 }, core), null);
+});

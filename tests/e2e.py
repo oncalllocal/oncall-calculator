@@ -97,7 +97,7 @@ with sync_playwright() as p:
     order = pg.locator("#gaps li").evaluate_all("els => els.map(e => e.dataset.k)")
     ok(order[:4] == ["website", "pace", "reviews", "mentions"] and "posts" in order and "photos" in order, f"gaps ranked biggest first: {order}")
     ok("Get to about 380 reviews" in gaps and "About 292 more reviews" in gaps and "about 3 years" in gaps, "review target and timeline")
-    ok('mention "hair salon" (0 vs 40)' in gaps and "0 posts in 90 days" in gaps and "Fix:" not in gaps, "problems carry their numbers (Fix label is CSS)")
+    ok('mention "hair salon" (0 vs 10)' in gaps and "In the last 90 days" in gaps and "0 posts in 90 days" in gaps and "Fix:" not in gaps, "problems carry their numbers (Fix label is CSS)")
     ok("#1, in the top 3" in st and "hair salon near me: #5. Held back by: no website, review count, review pace, reviews don't name the job" in st.replace("\n", " ") and "gone salon: not in the top 30" in st, "per-keyword status: " + st.replace("\n", " | "))
     ok("Hair salon" in chk and "7 months ago" in chk and "33% of last 3" in chk and "Hours listed" in chk, "checklist filled")
     # why they rank + plan
@@ -106,15 +106,15 @@ with sync_playwright() as p:
     ok("Holding the top 3" in c1.locator(".plan").inner_text(), "keyword 1 (rank #1): holding the top 3")
     keys = c2.locator(".plan li").evaluate_all("els => els.map(e => e.dataset.k)")
     ok("To reach the top 3" in c2.locator(".plan").inner_text() and "mentions" in keys and "page" in keys, f"keyword 2 plan names the gaps: {keys}")
-    ok('you 0, the top 3 40' in c2.locator('.plan li[data-k=mentions]').inner_text(), "review mentions gap uses Google topics: " + c2.locator('.plan li[data-k=mentions]').inner_text())
+    ok('in the last 90 days: you 0, the top 3 10' in c2.locator('.plan li[data-k=mentions]').inner_text(), "review mentions gap uses 90-day reviews: " + c2.locator('.plan li[data-k=mentions]').inner_text())
     rt = c2.locator(".rtbl tbody tr")
     labels = rt.first.evaluate("tr => [...tr.cells].map(c => c.dataset.l)")
     ok(labels == ["Rank", "Business", "Category shown", "Reviews a month", "Reviews mention it", "Service page", "Google web rank"], f"why-they-rank columns {labels}")
     rows = [rt.nth(k).inner_text().replace("\n", " | ").replace("\t", " | ") for k in range(4)]
-    ok("No site" in rows[0] and "0 of 3" in rows[0] and "newest" in rows[0], f"prospect: no site, 0 of 3 recent reviews mention it: {rows[0]}")
-    ok("Glow Salon" in rows[1] and "Yes" in rows[1] and "#2" in rows[1] and "40 of 410" in rows[1] and "all reviews" in rows[1], f"Glow: service page, web #2, 40 mentions: {rows[1]}")
+    ok("No site" in rows[0] and "0 of 2" in rows[0], f"prospect: no site, 0 of its 2 reviews from the last 90 days mention it: {rows[0]}")
+    ok("Glow Salon" in rows[1] and "Yes" in rows[1] and "#2" in rows[1] and "10 of 22" in rows[1], f"Glow: service page, web #2, 10 of 22 reviews in 90 days mention it (Serper): {rows[1]}")
     ok("Shear Magic" in rows[2] and "Yes" in rows[2] and "#5" in rows[2], f"Shear: ranking page counts as service page, web #5: {rows[2]}")
-    ok("Couldn't check" in rows[3] and "10+" in rows[3], f"broken site handled: {rows[3]}")
+    ok("Couldn't check" in rows[3] and "10+" in rows[3] and "10 of 22" in rows[3], f"broken site handled; Serper reviews failed so SerpApi filled in, same count: {rows[3]}")
     ok(c2.locator(".rtbl a.svc[href*='hair-salon-services']").count() == 1, "service page links to the real page (script and other-site links ignored)")
     ok("Top 3 categories they don't show" in pg.inner_text("#checklist"), "checklist compares categories")
     ok(stats().get("site", 0) >= 3, "websites fetched")
@@ -159,14 +159,14 @@ with sync_playwright() as p:
     ok(used2 <= 6, f"second run reuses details: {used2} searches (first run {used1})")
     # details saved by the previous version (no review topics/text) are refetched, not shown as 0
     pg.evaluate("""() => { const d = JSON.parse(localStorage.getItem('ocl2.draft'));
-      for (const k in d.details) if (d.details[k].reviews) { delete d.details[k].reviews.texts; delete d.details[k].reviews.topics; }
+      for (const k in d.details) if (d.details[k].reviews) { delete d.details[k].reviews.texts; delete d.details[k].reviews.topics; delete d.details[k].reviews.windowDays; }
       localStorage.setItem('ocl2.draft', JSON.stringify(d)); }""")
     pg.reload(); pg.wait_for_selector("#bizBox:not(.hidden)")
     ok("of" not in pg.locator(".kwcard").nth(1).locator(".rtbl tbody tr").nth(1).locator("td[data-l='Reviews mention it']").inner_text(), "old saved data shows n/a, not a false 0")
     s0 = stats()["total"]; pg.click("#btnRun"); pg.wait_for_function("!document.getElementById('btnRun').disabled", timeout=90000)
     pg.wait_for_function("!document.querySelector('#results .plan .spin')", timeout=60000)
     m = pg.locator(".kwcard").nth(1).locator(".rtbl tbody tr").nth(1).locator("td[data-l='Reviews mention it']").inner_text()
-    ok(m.strip().startswith("40 of 410"), f"old details refetched with review topics (server cache, {stats()['total'] - s0} searches): {m!r}")
+    ok(m.strip().startswith("10 of 22"), f"old details refetched with 90-day review text (server cache, {stats()['total'] - s0} searches): {m!r}")
     # search as a customer 3 miles north
     pg.click("#fromSeg button[data-v=away]"); pg.select_option("#awayMi", "3"); pg.select_option("#awayDir", "north")
     ok(pg.locator("#awayRow").is_visible(), "miles-away options shown")

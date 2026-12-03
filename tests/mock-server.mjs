@@ -69,7 +69,20 @@ http.createServer(async (req, res) => {
       const vals = [base, base + " near me", base + " jobs", "how much does a " + base + " cost", base + " for men", base + " open now", "best " + base + " near me", base + " salary", base + " that do balayage"];
       return send(res, 200, { suggestions: vals.map(value => ({ value })) });
     }
-    if (path === "reviews") return send(res, 200, { reviews: [{ rating: 5, date: "a week ago", isoDate: ago(7), snippet: "Great" }] });
+    if (path === "reviews") {
+      // Newest first, 10 a page, cursor paging. Same reviews as the SerpApi mock so counts match.
+      const id = body.fid || "";
+      if (!body.fid && !body.cid && !body.placeId) return send(res, 400, { message: "mock: need fid/cid/placeId", statusCode: 400 });
+      if (id === "0xa:0x3") return send(res, 500, { message: "mock: reviews down for this place", statusCode: 500 }); // Studio 121: falls back to SerpApi
+      if (body.sortBy !== "newest") return send(res, 400, { message: "mock: expected sortBy newest", statusCode: 400 });
+      const all = id === ME.data_id || id === "0xa:0x999"
+        ? [{ rating: 5, isoDate: ago(20), snippet: "Great", response: { snippet: "Thank you!" } }, { rating: 4, isoDate: ago(70), snippet: "Good" }, { rating: 5, isoDate: ago(120), snippet: "Old" }]
+        : [...Array.from({ length: 20 }, (_, i) => ({ rating: 5, isoDate: ago(1 + i * 2), snippet: i % 2 ? "Best hair salon in town!" : "Loved my color.", response: i % 2 ? { snippet: "Thanks" } : undefined })),
+           { rating: 5, isoDate: ago(60) }, { rating: 4, isoDate: ago(85) }, { rating: 5, isoDate: ago(95) }, { rating: 5, isoDate: ago(130) }];
+      const start = +(body.nextPageToken || 0), page = all.slice(start, start + 10);
+      stats.serperReviewPages = (stats.serperReviewPages || 0) + 1;
+      return send(res, 200, { reviews: page.map(r => ({ ...r, date: "recently", user: { name: "A" } })), ...(start + 10 < all.length ? { nextPageToken: String(start + 10) } : {}) });
+    }
     return send(res, 404, { message: "mock: unknown serper path", statusCode: 404 });
   }
   const key = u.searchParams.get("api_key");

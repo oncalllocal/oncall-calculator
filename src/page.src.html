@@ -652,14 +652,15 @@ $("btnRun").addEventListener("click", async () => {
     add(S.business.data_id);
     S.results.forEach(r => (r.top3 || []).forEach(p => add(p.data_id)));
     // Refetch anything missing, failed, or saved by an older version (no review topics/text yet).
-    const stale = d => !d || d.error || d.loading || (d.reviews && !d.reviews.error && !Array.isArray(d.reviews.texts));
+    const stale = d => !d || d.error || d.loading || (d.reviews && !d.reviews.error && !d.reviews.windowDays); // older versions: no 90-day review text
     const todo = ids.filter(id => stale(S.details[id]));
     let done = 0, k = 0;
     const worker = async () => {
       while (!run.stop && k < todo.length) {
         const id = todo[k++];
         S.details[id] = { loading: true }; renderResults();
-        try { S.details[id] = await api("/api/details", { data_id: id }); }
+        try { const b = [S.business, ...S.results.flatMap(r => r.top3 || [])].find(x => x && x.data_id === id) || {};
+          S.details[id] = await api("/api/details", { data_id: id, place_id: b.place_id || "" }); }
         catch (err) { S.details[id] = { error: err.message }; if (["noquota", "serpauth", "pin", "nokey"].includes(err.code)) { run.stop = true; show("runMsg", "err", err.message); } }
         done++; setProg(25 + 60 * done / todo.length); renderResults(); renderSummary(); saveDraft();
       }
@@ -754,7 +755,8 @@ function relRow(label, p, isYou, cls, r) {
   const bad = t => `<span class="bad">${t}</span>`, good = t => `<span class="ok">${t}</span>`;
   const perMo = f.newReviews === null ? (f.loading ? WAIT : NA) : esc((f.newReviews / 3 >= 10 ? Math.round(f.newReviews / 3) : Math.round(f.newReviews / 3 * 10) / 10) + (f.newCapped ? "+" : ""));
   // Google's review topic counts every review; otherwise we count the newest reviews we read. Label which.
-  const men = f.men ? (f.men.fromTopics ? `<span title="Google review topic &quot;${esc(f.men.topic.keyword)}&quot;, counted across all ${esc(fmtN(f.reviews))} reviews">${esc(fmtN(f.men.count))} of ${typeof f.reviews === "number" ? esc(fmtN(f.reviews)) : "all"}<small class="sub">all reviews</small></span>`
+  const men = f.men && f.men.windowDays ? `<span title="Reviews from the last ${esc(f.men.windowDays)} days that mention it${f.men.complete ? "" : " (the newest ones read; there were more)"}">${esc(f.men.hits)} of ${esc(f.men.read)}${f.men.complete ? "" : "+"}</span>`
+    : f.men ? (f.men.fromTopics ? `<span title="Google review topic &quot;${esc(f.men.topic.keyword)}&quot;, counted across all ${esc(fmtN(f.reviews))} reviews">${esc(fmtN(f.men.count))} of ${typeof f.reviews === "number" ? esc(fmtN(f.reviews)) : "all"}<small class="sub">all reviews</small></span>`
       : `<span title="Reviews mentioning it, out of the newest ${esc(f.men.read)} read">${esc(f.men.hits)} of ${esc(f.men.read)}<small class="sub">newest</small></span>`) : (f.loading ? WAIT : NA);
   const page = f.page === true ? `<a class="svc" href="${esc(f.pageUrl)}" target="_blank" rel="noopener noreferrer"><span class="ok">Yes</span></a>`
     : f.page === "nosite" ? bad("No site") : f.page === false ? (f.mentioned ? `<span class="warn">Mentioned only</span>` : bad("No"))
@@ -764,7 +766,7 @@ function relRow(label, p, isYou, cls, r) {
 }
 function whyBlock(r, i, you, youRank) {
   const core = coreOf(r);
-  return `<details class="more prof" data-ui="why${i}"${uiOpen("why" + i, true)}><summary>Why they rank for &ldquo;${esc(core.label || r.term)}&rdquo;</summary><div class="tblwrap"><table class="tbl rtbl"><thead><tr><th>Rank</th><th>Business</th><th>Category shown</th><th>Reviews<br>a month</th><th>Reviews mention<br>&ldquo;${esc(core.subject || r.term)}&rdquo;</th><th>Service<br>page</th><th>Google<br>web rank</th></tr></thead>
+  return `<details class="more prof" data-ui="why${i}"${uiOpen("why" + i, true)}><summary>Why they rank for &ldquo;${esc(core.label || r.term)}&rdquo;</summary><div class="tblwrap"><table class="tbl rtbl"><thead><tr><th>Rank</th><th>Business</th><th>Category shown</th><th>Reviews<br>a month</th><th>Reviews mention<br>&ldquo;${esc(core.subject || r.term)}&rdquo;<small class="sub">last 90 days</small></th><th>Service<br>page</th><th>Google<br>web rank</th></tr></thead>
     <tbody>${relRow(youRank, you, true, "you", r)}${(r.top3 || []).map((p, k) => relRow(String(k + 1), p, false, isMeRow(p) ? "you" : "", r)).join("")}</tbody></table></div>
     <p class="note" style="margin:6px 0 0">Category shown is the one Google matched to this search. Web rank is Google's regular results from the same spot (top 10).${r.web && r.web.error ? ` Website check failed: ${esc(r.web.error)}` : ""}</p></details>`;
 }

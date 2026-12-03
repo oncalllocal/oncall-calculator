@@ -181,13 +181,14 @@ async function ensureDataId(ctx, p) {
 async function apiDetails(body, ctx) {
   const dataId = clean(body.data_id, 120);
   if (!/^0x[0-9a-f]+:0x[0-9a-f]+$/i.test(dataId)) throw userErr("Missing listing ID.", 400, "input");
-  const kv = ctx.env.PROSPECTS, key = "d2:" + dataId; // d2: includes review topics and texts
+  const kv = ctx.env.PROSPECTS, key = "d3:" + dataId; // d3: review text for every review in the last 90 days
   if (kv && !body.fresh) {
     const hit = await kv.get(key, "json").catch(() => null);
     if (hit) return { ...hit, cached: true };
   }
   const [reviews, posts, photos] = await Promise.all([
-    recentReviews(ctx, dataId).catch(e => ({ error: e.publicMessage || "Reviews unavailable." })),
+    viaSerper(ctx, () => recentReviewsSerper(ctx, { fid: dataId, cid: cidFrom(dataId), placeId: clean(body.place_id, 200) }), () => recentReviews(ctx, dataId))
+      .catch(e => ({ error: e.publicMessage || "Reviews unavailable.", code: e.code })),
     recentPosts(ctx, dataId).catch(e => ({ error: e.publicMessage || "Posts unavailable." })),
     photoCount(ctx, dataId).catch(e => ({ error: e.publicMessage || "Photos unavailable." })),
   ]);
@@ -223,11 +224,37 @@ async function recentReviews(ctx, dataId) {
     token = j.serpapi_pagination && j.serpapi_pagination.next_page_token;
     if (complete || !token || !list.length) { complete = complete || !token; break; }
   }
-  const rr = replyRate(read.slice(0, 20));
-  // Review text, kept short, so each keyword can count reviews that mention its subject.
-  const texts = read.slice(0, 60).map(r => String(r?.extracted_snippet?.original || r?.snippet || "").toLowerCase().replace(/\s+/g, " ").trim().slice(0, 600));
-  return { count, capped: !complete, read: read.length, total, replyPct: rr ? rr.pct : null, replyRead: rr ? rr.read : 0, topics: topics || [], texts,
-    lastReviewDays: (() => { const c = countRecent(read, "iso_date"); return c.newestDays === null ? null : Math.round(c.newestDays); })() };
+  return reviewSummary(read, { complete, total, topics, source: "serpapi" });
+}
+// Same summary from either source: count, reply rate, and the text of every review in the window,
+// so each keyword can count the reviews from the last 90 days that mention its subject.
+function reviewSummary(read, { complete, total = null, topics = null, source }) {
+  const inWindow = read.filter(r => { const d = daysAgoIso(r && r.iso_date); return d !== null && d <= WINDOW_DAYS; });
+  const rr = replyRate(read.slice(0, 20)), c = countRecent(read, "iso_date");
+  const texts = inWindow.slice(0, 300).map(r => String(r?.extracted_snippet?.original || r?.snippet || "").toLowerCase().replace(/\s+/g, " ").trim().slice(0, 600));
+  return { count: c.count, capped: !complete, read: read.length, total, replyPct: rr ? rr.pct : null, replyRead: rr ? rr.read : 0, topics: topics || [],
+    texts, windowDays: WINDOW_DAYS, textsComplete: Boolean(complete), source,
+    lastReviewDays: c.newestDays === null ? null : Math.round(c.newestDays) };
+}
+function daysAgoIso(iso) { const t = Date.parse(iso || ""); return isNaN(t) ? null : (Date.now() - t) / 86400000; }
+function cidFrom(dataId) { const m = /:0x([0-9a-f]{1,16})$/i.exec(dataId || ""); try { return m ? BigInt("0x" + m[1]).toString() : undefined; } catch { return undefined; } }
+// Serper: newest reviews first, page by page, until we pass 90 days (cap 15 pages).
+async function recentReviewsSerper(ctx, { fid, cid, placeId }) {
+  const id = {}; if (fid) id.fid = fid; else if (placeId) id.placeId = placeId; else if (cid) id.cid = cid;
+  if (!Object.keys(id).length) throw userErr("Missing listing ID.", 400, "input");
+  let token = null, read = [], complete = false, topics = null, total = null;
+  for (let page = 0; page < 15; page++) {
+    const j = await serper(ctx, "reviews", { ...id, sortBy: "newest", gl: "us", hl: "en", ...(token ? { nextPageToken: token } : {}) });
+    const list = Array.isArray(j.reviews) ? j.reviews : [];
+    if (list.length && !list.some(r => r && !isNaN(Date.parse(r.isoDate || "")))) throw userErr("Serper reviews came back without dates.", 502, "serper");
+    read = read.concat(list.map(r => ({ iso_date: r.isoDate, snippet: r.snippet || "", rating: r.rating, response: r.response && (r.response.snippet || r.response.text) ? { snippet: r.response.snippet || r.response.text } : undefined })));
+    if (!topics && Array.isArray(j.topics)) topics = j.topics.filter(t => t && (t.keyword || t.name)).slice(0, 40).map(t => ({ keyword: clean(String(t.keyword || t.name), 60), mentions: toInt(t.mentions ?? t.count) ?? 0 }));
+    if (total === null) total = toInt(j.place && (j.place.ratingCount ?? j.place.reviews)) ?? null;
+    complete = countRecent(read, "iso_date").complete;
+    token = j.nextPageToken || null;
+    if (complete || !token || !list.length) { complete = complete || !token || !list.length; break; }
+  }
+  return reviewSummary(read, { complete, total, topics, source: "serper" });
 }
 
 async function recentPosts(ctx, dataId) {
