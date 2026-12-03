@@ -163,3 +163,5 @@ python3 tests/e2e.py             # phone-size browser test (needs: pip install p
 **Map pack explained:** the results, the printed table (page 2) and the action plan (page 3) each say in plain words what the "top 3" is: the 3 businesses Google shows on a map above the websites for their keyword (mapPackIntro in core.js).
 
 **Small towns:** if a map search near the search spot comes back with fewer than 10 businesses, it is run again with a wider map view (zoom 13, 12, 11; 3 Serper credits each) and the fullest list is used, the way Google widens the map on a phone. The keyword card says when that happened.
+
+**Page 4 (back of the action plan): Your Full Gap Report.** Where people click on a local search (map pack 44%, websites 29%, ads 19%, 4th or lower 8%), each keyword's rank and what holds it back, every gap with the numbers and what it takes, and the full profile checklist. If it runs long: the click chart drops first, then the last gaps (at least 3 stay), then long category lists get shortened.

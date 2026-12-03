@@ -103,7 +103,8 @@ with sync_playwright() as p:
     wo = pg.inner_text("#pv .worthp")
     ok("93% more calls" in wo and "12 to 15" in wo and "SOCi" in wo and "about 44% of the clicks" in wo, "worth: bold map-pack statement with sources")
     box = pg.evaluate("(() => { const w = document.getElementById('pvwrap').getBoundingClientRect(), p = document.querySelector('#pv .pplan').getBoundingClientRect(); return [Math.round(w.width), Math.round(p.width), Math.round(w.height), Math.round(p.height)]; })()")
-    ok(abs(box[0] - box[1]) <= 2 and abs(box[2] - box[3]) <= 3, f"preview scaled to fit the card: {box}")
+    ok(abs(box[0] - box[1]) <= 2 and abs(box[2] - (2 * box[3] + round(0.3 * 96 * box[1] / 816))) <= 4, f"preview scaled to fit the card, both pages: {box}")
+    ok(pg.locator("#pv .pgap ol.fixes li").count() >= 3 and "Your Full Gap Report" in pg.inner_text("#pv .pgap"), "preview shows page 4, the full gap report")
     pg.click("#pvwrap"); zw = pg.evaluate("document.querySelector('#pv .pplan').getBoundingClientRect().width")
     ok(zw > 800 and pg.locator("#pvwrap.zoom").count() == 1, f"tap the preview: full size ({zw:.0f}px), scrolls inside its box")
     pg.click("#pvwrap"); ok(pg.locator("#pvwrap.zoom").count() == 0, "tap again: fits back")
@@ -223,11 +224,14 @@ with sync_playwright() as p:
     pg.emulate_media(media="screen")
     # printing from the browser menu (no Print button) still gets the same 3 pages
     pg.wait_for_timeout(1600); pg.evaluate("document.getElementById('printSheet').innerHTML = ''; window.dispatchEvent(new Event('beforeprint')); 0")
-    ok(pg.locator("#printSheet .pp").count() == 3 and pg.locator("#printSheet .pplan .cta3").count() == 1 and pg.locator("#printSheet .pplan .goalp").count() == 1 and pg.locator("#printSheet .pplan ol.qw li").count() == 3,
-       "browser-menu print builds the same 3 pages, action plan included")
+    ok(pg.locator("#printSheet .pp").count() == 4 and pg.locator("#printSheet .pplan .cta3").count() == 1 and pg.locator("#printSheet .pplan .goalp").count() == 1 and pg.locator("#printSheet .pplan ol.qw li").count() == 3,
+       "browser-menu print builds the same pages, action plan included")
     import pymupdf
     d = pymupdf.open("/tmp/flyer_back_filled.pdf")
-    ok(len(d) == 3, f"printout is exactly 3 pages (got {len(d)})")
+    ok(len(d) == 4, f"printout is exactly 4 pages (got {len(d)})")
+    t4 = " ".join(d[3].get_text().split())
+    ok(all(x in t4 for x in ["Your Full Gap Report", "Where You Stand on Each Keyword", "hair salon near me", "Held back by", "What it takes:", "Your Profile Checklist", "Primary category", "Hours listed", "972-608-3131"]), "page 4: keyword status, gaps with what it takes, checklist, contact")
+    ok("Link a website" in t4 and "Get at least 15 new reviews a month" in t4, "page 4 lists the biggest gaps first")
     ftxt = d[0].get_text(); txt = d[1].get_text()
     ok(all(x in ftxt for x in ["Your Next Customer Is Searching", "Real Results for Real Local Businesses", "Skinner", "+35%", "$699", "$499", "Get Your FREE Google", "972-608-3131"]), "page 1 is the full flyer front")
     ok(all(abs(d[i].rect.width/72-8.5) < 0.01 and abs(d[i].rect.height/72-11) < 0.01 for i in range(3)), "all pages are US Letter")

@@ -299,17 +299,29 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .ps .ft{display:flex;align-items:center;gap:.18in;margin-top:.1in;background:#eaf1f8;border-radius:.12in;padding:.1in .18in}
 .ps .ft svg{width:.75in;height:.75in;flex:none}
 .ps .ft .tx{flex:1}.ps .ft h2{font-size:14pt;line-height:1.15}.ps .ft h2 em{font-style:normal;color:#c9540c;display:block}.ps .ft p{margin:.02in 0 0;font-size:9pt;color:#33445e}
-#printSheet .pplan{padding:0.3in 0.32in}
+#printSheet .pplan,#printSheet .pgap{padding:0.3in 0.32in}
+.ps .clk{margin-top:.1in;border:1.5px solid #c9d6ea;border-radius:.12in;padding:.08in .14in}.ps .clk h3{margin:0 0 .04in;font:800 11pt "Plus Jakarta Sans";color:#122349}
+.ps .cbars{display:grid;gap:.03in}.ps .cbars div{display:grid;grid-template-columns:1.7in 1fr .45in;gap:.1in;align-items:center;font-size:9pt}
+.ps .cbars i{height:.13in;background:#eef2f7;border-radius:.03in;overflow:hidden}.ps .cbars em{display:block;height:100%;background:#9fb0c8}.ps .cbars .hi em{background:#e8721c}.ps .cbars .hi span,.ps .cbars .hi b{font-weight:800;color:#122349}.ps .cbars b{text-align:right}
+.ps .clk p.src{margin:.04in 0 0;font-size:7.5pt;color:#55657c}
+.ps ul.kst{list-style:none;margin:.05in 0 0;padding:0;display:grid;gap:.03in;font-size:9.5pt}.ps ul.kst li{border-left:3px solid #dc2626;padding:.02in 0 .02in .1in;line-height:1.3}.ps ul.kst li.ok{border-color:#16a34a}.ps ul.kst b{color:#122349;margin-right:.06in}
+.ps p.sub{margin:.02in 0 0;font-size:9pt;color:#55657c}
+.ps ol.fixes{margin:.04in 0 0;padding-left:.24in;font-size:9.5pt;line-height:1.3}.ps ol.fixes li{margin:0 0 .06in}.ps ol.fixes b.t{display:block;font:800 10.5pt "Plus Jakarta Sans";color:#122349}
+.ps ol.fixes span{display:block}.ps ol.fixes .fx em{font-style:normal;font-weight:700;color:#c9540c}.ps ol.fixes small{display:block;color:#55657c;font-size:8.5pt}
+.ps ul.pchk{list-style:none;margin:.05in 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 .2in;font-size:9pt}.ps ul.pchk li{display:flex;justify-content:space-between;gap:.12in;border-bottom:1px dashed #c9d6ea;padding:.03in 0}
+.ps ul.pchk li span{color:#33445e;flex:none;max-width:1.6in}.ps ul.pchk li b{text-align:right;color:#122349}.ps ul.pchk b.good{color:#15803d}.ps ul.pchk b.bad{color:#b91c1c}
+.ps .ft3{margin-top:.12in;display:flex;justify-content:space-between;align-items:center;gap:.2in;background:#122349;color:#fff;border-radius:.1in;padding:.09in .16in;font-size:9.5pt}.ps .ft3 b{font:800 12pt "Plus Jakarta Sans"}.ps .ft3 strong{font:800 11pt "Plus Jakarta Sans"}
 /* Off-screen copy with print sizes, used to check page 3 fits before printing. */
 .pvwrap{position:relative;overflow:hidden;margin-top:10px;border-radius:8px;box-shadow:0 2px 14px rgba(15,23,41,.18);background:#fff;cursor:zoom-in}
 .pvwrap.zoom{overflow:auto;cursor:zoom-out;max-height:80vh}.pvwrap.zoom .pv{transform:none!important}
 .pvhint{font-size:12.5px;color:var(--muted);margin:6px 0 0;text-align:center}
 #plan a{overflow-wrap:anywhere}
 .pv{width:8.5in;transform-origin:0 0;color:#0f1729;font:10pt/1.3 Inter,system-ui,sans-serif}
+.pv .pvgap{height:.3in;background:#e2e8f0}
 .pv .pp{width:8.5in;height:11in;overflow:hidden;box-sizing:border-box;padding:0.3in 0.32in;background:#fff}
 #printSheet.measure{display:block;position:absolute;left:-20000px;top:0;font:10pt/1.3 Inter,system-ui,sans-serif}
 #printSheet.measure .pp{width:8.5in;height:11in;overflow:hidden;box-sizing:border-box}
-#printSheet.measure .pback,#printSheet.measure .pplan{padding:0.3in 0.32in}
+#printSheet.measure .pback,#printSheet.measure .pplan,#printSheet.measure .pgap{padding:0.3in 0.32in}
 .ps .twocol ol.g{font-size:10pt}
 .ps .twocol{display:grid;grid-template-columns:1fr .95in;gap:.16in;align-items:start}
 .ps .rq{text-align:center;font-size:7.5pt;color:#33445e;line-height:1.15;margin-top:.02in}.ps .rq svg{width:.78in;height:.78in;display:block;margin:0 auto .02in}.ps .rq b{display:block;font:800 8.5pt "Plus Jakarta Sans";color:#122349}
@@ -430,7 +442,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
     <div class="sh"><div class="num">4</div><h2>Free action plan</h2></div>
     <p class="hint" style="margin-top:4px">Theirs to keep. This is exactly what prints as page 3. The links and texts to copy are below it.</p>
     <div id="plan"></div>
-    <label class="chk"><input type="checkbox" id="printPlan" checked> Print this as page 3</label>
+    <label class="chk"><input type="checkbox" id="printPlan" checked> Print these as pages 3 and 4 (front and back)</label>
   </section>
 
   <!-- optional map scan -->
@@ -990,7 +1002,7 @@ function renderPlan() {
   const P = planData();
   if (P.link) ensureQr(P.link.url);
   // The same page that prints, shown scaled to fit, then the things to copy.
-  $("plan").innerHTML = `<div class="pvwrap${pvZoom ? " zoom" : ""}" id="pvwrap" title="Tap to zoom"><div class="pv" id="pv">${planPage(P)}</div></div><p class="pvhint">${pvZoom ? "Tap the page to fit it back" : "Tap the page to read it full size"}</p>
+  $("plan").innerHTML = `<div class="pvwrap${pvZoom ? " zoom" : ""}" id="pvwrap" title="Tap to zoom"><div class="pv" id="pv">${planPage(P)}<div class="pvgap"></div>${gapPage(P)}</div></div><p class="pvhint">${pvZoom ? "Tap the page to fit it back" : "Tap the page to read it full size"}</p>
     <details class="more" open><summary>Copy and share</summary><div class="ap">
     <div class="box"><h3>Their Google review link</h3>${P.link ? `<p style="margin:0 0 6px">${P.link.direct ? "Opens the review box." : "Opens their Google profile, where customers tap Write a review."}</p><a href="${esc(P.link.url)}" target="_blank" rel="noopener noreferrer">${esc(P.link.url)}</a><div class="row"><button class="btn alt" type="button" data-copy="${esc(P.link.url)}">Copy link</button></div>` : `<p class="note">No Google ID for this listing, so no review link. Open their profile and use Ask for reviews.</p>`}</div>
     <div class="box"><h3>Text this after every job</h3><textarea readonly id="smsText">${esc(P.sms)}</textarea><div class="row"><button class="btn alt" type="button" data-copy-el="smsText">Copy text</button></div></div>
@@ -998,6 +1010,7 @@ function renderPlan() {
     </div></details>`;
   const page = $("pv").querySelector(".pplan");
   if (page) trimPlan(page);
+  const gp = $("pv").querySelector(".pgap"); if (gp) trimGap(gp);
   scalePreview();
   $("pvwrap").addEventListener("click", () => { pvZoom = !pvZoom; renderPlan(); });
   $("plan").querySelectorAll("[data-copy],[data-copy-el]").forEach(b => b.addEventListener("click", async () => {
@@ -1019,6 +1032,11 @@ function renderSummary() {
   if (!S.business || !S.results.some(r => r.top3)) { sec.classList.add("hidden"); return; }
   sec.classList.remove("hidden");
   renderGaps(); renderPlan();
+  const d = det(S.business.data_id) || {}, items = checklistItems();
+  $("checklist").innerHTML = items.map(([l, v, c]) => `<li><span>${esc(l)}</span><b class="${v === null ? "" : c}">${v === null ? (d.loading ? WAIT : "n/a") : esc(v)}</b></li>`).join("");
+}
+// The profile checklist: [label, value or null when unknown, "good" | "bad" | ""]. Used on screen and on page 4.
+function checklistItems() {
   const b = S.business, d = det(b.data_id) || {};
   // Categories: every one Google has shown for them (listing + each keyword match) vs the top 3's.
   const catSet = new Map(), add = (m, c) => { const k = String(c || "").trim(); if (k && !m.has(k.toLowerCase())) m.set(k.toLowerCase(), k); };
@@ -1039,7 +1057,7 @@ function renderSummary() {
     ["Top 3 categories they don't show", compCats.length ? compCats.join(", ") : "None", compCats.length ? "bad" : "good"],
     ["Website linked", b.website ? "Yes" : "No", b.website ? "good" : "bad"],
   ];
-  $("checklist").innerHTML = items.map(([l, v, c]) => `<li><span>${esc(l)}</span><b class="${v === null ? "" : c}">${v === null ? (d.loading ? WAIT : "n/a") : esc(v)}</b></li>`).join("");
+  return items;
 }
 
 /* ---------- printable flyer back ---------- */
@@ -1104,12 +1122,46 @@ function planPage(P) {
     <div class="cta3"><div class="tx"><h2>Want us to handle all of this for you?</h2><p>We'll take care of everything in this plan for you. Month to month, no contract.</p></div><div class="ct"><span>Call or text</span><b>972-608-3131</b>info@oncalllocal.com<br>oncalllocal.com</div></div>
   </div></div>`;
 }
+// Page 4 (the back of the action plan): the full gap report, where the clicks go, and the profile checklist.
+const CLICK_SPLIT = [["Map pack (top 3)", 44], ["Websites below the map", 29], ["Paid ads", 19], ["Ranked 4th or lower", 8]];
+const CLICK_SOURCE = "Source: seoClarity and BrightLocal data. Studies vary; the map pack gets the most in all of them.";
+function gapPage(P) {
+  const rep = P.rep, logo = document.querySelector(".top .logo img").src;
+  const fixes = rep.fixes.filter(f => !f.info), info = rep.fixes.filter(f => f.info);
+  const status = rep.status.map(st => st.inTop3
+    ? `<li class="ok"><b>${esc(st.term)}</b><span>#${st.rank}. In the top 3.</span></li>`
+    : `<li><b>${esc(st.term)}</b><span>${st.rank ? "#" + st.rank : "Not in the top 30"}.${st.holding.length ? " Held back by: " + esc(st.holding.map(k => HOLD_LABEL[k] || k).join(", ")) + "." : ""}</span></li>`).join("");
+  const fixHtml = (fixes.length ? fixes : info).map(f => `<li><b class="t">${esc(f.title)}</b><span class="why">${esc(f.problem)}</span><span class="fx"><em>What it takes:</em> ${esc(f.fix)}</span>${f.keywords.length && f.keywords.length < rep.status.length ? `<small>Affects: ${esc(f.keywords.join(", "))}</small>` : ""}</li>`).join("");
+  const none = !fixes.length && !info.length ? `<p class="note">${rep.status.length && rep.status.every(x => x.inTop3) ? "In the top 3 for every keyword checked. Keep the review pace and weekly posts going to hold it." : "No single visible gap. The difference is likely in what this check can't see: links to the website, directory listings or profile age."}</p>` : "";
+  const items = checklistItems();
+  return `<div class="pp pgap"><div class="ps">
+    <div class="hd"><img src="${logo}" alt="OnCall Local"><div class="t"><b>Your Full Gap Report</b><span>For ${esc(S.business.title)} &middot; ${esc(S.date)}</span></div></div>
+    <div class="clk"><h3>Where people click on a local Google search</h3><div class="cbars">${CLICK_SPLIT.map(([l, v], i) => `<div class="${i ? "" : "hi"}"><span>${esc(l)}</span><i><em style="width:${v / 44 * 100}%"></em></i><b>${v}%</b></div>`).join("")}</div><p class="src">${esc(CLICK_SOURCE)} The websites below the map are the next biggest share, so a good website matters too.</p></div>
+    <div class="sh"><div class="n">1</div><h2>Where You Stand on Each Keyword</h2></div>
+    <ul class="kst">${status}</ul>
+    <div class="sh"><div class="n">2</div><h2>What&rsquo;s Keeping You Out of the Top 3</h2></div>
+    <p class="sub">Biggest first, from every keyword checked, and what it will take to close each gap.</p>
+    ${fixHtml ? `<ol class="fixes">${fixHtml}</ol>` : ""}${none}
+    <div class="sh chk"><div class="n">3</div><h2>Your Profile Checklist</h2></div>
+    <ul class="pchk">${items.map(([l, v, c]) => `<li><span>${esc(l)}</span><b class="${v === null ? "" : c}">${v === null ? "n/a" : esc(v)}</b></li>`).join("")}</ul>
+    <div class="ft3"><b>Want us to close these gaps for you?</b><span>Call or text <strong>972-608-3131</strong> &middot; info@oncalllocal.com &middot; oncalllocal.com</span></div>
+  </div></div>`;
+}
+// Page 4 runs long with many gaps: drop the click chart, then the last fixes (keep at least 3), then shorten the category lists.
+function trimGap(page) {
+  const c = page.querySelector(".ps"), over = () => { const st = getComputedStyle(page); return c.scrollHeight > page.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom); };
+  if (over()) page.querySelector(".clk")?.remove();
+  const ol = page.querySelector("ol.fixes");
+  while (over() && ol && ol.children.length > 3) ol.lastElementChild.remove();
+  if (over()) page.querySelectorAll(".pchk li b").forEach(b => { if (b.textContent.length > 60) b.textContent = b.textContent.slice(0, 57).replace(/,?\s*\S*$/, "") + ", and more"; });
+  while (over() && ol && ol.children.length > 1) ol.lastElementChild.remove();
+}
 // If page 3 runs long (long names, long fixes), drop the least important parts until it fits.
 function fitPlanPage() {
   const sheet = $("printSheet"), page = sheet.querySelector(".pplan");
   if (!page) return;
   sheet.classList.add("measure");
-  try { trimPlan(page); } finally { sheet.classList.remove("measure"); }
+  try { trimPlan(page); const g = sheet.querySelector(".pgap"); if (g) trimGap(g); } finally { sheet.classList.remove("measure"); }
 }
 // Least important first: the sample posts (whole section), then the map, then the topics.
 function trimPlan(page) {
@@ -1137,7 +1189,7 @@ function buildPrintSheet() {
     <div class="sh"><h2>We Keep Your Google Profile Working for You</h2></div>
     <div class="svc"><div><b>Stay Visible</b><span>Full profile setup plus ongoing tune-ups.</span></div><div><b>Stay Active</b><span>Posts, photos and fresh updates.</span></div><div><b>Stay Accurate</b><span>Same name, address and phone everywhere.</span></div><div><b>Build Trust</b><span>Easy review requests, plus replies to reviews.</span></div><div><b>Track Progress</b><span>We track results and keep improving.</span></div></div>
     <div class="ft">${QR_SVG}<div class="tx"><h2>Want the full picture?<em>Get Your FREE Google Visibility Audit</em></h2><p>Scan the code, or call and we&rsquo;ll walk you through it.</p></div><div class="ct"><b>972-608-3131</b>info@oncalllocal.com<br>oncalllocal.com</div></div>
-  </div></div>${S.printPlan !== false ? planPage(P) : ""}`;
+  </div></div>${S.printPlan !== false ? planPage(P) + gapPage(P) : ""}`;
   // Page 1: the flyer front, rendered in a Shadow DOM so its styles stay separate from the app's.
   const host = $("printSheet").querySelector("flyer-front");
   if (FRONT && host) {
@@ -1150,7 +1202,7 @@ $("btnPrint").addEventListener("click", async () => {
   if (S.results.some(r => r.top3) && Object.values(S.details).some(d => d && d.loading)) return show("sheetMsg", "warn", "Still loading some numbers. Try again in a moment.");
   const P0 = planData(); if (P0.link) await ensureQr(P0.link.url);
   buildPrintSheet(); fitPlanPage(); lastPrintBuild = Date.now();
-  show("sheetMsg", "info", (S.printPlan !== false ? "Prints 3 pages: front, the filled-in back, then the free action plan." : "Prints 2 pages: front, then the filled-in back.") + " Print double-sided (flip on long edge), or choose Save as PDF on a phone to text or email it.");
+  show("sheetMsg", "info", (S.printPlan !== false ? "Prints 4 pages: the flyer front and back, then the free action plan and the full gap report on its back." : "Prints 2 pages: front, then the filled-in back.") + " Print double-sided (flip on long edge), or choose Save as PDF on a phone to text or email it.");
   try { window.print(); } catch { show("sheetMsg", "err", "This browser blocked printing. Try Chrome or Safari."); }
 });
 
