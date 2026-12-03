@@ -322,7 +322,8 @@ test("value: owner's numbers times the published top-3 lift", () => {
   const v = valueEstimate({ jobValue: 450, closeOf10: 6, calls: 40, bestRank: 13 });
   assert.deepEqual(v.money, { now: 40, extra: 37, jobs: 22, month: 9990, year: 119880, text: v.money.text });
   assert.equal(v.money.text, "If their Google calls rise the same way, 40 a month becomes about 77: about 37 more calls, 22 more jobs at 6 in 10, worth about $9,990 a month ($119,880 a year) at $450 a job.");
-  assert.match(v.lift, /93% more calls/); assert.match(v.share, /12 to 15/); assert.equal(v.inTop3, false);
+  assert.match(v.lift, /93% more calls/); assert.match(v.share, /12 to 15/);
+  assert.equal(v.split, "The top 3 get about 44% of the clicks. Every business ranked 4th or lower shares about 8%."); assert.equal(v.inTop3, false);
   assert.equal(valueEstimate({ jobValue: 300, closeOf10: 5, calls: 7 }).money.jobs, 3.5); // 7 x 0.93 = 7 more calls, half become jobs
   assert.equal(valueEstimate({ jobValue: 300, closeOf10: 5 }).money, undefined); // no calls given: no dollar figure invented
   assert.equal(valueEstimate({ jobValue: "", closeOf10: 5, calls: 10 }).money, undefined);

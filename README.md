@@ -77,7 +77,7 @@ A leave-behind that's theirs to keep, built from the same data (no extra searche
 - **4 ready-to-post Google updates** for their services and city. [Brackets] are for the owner to fill in; nothing is claimed on their behalf.
 - **Where you show up:** the map coverage grid, if one was run.
 
-**What the top 3 is worth** (top of section 4 and on page 3, in bold): top-3 businesses get about 93% more calls, website clicks and direction requests than businesses ranked 4 to 10 (SOCi), and each top-3 spot gets about 12 to 15 of every 100 clicks (First Page Sage, 2026). Sources are printed with it. No calculator and no dollar figure.
+**What the top 3 is worth** (top of section 4 and on page 3, in bold): the top 3 get about 44% of the clicks and everyone ranked 4th or lower shares about 8% (seoClarity and BrightLocal); top-3 businesses get about 93% more calls, website clicks and direction requests than businesses ranked 4 to 10 (SOCi), and each top-3 spot gets about 12 to 15 of every 100 clicks (First Page Sage, 2026). Sources are printed with it. No calculator and no dollar figure.
 
 If page 3 runs long, the app drops the least important parts (a post, the map, the review text) before printing so it stays on one sheet.
 

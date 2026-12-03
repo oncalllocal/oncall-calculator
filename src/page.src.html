@@ -911,10 +911,10 @@ function planData() {
 }
 // The map-pack value statement: published findings only, no owner inputs.
 function worthData() { return valueEstimate({}); }
-const WORTH_SOURCES = `Sources: SOCi (top 3 vs ranks 4 to 10); ${MAP_PACK.perSpotSource} (clicks per spot).`;
+const WORTH_SOURCES = `Sources: ${MAP_PACK.splitSource} (click split); SOCi (top 3 vs ranks 4 to 10); ${MAP_PACK.perSpotSource} (clicks per spot).`;
 function renderWorth() {
   const w = worthData();
-  $("worthOut").innerHTML = `<div class="wout"><p class="bold">${esc(w.lift)}</p><p class="bold">${esc(w.share)}</p><small>${esc(WORTH_SOURCES)}</small></div>`;
+  $("worthOut").innerHTML = `<div class="wout"><p class="bold">${esc(w.split)}</p><p class="bold">${esc(w.lift)}</p><p class="bold">${esc(w.share)}</p><small>${esc(WORTH_SOURCES)}</small></div>`;
 }
 let qrBusy = null;
 async function ensureQr(url) {
@@ -1013,7 +1013,7 @@ function planPage(P) {
         <p class="note">Measured against the top 3 for your keywords, on ${esc(S.date)}.</p>` : `<p class="note">Not enough data for a score.</p>`}</div>
       <div class="card qrbox">${P.link && qrSvg(P.link.url) ? `<h3>Your Google review link</h3>${qrSvg(P.link.url)}<p>Put this by the register, on invoices and in your follow-up texts. Customers scan it and ${P.link.direct ? "the review box opens" : "tap Write a review"}.</p>` : `<h3>Your Google review link</h3><p>Open your profile on Google and tap Ask for reviews to get your link.</p>`}</div>
     </div>
-    ${(() => { const w = worthData(); return `<div class="card worthp"><h3>What the top 3 is worth</h3><p class="bold">${esc(w.lift)} ${esc(w.share)}</p><p class="src">${esc(WORTH_SOURCES)}</p></div>`; })()}
+    ${(() => { const w = worthData(); return `<div class="card worthp"><h3>What the top 3 is worth</h3><p class="bold">${esc(w.split)} ${esc(w.lift)} ${esc(w.share)}</p><p class="src">${esc(WORTH_SOURCES)}</p></div>`; })()}
     <div class="sh"><div class="n">1</div><h2>Do These 3 This Week</h2></div>
     <ol class="qw">${P.wins.map(w => `<li><b>${esc(w.title)}</b>${esc(w.how)}</li>`).join("")}</ol>
     <div class="row2">

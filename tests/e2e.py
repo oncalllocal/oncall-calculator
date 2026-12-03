@@ -94,7 +94,7 @@ with sync_playwright() as p:
     ok(pg.locator("#plan .post").count() == 4 and "(972) 555-1234" in pl and "What reviews talk about" not in pl, "action plan: 4 posts with their phone; no one-sided topics box")
     pg.locator("#plan [data-copy-el=smsText]").click(); ok('include the words "hair salon"' in pg.evaluate("navigator.clipboard.readText()"), "action plan: copy text works")
     wo = pg.inner_text("#worthOut")
-    ok("93% more calls" in wo and "12 to 15" in wo and "SOCi" in wo and pg.locator("#worthOut p.bold").count() == 2, "worth: bold map-pack statement with sources")
+    ok("93% more calls" in wo and "12 to 15" in wo and "SOCi" in wo and pg.locator("#worthOut p.bold").count() == 3 and "about 44% of the clicks" in wo, "worth: bold map-pack statement with sources")
     ok(pg.locator("#vJob, #vClose, #vCalls").count() == 0 and "$" not in wo, "worth: no calculator, no dollar figure")
 
     pg.locator("#s5").screenshot(path="/tmp/s5.png")
@@ -205,10 +205,10 @@ with sync_playwright() as p:
     pix = d[2].get_pixmap(dpi=300, alpha=False); img = np.frombuffer(pix.samples, np.uint8).reshape(pix.h, pix.w, 3)
     okq, dec, _, _ = cv2.QRCodeDetector().detectAndDecodeMulti(img)
     ok(okq and REVIEW in (dec or []), f"page 3 review QR scans: {dec}")
-    t3 = d[2].get_text()
+    t3 = " ".join(d[2].get_text().split())
     ok(all(x in t3 for x in ["Your Free Action Plan", "Allen Hair Studio", "out of 100", "Do These 3 This Week", "Text this after every job", "Ready-to-Post Google Updates", "972-608-3131"]), "page 3 has score, quick wins, review text, posts, contact")
     ok("n/a" not in t3 and "[first name]" in t3, "page 3 text is clean")
-    ok("What the top 3 is worth" in t3 and "93% more calls" in t3 and "Sources: SOCi" in t3 and "$" not in t3, "page 3 shows the map-pack statement, no dollars")
+    ok("What the top 3 is worth" in t3 and "44% of the clicks" in t3 and "93% more calls" in t3 and "Sources: seoClarity" in t3 and "SOCi" in t3 and "$" not in t3, "page 3 shows the map-pack statement, no dollars")
     d[2].get_pixmap(dpi=90).save("/tmp/print_plan.png")
 
 

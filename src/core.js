@@ -926,14 +926,16 @@ export function withArticle(label) {
      direction requests than businesses ranked 4 to 10.
    - First Page Sage (2026): each top-3 spot gets about 12 to 15 clicks per 100 searches that show a map.
    The owner supplies the money side: average job value and how many of 10 calls become jobs. */
-export const MAP_PACK = { lift: 0.93, liftSource: "SOCi", perSpotLow: 12, perSpotHigh: 15, perSpotSource: "First Page Sage, 2026" };
+export const MAP_PACK = { lift: 0.93, liftSource: "SOCi", perSpotLow: 12, perSpotHigh: 15, perSpotSource: "First Page Sage, 2026",
+  top3Share: 44, belowShare: 8, splitSource: "seoClarity and BrightLocal" };
 export function valueEstimate({ jobValue, closeOf10, calls, bestRank } = {}) {
   const num = v => (v === "" || v === null || v === undefined || !isFinite(Number(v)) ? null : Number(v));
   const job = num(jobValue), close = num(closeOf10), c = num(calls);
   const money = n => "$" + Math.round(n).toLocaleString("en-US");
   const inTop3 = Number.isInteger(bestRank) && bestRank <= 3;
   const out = { inTop3,
-    share: `For every 100 people who search, each top-3 business gets about ${MAP_PACK.perSpotLow} to ${MAP_PACK.perSpotHigh} of the clicks. Businesses below the top 3 split what's left.`,
+    split: `The top 3 get about ${MAP_PACK.top3Share}% of the clicks. Every business ranked 4th or lower shares about ${MAP_PACK.belowShare}%.`,
+    share: `For every 100 people who search, each top-3 business gets about ${MAP_PACK.perSpotLow} to ${MAP_PACK.perSpotHigh} of the clicks.`,
     lift: "Top-3 businesses get about 93% more calls, website clicks and direction requests than businesses ranked 4 to 10." };
   if (job > 0 && close > 0 && close <= 10 && c !== null && c >= 0) {
     const extra = Math.round(c * MAP_PACK.lift), jobs = extra * close / 10, mo = jobs * job;
