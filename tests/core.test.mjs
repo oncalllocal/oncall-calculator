@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
   daysAgo, countRecent, replyRate, findGaps, parseMapsUrl, looksLikeUrl, normalizeUrl, gridPoints, scanSummary,
-  rankColor, suggestKeywords, cidFromDataId, gbpUrl, cleanSuggestions, NICHE_KEYWORDS, stem, keywordCore, cityFromAddress, reviewMentions, extractPage, siteRelevance, sameSite, hostOf, keywordPlan, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas } from "../src/core.js";
+  rankColor, suggestKeywords, cidFromDataId, gbpUrl, cleanSuggestions, NICHE_KEYWORDS, stem, keywordCore, cityFromAddress, reviewMentions, extractPage, siteRelevance, sameSite, hostOf, keywordPlan, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate } from "../src/core.js";
 
 const close = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} != ${b}`);
 const NOW = Date.parse("2026-12-02T18:00:00Z");
@@ -316,4 +316,16 @@ test("review mentions: last 90 days only, counted over every review in the windo
   assert.equal(reviewMentions({ windowDays: 90, texts: [] }, core).read, 0); // no reviews in 90 days: 0 of 0, not unknown
   assert.equal(reviewMentions({ windowDays: 90, textsComplete: false, texts: ["x"] }, core).complete, false);
   assert.equal(reviewMentions({ windowDays: 90 }, core), null);
+});
+
+test("value: owner's numbers times the published top-3 lift", () => {
+  const v = valueEstimate({ jobValue: 450, closeOf10: 6, calls: 40, bestRank: 13 });
+  assert.deepEqual(v.money, { now: 40, extra: 37, jobs: 22, month: 9990, year: 119880, text: v.money.text });
+  assert.equal(v.money.text, "If their Google calls rise the same way, 40 a month becomes about 77: about 37 more calls, 22 more jobs at 6 in 10, worth about $9,990 a month ($119,880 a year) at $450 a job.");
+  assert.match(v.lift, /93% more calls/); assert.match(v.share, /12 to 15/); assert.equal(v.inTop3, false);
+  assert.equal(valueEstimate({ jobValue: 300, closeOf10: 5, calls: 7 }).money.jobs, 3.5); // 7 x 0.93 = 7 more calls, half become jobs
+  assert.equal(valueEstimate({ jobValue: 300, closeOf10: 5 }).money, undefined); // no calls given: no dollar figure invented
+  assert.equal(valueEstimate({ jobValue: "", closeOf10: 5, calls: 10 }).money, undefined);
+  assert.equal(valueEstimate({ jobValue: 300, closeOf10: 11, calls: 10 }).money, undefined);
+  assert.equal(valueEstimate({ bestRank: 2 }).inTop3, true);
 });

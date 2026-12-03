@@ -894,7 +894,8 @@ export function topicsCompare(you, comps) {
   const theirs = new Map(); for (const c of comps || []) for (const t of (c && c.topics) || []) if (clean(t.keyword)) theirs.set(clean(t.keyword), (theirs.get(clean(t.keyword)) || 0) + (t.mentions || 0));
   const top = m => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([keyword, mentions]) => ({ keyword, mentions }));
   const missing = [...theirs.entries()].sort((a, b) => b[1] - a[1]).filter(([k]) => !mine.has(k)).slice(0, 4).map(([keyword, mentions]) => ({ keyword, mentions }));
-  return { you: top(mine), top3: top(theirs), missing, known: Boolean(mine.size || theirs.size) };
+  // Only compare when both sides have Google's topics; one side missing them says nothing.
+  return { you: top(mine), top3: top(theirs), missing, known: Boolean(mine.size && theirs.size) };
 }
 
 /** Four ready-to-post Google updates. Brackets are for the owner to fill in; nothing is claimed for them. */
@@ -917,4 +918,28 @@ export function withArticle(label) {
   const t = String(label || "").trim();
   if (!t || NOT_KIND.test(t) || !KIND.test(t)) return t;
   return (/^[aeiou]/i.test(t) ? "an " : "a ") + t;
+}
+
+/* ---------------- what the top 3 is worth ----------------
+   Studies, kept to the numbers that are widely published and easy to check:
+   - SOCi (12.9 billion data points): businesses in the top 3 get 93% more calls, website clicks and
+     direction requests than businesses ranked 4 to 10.
+   - First Page Sage (2026): each top-3 spot gets about 12 to 15 clicks per 100 searches that show a map.
+   The owner supplies the money side: average job value and how many of 10 calls become jobs. */
+export const MAP_PACK = { lift: 0.93, liftSource: "SOCi", perSpotLow: 12, perSpotHigh: 15, perSpotSource: "First Page Sage, 2026" };
+export function valueEstimate({ jobValue, closeOf10, calls, bestRank } = {}) {
+  const num = v => (v === "" || v === null || v === undefined || !isFinite(Number(v)) ? null : Number(v));
+  const job = num(jobValue), close = num(closeOf10), c = num(calls);
+  const money = n => "$" + Math.round(n).toLocaleString("en-US");
+  const inTop3 = Number.isInteger(bestRank) && bestRank <= 3;
+  const out = { inTop3,
+    share: `For every 100 people who search, each top-3 business gets about ${MAP_PACK.perSpotLow} to ${MAP_PACK.perSpotHigh} of the clicks. Businesses below the top 3 split what's left.`,
+    lift: "Top-3 businesses get about 93% more calls, website clicks and direction requests than businesses ranked 4 to 10." };
+  if (job > 0 && close > 0 && close <= 10 && c !== null && c >= 0) {
+    const extra = Math.round(c * MAP_PACK.lift), jobs = extra * close / 10, mo = jobs * job;
+    const jobsTxt = jobs >= 10 ? String(Math.round(jobs)) : String(Math.round(jobs * 10) / 10);
+    out.money = { now: c, extra, jobs: Number(jobsTxt), month: Math.round(mo), year: Math.round(mo * 12),
+      text: `If their Google calls rise the same way, ${c} a month becomes about ${c + extra}: about ${extra} more calls, ${jobsTxt} more jobs at ${close} in 10, worth about ${money(mo)} a month (${money(mo * 12)} a year) at ${money(job)} a job.` };
+  }
+  return out;
 }
