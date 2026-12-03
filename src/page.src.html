@@ -452,7 +452,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
   <select class="in" id="zoom"><option value="16">Tight (about 1 mi)</option><option value="15">Close (about 2 mi)</option><option value="14" selected>Neighborhood (about 4 mi)</option><option value="13">Town (about 8 mi)</option></select>
   <details class="adv"><summary>SerpApi account and connection test</summary>
     <p class="note">The account check is free. The test runs one keyword plus one listing's details (about 5 searches).</p>
-    <div class="row"><button class="btn alt" type="button" id="btnAcct">Searches left</button><button class="btn alt" type="button" id="btnTest">Run test</button></div>
+    <div class="row"><button class="btn alt" type="button" id="btnAcct">SerpApi searches left</button><button class="btn alt" type="button" id="btnTest">Run test</button></div>
     <pre id="testOut" style="white-space:pre-wrap;font-size:12px;background:var(--tint);border-radius:10px;padding:10px;max-height:260px;overflow:auto" class="hidden"></pre>
   </details>
   <div class="acts"><button class="btn" value="save" id="btnSetSave">Save</button><button class="btn ghost" value="cancel" formnovalidate>Close</button></div>
@@ -1285,9 +1285,13 @@ $("btnAcct").addEventListener("click", async () => {
 $("btnTest").addEventListener("click", async () => {
   settings.pin = $("pin").value.trim(); const out = $("testOut"); out.classList.remove("hidden"); out.textContent = "Running one keyword and one listing...";
   try { const j = await api("/api/selftest", { term: "plumber" });
-    const d = j.details || {};
-    const ok = j.listings > 0 && j.withRating > 0 && j.withCoords > 0 && j.withDataId > 0 && d.reviews && !d.reviews.error && d.posts && !d.posts.error && d.photos && !d.photos.error && j.web && !j.web.error && j.web.organicResults > 0 && (!health.hasSerper || (j.serperCheck && !j.serperCheck.error && j.serperCheck.places > 0 && j.serperCheck.withCoords > 0));
-    out.textContent = (ok ? `PASS: rank, rating, reviews, distance, recent reviews, review topics, posts, photos and Google web results all came through${health.hasSerper ? ", and Serper is working" : ""}.\n\n` : "CHECK: something is missing. Send this to Claude.\n\n") + JSON.stringify(j, null, 2);
+    const st = j.status || {}, se = st.serper || {}, sa = st.serpapi || {};
+    const lines = [
+      health.hasSerper ? (se.ok ? "Serper: PASS. Business lookup, rankings, map coverage, 90-day reviews and Google web results all came through." : `Serper: CHECK. ${se.note || "Something is missing."}`) : "Serper: not set up (no SERPER_KEY). SerpApi does everything.",
+      sa.ok ? "SerpApi: PASS. Posts and photos came through." : `SerpApi: not working (${sa.note || "unknown"}). Posts and photos will show n/a. Everything else still works${health.hasSerper ? " through Serper" : ""}.`,
+    ];
+    const ok = health.hasSerper ? se.ok : sa.ok;
+    out.textContent = (ok ? "PASS\n" : "CHECK: send this to Claude.\n") + lines.join("\n") + "\n\n" + JSON.stringify(j, null, 2);
   } catch (e) { out.textContent = "FAILED: " + e.message; }
 });
 

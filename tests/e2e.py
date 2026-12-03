@@ -255,7 +255,8 @@ with sync_playwright() as p:
     # settings: account + selftest
     pg.click("#btnSettings"); pg.locator("details.adv summary").click(); pg.click("#btnAcct")
     expect(pg.locator("#testOut")).to_contain_text("Searches left: 4880"); ok(True, "account check")
-    pg.click("#btnTest"); expect(pg.locator("#testOut")).to_contain_text("PASS", timeout=30000); ok(True, "self-test PASS")
+    pg.click("#btnTest"); expect(pg.locator("#testOut")).to_contain_text("PASS", timeout=30000)
+    to = pg.inner_text("#testOut"); ok("Serper: PASS" in to and "SerpApi: PASS" in to, "self-test: Serper and SerpApi both pass")
     pg.keyboard.press("Escape")
     # layout
     pg.set_viewport_size({"width": 360, "height": 800})
@@ -275,6 +276,8 @@ with sync_playwright() as p:
     dt = call("/api/details", {"data_id": "0xa:0xb", "fresh": True})
     ok(dt["status"] == 200 and dt["j"]["reviews"].get("source") == "serper" and dt["j"]["reviews"]["count"] == 22 and dt["j"]["posts"].get("error") and dt["j"]["photos"].get("error"),
        f"SerpApi out: reviews from Serper, posts/photos marked unavailable: {json.dumps(dt['j'])[:200]}")
+    stt = call("/api/selftest", {"term": "plumber"})["j"]["status"]
+    ok(stt["serper"]["ok"] and not stt["serpapi"]["ok"] and "out of searches" in (stt["serpapi"]["note"] or ""), f"self-test with SerpApi out: Serper passes, SerpApi flagged: {stt}")
     urllib.request.urlopen("http://127.0.0.1:8788/serpapi-off?on=0").read()
     b.close()
 expected = ("status of 401", "status of 402", "status of 429")

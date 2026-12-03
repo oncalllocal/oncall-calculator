@@ -446,11 +446,13 @@ async function readCapped(r, max) {
 async function apiSelftest(body, ctx) {
   const term = clean(body.term, 100) || "plumber";
   const at = { lat: num(body.lat) ?? 33.1032, lng: num(body.lng) ?? -96.6706 };
-  const places = parseLocal(await serp(ctx, { engine: "google_maps", type: "search", q: term, ll: `@${at.lat},${at.lng},14z`, hl: "en" }));
+  // Same path a real run takes: Serper first, SerpApi as backup.
+  const places = await mapsResults(ctx, { q: term, ll: `@${at.lat},${at.lng},14z` }, 20);
+  const mapsBy = ctx.serperNote ? "serpapi" : ctx.env.SERPER_KEY ? "serper" : "serpapi";
   const first = places.find(p => !p.sponsored && p.data_id);
   const det = first ? await apiDetails({ data_id: first.data_id, fresh: true }, ctx) : null;
   const withSite = places.find(p => !p.sponsored && p.website);
-  const web = await apiWeb({ term, lat: at.lat, lng: at.lng, fresh: true, sites: withSite ? [{ key: "x", url: withSite.website }] : [] }, ctx)
+  const web = await apiWeb({ term, lat: at.lat, lng: at.lng, location: clean(body.location, 120) || "Allen, Texas, United States", fresh: true, sites: withSite ? [{ key: "x", url: withSite.website }] : [] }, ctx)
     .then(w => ({ organicResults: w.organicChecked, site: withSite ? withSite.website : null, siteCheck: w.sites.x || null }))
     .catch(e => ({ error: e.publicMessage || e.message }));
   // Serper: confirm map results come through, and show what its reviews endpoint returns.
@@ -473,7 +475,16 @@ async function apiSelftest(body, ctx) {
     } catch (e) { serperCheck = { error: e.publicMessage || e.message }; }
   }
   if (det && det.reviews && Array.isArray(det.reviews.texts)) det.reviews = { ...det.reviews, texts: det.reviews.texts.length + " review texts" };
-  return {
+  // A plain verdict per service, so a SerpApi problem doesn't hide that Serper works (and the other way round).
+  const okReviews = det && det.reviews && !det.reviews.error;
+  const status = {
+    serper: !ctx.env.SERPER_KEY ? { ok: false, note: "No SERPER_KEY set." }
+      : { ok: places.length > 0 && mapsBy === "serper" && Boolean(okReviews && det.reviews.source === "serper") && Boolean(serperCheck && !serperCheck.error && serperCheck.places > 0) && Boolean(web && !web.error && web.organicResults > 0) && !ctx.serperNote,
+          note: ctx.serperNote || (serperCheck && serperCheck.error) || null },
+    serpapi: det && det.posts && !det.posts.error && det.photos && !det.photos.error ? { ok: true, note: null }
+      : { ok: false, note: (det && ((det.posts && det.posts.error) || (det.photos && det.photos.error))) || "No listing to check." },
+  };
+  return { status,
     term, listings: places.length,
     withRating: places.filter(p => p.rating !== null).length, withReviews: places.filter(p => p.reviews !== null).length,
     withCoords: places.filter(p => p.lat !== null).length, withDataId: places.filter(p => p.data_id).length,
