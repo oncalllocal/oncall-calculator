@@ -10,7 +10,7 @@ Live: https://oncall-calculator.chris-ece.workers.dev (PIN protected).
 - `tests/`: unit tests, mock SerpApi/Serper server, Playwright end-to-end test.
 
 ## Rules
-- Deploy = push to `main` (Cloudflare Workers Builds: `npm run build`, `npx wrangler deploy`). Run `npm test` and the e2e test first.
+- Deploy = push to `main` (Cloudflare Workers Builds runs `npx wrangler deploy`, which runs `node build.mjs` via `[build]` in wrangler.toml); check the commit at /api/health. Run `npm test` and the e2e test first.
 - Never commit secrets. Keys live in Cloudflare: SERPAPI_KEY, SERPER_KEY, ACCESS_PIN (and an unused SCRAPINGBEE_API_KEY).
 - Keep `wrangler.toml` bindings matching the live Worker (PROSPECTS KV `900abd0b4dc448ea8ea9cef0cfa0ab26`), or a deploy will drop them.
 - No em dashes in user-facing copy (build fails on them). Plain, short copy for a busy owner.

@@ -101,7 +101,7 @@ The printed front comes from `src/flyer.html`, a copy of the flyer project's `fl
 
 ## Deploying
 **Normal way:** push to `main`. Cloudflare Workers Builds is connected to this repo and runs:
-- Build command: `npm run build`
+- Build command: leave empty (or `npm run build`); `wrangler.toml` runs the build itself
 - Deploy command: `npx wrangler deploy`
 
 `wrangler.toml` holds the Worker name, the `PROSPECTS` storage and the compatibility date. Secrets (`SERPAPI_KEY`, `SERPER_KEY`, `ACCESS_PIN`) are set in Cloudflare and survive every deploy. Never put keys in this repo.
