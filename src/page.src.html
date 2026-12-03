@@ -213,7 +213,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .worth h3{font:800 16px "Plus Jakarta Sans";color:var(--navy);margin:0 0 4px}
 .wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.wgrid label b{display:block;font-size:13.5px;margin-bottom:4px}.wgrid small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
 .wout{margin-top:10px;font-size:14.5px;line-height:1.45}.wout .amt{font:800 30px "Plus Jakarta Sans";color:var(--navy)}.wout .amt span{font:600 14px Inter;color:var(--muted)}
-.wout p{margin:6px 0 0}.wout small{display:block;color:var(--muted);font-size:12px;margin-top:6px}
+.wout p{margin:6px 0 0}.wout p.bold{font-weight:800;color:var(--navy);font-size:15.5px}.wout small{display:block;color:var(--muted);font-size:12px;margin-top:6px}
 .ap{display:grid;gap:14px;margin-top:10px}
 .ap h3{font:800 16px "Plus Jakarta Sans";color:var(--navy);margin:0 0 6px}
 .ap .box{border:1px solid var(--line);border-radius:14px;padding:12px}
@@ -315,7 +315,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .ps .pst{display:grid;grid-template-columns:1fr 1fr;gap:.08in .16in;margin-top:.06in}
 .ps .pst div{font-size:9pt;line-height:1.3;border-left:3px solid #e8721c;padding-left:.08in}.ps .pst b{display:block;font:800 9.5pt "Plus Jakarta Sans";color:#122349}.ps .pst small{display:block;color:#55657c;font-size:8pt}
 .ps .mini{display:grid;gap:.02in;width:1.25in;flex:none}.ps .mini span{display:flex;align-items:center;justify-content:center;aspect-ratio:1;font:700 7.5pt Inter;color:#fff;border-radius:.03in}
-.ps .worthp{margin-top:.1in;border-color:#e8721c}.ps .worthp p{margin:.03in 0 0;font-size:9.5pt;line-height:1.3}.ps .worthp p.src{font-size:7.5pt;color:#55657c}
+.ps .worthp{margin-top:.1in;border-color:#e8721c}.ps .worthp p.bold{font:800 10.5pt "Plus Jakarta Sans";color:#122349;line-height:1.35}.ps .worthp p{margin:.03in 0 0;font-size:9.5pt;line-height:1.3}.ps .worthp p.src{font-size:7.5pt;color:#55657c}
 .ps .wrow{display:flex;gap:.16in;align-items:center}.ps .wamt{flex:none;font:800 24pt "Plus Jakarta Sans";color:#122349;white-space:nowrap;line-height:1}.ps .wamt span{display:block;font:600 8.5pt Inter;color:#55657c;margin-top:.03in;line-height:1.2}
 .ps .ft2{margin-top:.12in;text-align:center;font-size:9.5pt;color:#33445e;border-top:1.5px solid #122349;padding-top:.06in}.ps .ft2 b{color:#122349}
 .ps .ft .ct{text-align:right;font-size:9pt;color:#33445e;line-height:1.4}.ps .ft .ct b{display:block;font:800 12.5pt "Plus Jakarta Sans";color:#122349}
@@ -409,12 +409,6 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
     <p class="hint" style="margin-top:4px">Theirs to keep: a score, their review QR code, 3 fixes for this week, a review text and ready-to-post updates. Prints as page 3.</p>
     <div class="box worth" id="worth">
       <h3>What the top 3 is worth</h3>
-      <p class="hint" style="margin:0 0 8px">Ask the owner. Their numbers stay with this prospect.</p>
-      <div class="wgrid">
-        <label><b>Average job</b><input class="in" id="vJob" inputmode="decimal" placeholder="$ e.g. 450"></label>
-        <label><b>Calls that become jobs</b><select class="in" id="vClose"><option value="">Out of 10...</option><option value="1">1 in 10</option><option value="2">2 in 10</option><option value="3">3 in 10</option><option value="4">4 in 10</option><option value="5">5 in 10</option><option value="6">6 in 10</option><option value="7">7 in 10</option><option value="8">8 in 10</option><option value="9">9 in 10</option><option value="10">10 in 10</option></select></label>
-        <label><b>Calls from Google last month</b><input class="in" id="vCalls" inputmode="numeric" placeholder="e.g. 40"><small>Their Google profile: Performance, Calls. A good guess is fine.</small></label>
-      </div>
       <div id="worthOut"></div>
     </div>
     <div id="plan"></div>
@@ -915,23 +909,13 @@ function planData() {
     posts: postIdeas({ name: S.business.title, city: bizCity(), phone: S.business.phone || "", services: labels.length ? labels : [mainLabel] }),
     scan: Object.values(S.scans || {}).find(sc => sc && sc.ranks && sc.ranks.every(x => x !== undefined)) || null };
 }
-function worthData() {
-  const ranks = S.results.map(r => r.rank).filter(Number.isInteger);
-  const v = S.value || {};
-  return valueEstimate({ jobValue: String(v.job || "").replace(/[^0-9.]/g, ""), closeOf10: v.close, calls: String(v.calls ?? "").replace(/[^0-9]/g, ""), bestRank: ranks.length ? Math.min(...ranks) : null });
-}
-const WORTH_SOURCES = `Sources: SOCi (top 3 vs ranks 4 to 10); ${MAP_PACK.perSpotSource} (clicks per spot). Estimates based on the owner's numbers, not a promise.`;
+// The map-pack value statement: published findings only, no owner inputs.
+function worthData() { return valueEstimate({}); }
+const WORTH_SOURCES = `Sources: SOCi (top 3 vs ranks 4 to 10); ${MAP_PACK.perSpotSource} (clicks per spot).`;
 function renderWorth() {
-  const v = S.value || {};
-  if (document.activeElement !== $("vJob")) $("vJob").value = v.job || "";
-  $("vClose").value = v.close || ""; if (document.activeElement !== $("vCalls")) $("vCalls").value = v.calls ?? "";
   const w = worthData();
-  $("worthOut").innerHTML = `<div class="wout">${w.money ? `<div class="amt">${"$" + w.money.month.toLocaleString("en-US")}<span> a month, about ${"$" + w.money.year.toLocaleString("en-US")} a year</span></div><p>${esc(w.money.text)}</p>` : `<p class="note" style="margin:0">Enter all three to see a dollar figure.</p>`}
-    <p>${esc(w.lift)} ${esc(w.share)}</p><small>${esc(WORTH_SOURCES)}</small></div>`;
+  $("worthOut").innerHTML = `<div class="wout"><p class="bold">${esc(w.lift)}</p><p class="bold">${esc(w.share)}</p><small>${esc(WORTH_SOURCES)}</small></div>`;
 }
-["vJob", "vClose", "vCalls"].forEach(id => $(id).addEventListener(id === "vClose" ? "change" : "input", () => {
-  S.value = { job: $("vJob").value.trim(), close: $("vClose").value, calls: $("vCalls").value.trim() }; saveDraft(); renderWorth();
-}));
 let qrBusy = null;
 async function ensureQr(url) {
   if (!url || (S.qr && S.qr.url === url)) return;
@@ -1020,8 +1004,7 @@ function planPage(P) {
     return `<div class="card mapcard"><h3>Where you show up: &ldquo;${esc(P.scan.term)}&rdquo;</h3><div style="display:flex;gap:.16in;align-items:center"><div class="mini" style="grid-template-columns:repeat(${n},1fr)">${ranks.map((r, i) => `<span style="background:${colors[rankColor(r === "err" || r === undefined ? null : r)]}${i === (n * n - 1) / 2 ? ";outline:2px solid #122349" : ""}">${r && r !== "err" ? r : "-"}</span>`).join("")}</div>
       <p style="margin:0;font-size:9pt;line-height:1.35">Each square is a spot ${P.scan.sp} mi apart around your business (outlined). The number is your rank there. Green: top 3. Orange: 4 to 10. Red: 11+. Gray: not found.<br><b>Top 3 in ${st.top3} of ${st.checked} spots.</b></p></div></div>`; })() : "";
   // Keep page 3 on one sheet: with a dollar figure, the map shares the row with the review text instead of getting its own.
-  const worthMoney = Boolean(worthData().money);
-  const posts = map || P.topics.known || worthMoney ? P.posts.slice(0, 2) : P.posts;
+  const posts = map || P.topics.known ? P.posts.slice(0, 2) : P.posts;
   return `<div class="pp pplan"><div class="ps">
     <div class="hd"><img src="${logo}" alt="OnCall Local"><div class="t"><b>Your Free Action Plan</b><span>For ${esc(S.business.title)} &middot; ${esc(S.date)}</span></div></div>
     <div class="row1">
@@ -1030,17 +1013,16 @@ function planPage(P) {
         <p class="note">Measured against the top 3 for your keywords, on ${esc(S.date)}.</p>` : `<p class="note">Not enough data for a score.</p>`}</div>
       <div class="card qrbox">${P.link && qrSvg(P.link.url) ? `<h3>Your Google review link</h3>${qrSvg(P.link.url)}<p>Put this by the register, on invoices and in your follow-up texts. Customers scan it and ${P.link.direct ? "the review box opens" : "tap Write a review"}.</p>` : `<h3>Your Google review link</h3><p>Open your profile on Google and tap Ask for reviews to get your link.</p>`}</div>
     </div>
-    ${(() => { const w = worthData(); return !w.money ? "" : `<div class="card worthp"><h3>What the top 3 is worth</h3>${w.money ? `<div class="wrow"><div class="wamt">$${w.money.month.toLocaleString("en-US")}<span>a month<br>$${w.money.year.toLocaleString("en-US")} a year</span></div><p>${esc(w.money.text)}</p></div>` : ""}<p>${esc(w.lift)} ${esc(w.share)}</p><p class="src">${esc(WORTH_SOURCES)}</p></div>`; })()}
+    ${(() => { const w = worthData(); return `<div class="card worthp"><h3>What the top 3 is worth</h3><p class="bold">${esc(w.lift)} ${esc(w.share)}</p><p class="src">${esc(WORTH_SOURCES)}</p></div>`; })()}
     <div class="sh"><div class="n">1</div><h2>Do These 3 This Week</h2></div>
     <ol class="qw">${P.wins.map(w => `<li><b>${esc(w.title)}</b>${esc(w.how)}</li>`).join("")}</ol>
     <div class="row2">
       <div class="card"><h3>Text this after every job</h3><div class="sms">${esc(P.sms)}</div></div>
       ${P.topics.known ? `<div class="card tpcard"><h3>What your reviews talk about</h3><div class="tps"><div><b>You</b><ul>${P.topics.you.slice(0, 5).map(t => `<li>${esc(t.keyword)} (${t.mentions})</li>`).join("") || "<li>Not enough yet</li>"}</ul></div><div><b>The top 3</b><ul>${P.topics.top3.slice(0, 5).map(t => `<li>${esc(t.keyword)} (${t.mentions})</li>`).join("")}</ul></div></div></div>` : map}
     </div>
-    ${P.topics.known && map && !worthMoney ? `<div style="margin-top:.1in">${map}</div>` : ""}
+    ${P.topics.known && map ? `<div style="margin-top:.1in">${map}</div>` : ""}
     <div class="sh"><div class="n">2</div><h2>Ready-to-Post Google Updates</h2></div>
     <div class="pst">${posts.map(x => `<div><b>${esc(x.title)}</b>${esc(x.text)}<small>Add a photo: ${esc(x.photo)}. Fill in the [brackets].</small></div>`).join("")}</div>
-    ${worthMoney ? "" : `<p class="note" style="margin-top:.08in">${esc(worthData().lift)} (SOCi)</p>`}
     <div class="ft2">Want us to handle all of this for you? <b>972-608-3131</b> &middot; info@oncalllocal.com &middot; oncalllocal.com</div>
   </div></div>`;
 }
@@ -1126,7 +1108,7 @@ $("btnSave").addEventListener("click", async () => {
 function newId() { return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); }
 function fmtWhen(iso) { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) + " " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); }
 function pullSnapshot() {
-  const keep = ["pullId", "ranAt", "business", "keywords", "from", "awayMi", "awayDir", "customAddr", "value", "at", "date", "results", "details", "scans", "scan"];
+  const keep = ["pullId", "ranAt", "business", "keywords", "from", "awayMi", "awayDir", "customAddr", "at", "date", "results", "details", "scans", "scan"];
   const o = {}; for (const k of keep) if (S[k] !== undefined) o[k] = S[k];
   return JSON.parse(JSON.stringify(o)); // detached copy
 }

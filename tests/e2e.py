@@ -93,10 +93,10 @@ with sync_playwright() as p:
     ok('include the words "hair salon" in your review' in pg.input_value("#smsText"), "action plan: review request text names the job")
     ok(pg.locator("#plan .post").count() == 4 and "(972) 555-1234" in pl and "What reviews talk about" not in pl, "action plan: 4 posts with their phone; no one-sided topics box")
     pg.locator("#plan [data-copy-el=smsText]").click(); ok('include the words "hair salon"' in pg.evaluate("navigator.clipboard.readText()"), "action plan: copy text works")
-    ok("Enter all three" in pg.inner_text("#worthOut") and "93% more calls" in pg.inner_text("#worthOut"), "worth: no dollar figure until the owner's numbers are in")
-    pg.fill("#vJob", "$450"); pg.select_option("#vClose", "6"); pg.fill("#vCalls", "40")
     wo = pg.inner_text("#worthOut")
-    ok("$9,990" in wo and "$119,880 a year" in wo and "40 a month becomes about 77" in wo and "SOCi" in wo, "worth: $ from the owner's numbers, with sources: " + wo.replace("\n", " | "))
+    ok("93% more calls" in wo and "12 to 15" in wo and "SOCi" in wo and pg.locator("#worthOut p.bold").count() == 2, "worth: bold map-pack statement with sources")
+    ok(pg.locator("#vJob, #vClose, #vCalls").count() == 0 and "$" not in wo, "worth: no calculator, no dollar figure")
+
     pg.locator("#s5").screenshot(path="/tmp/s5.png")
     order = pg.locator("#gaps li").evaluate_all("els => els.map(e => e.dataset.k)")
     ok(order[:4] == ["website", "pace", "reviews", "mentions"] and "posts" in order and "photos" in order, f"gaps ranked biggest first: {order}")
@@ -208,13 +208,13 @@ with sync_playwright() as p:
     t3 = d[2].get_text()
     ok(all(x in t3 for x in ["Your Free Action Plan", "Allen Hair Studio", "out of 100", "Do These 3 This Week", "Text this after every job", "Ready-to-Post Google Updates", "972-608-3131"]), "page 3 has score, quick wins, review text, posts, contact")
     ok("n/a" not in t3 and "[first name]" in t3, "page 3 text is clean")
-    ok("What the top 3 is worth" in t3 and "$9,990" in t3 and "Sources: SOCi" in t3, "page 3 shows what the top 3 is worth, with sources")
+    ok("What the top 3 is worth" in t3 and "93% more calls" in t3 and "Sources: SOCi" in t3 and "$" not in t3, "page 3 shows the map-pack statement, no dollars")
     d[2].get_pixmap(dpi=90).save("/tmp/print_plan.png")
-    pg.fill("#vCalls", ""); pg.evaluate("window.print = () => {}; 0"); pg.click("#btnPrint"); pg.emulate_media(media="print"); pg.wait_for_timeout(300)
-    fits2 = pg.evaluate("[...document.querySelectorAll('#printSheet .pp')].map(p => { const c = p.querySelector('.ps') || p.firstElementChild; const pad = parseFloat(getComputedStyle(p).paddingTop) + parseFloat(getComputedStyle(p).paddingBottom); return c ? Math.round(p.clientHeight - pad - c.scrollHeight) : 0; })")
-    t3b = pg.inner_text("#printSheet .pplan"); pg.emulate_media(media="screen")
-    ok(all(x >= 0 for x in fits2) and "93% more calls" in t3b and "What the top 3 is worth" not in t3b, f"without the owner's numbers: no dollar card, one-line stat, still fits ({fits2})")
-    pg.fill("#vCalls", "40")
+
+
+
+
+
     pg.evaluate("""() => { const d = JSON.parse(localStorage.getItem('ocl2.draft')); d.business.title = 'A Very Long Business Name Hair Salon and Day Spa of Allen Texas'; localStorage.setItem('ocl2.draft', JSON.stringify(d)); }""")
     pg.reload(); pg.wait_for_selector("#s5:not(.hidden)"); pg.wait_for_function("!document.querySelector('#plan .spin')", timeout=30000)
     pg.evaluate("window.print = () => {}; 0"); pg.click("#btnPrint"); pg.emulate_media(media="print"); pg.wait_for_timeout(300)
