@@ -1,0 +1,20 @@
+# Local test server: wrangler dev against tests/mock-server.mjs (no real searches, no real keys).
+name = "oncall-calculator-test"
+main = "dist/worker.js"
+compatibility_date = "2026-12-02"
+no_bundle = true
+
+[[kv_namespaces]]
+binding = "PROSPECTS"
+id = "local-test"
+
+[vars]
+SERPAPI_KEY = "test-key"
+ACCESS_PIN = "2468"
+SERPER_KEY = "test-serper"
+SERPAPI_BASE = "http://127.0.0.1:8788"
+SERPER_BASE = "http://127.0.0.1:8788/serper"
+CENSUS_BASE = "http://127.0.0.1:8788"
+NOMINATIM_BASE = "http://127.0.0.1:8788"
+ALLOW_LINK_HOST = "127.0.0.1"
+ALLOW_PRIVATE_FETCH = "1"

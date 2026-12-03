@@ -1,0 +1,228 @@
+// Unit tests for src/core.js.  Run: node --test tests/core.test.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import { toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
+  daysAgo, countRecent, replyRate, findGaps, parseMapsUrl, looksLikeUrl, normalizeUrl, gridPoints, scanSummary,
+  rankColor, suggestKeywords, cidFromDataId, gbpUrl, cleanSuggestions, NICHE_KEYWORDS, stem, keywordCore, cityFromAddress, reviewMentions, extractPage, siteRelevance, sameSite, hostOf, keywordPlan } from "../src/core.js";
+
+const close = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} != ${b}`);
+const NOW = Date.parse("2026-12-02T18:00:00Z");
+const ago = d => new Date(NOW - d * 86400000).toISOString();
+
+test("toNum", () => {
+  assert.equal(toNum("4.7"), 4.7); assert.equal(toNum("1,234"), 1234); assert.equal(toNum("(1.2K)"), 1200);
+  assert.equal(toNum(62), 62); assert.equal(toNum(""), null); assert.equal(toNum("n/a"), null); assert.equal(toNum(NaN), null);
+});
+
+test("distance: haversine and display", () => {
+  const allen = { lat: 33.1031, lng: -96.6706 }, plano = { lat: 33.0198, lng: -96.6989 };
+  close(haversineMi(allen, plano), 5.95, 0.1);
+  assert.equal(haversineMi(allen, { lat: null, lng: 1 }), null);
+  assert.equal(fmtMiles(0.04), "<0.1"); assert.equal(fmtMiles(2.345), "2.3"); assert.equal(fmtMiles(12.6), "13"); assert.equal(fmtMiles(null), "");
+});
+
+// Shapes follow SerpApi's documented local_results / place_results.
+const LOCAL = { local_results: [
+  { position: 1, title: "Michael's Master Plumbing", place_id: "P1", data_id: "0x1:0xa", data_cid: "10", gps_coordinates: { latitude: 33.11, longitude: -96.67 }, rating: 4.9, reviews: 567, type: "Plumber", types: ["Plumber"], address: "1 A St", phone: "(972) 555-0001", website: "https://mmp.example" },
+  { position: 2, title: "James Plumbing", place_id: "P2", data_id: "0x1:0xb", gps_coordinates: { latitude: 33.09, longitude: -96.66 }, rating: 5, reviews: 133, type: "Plumber", unclaimed_listing: true },
+  { position: 3, title: "plumberallen.co" },
+  { position: 4, title: "Thorough Plumbing", place_id: "P4", data_id: "0x1:0xd", gps_coordinates: { latitude: 33.1006, longitude: -96.6994 }, rating: 4.8, reviews: 212, type: "Plumber", phone: "972-555-0004", hours: "Open" },
+] };
+
+test("parseLocal: fields, ads excluded from rank, unclaimed, coords", () => {
+  const p = parseLocal(LOCAL);
+  assert.equal(p.length, 4);
+  assert.deepEqual(p.map(x => x.rank), [1, 2, null, 3]);
+  assert.equal(p[0].data_id, "0x1:0xa"); assert.equal(p[0].cid, "10"); close(p[0].lat, 33.11); assert.equal(p[0].category, "Plumber");
+  assert.equal(p[1].unclaimed, true); assert.equal(p[0].unclaimed, false); assert.equal(p[3].hoursListed, true);
+  assert.equal(p[2].sponsored, true);
+  const place = parseLocal({ place_results: { title: "Solo", data_id: "0x2:0x1", type: ["Hair salon", "Barber"], rating: 4.2, reviews: 9, gps_coordinates: { latitude: 1, longitude: 2 } } });
+  assert.equal(place.length, 1); assert.equal(place[0].category, "Hair salon"); assert.deepEqual(place[0].categories, ["Hair salon", "Barber"]);
+  assert.deepEqual(parseLocal(null), []); assert.deepEqual(parseLocal({ local_results: "x" }), []);
+});
+
+test("matching: Google IDs exact, alias, phone, names", () => {
+  const p = parseLocal(LOCAL);
+  assert.equal(findTarget({ title: "Totally different", data_id: "0x1:0xd" }, p).rank, 3);
+  assert.equal(findTarget({ title: "x", place_id: "P2" }, p).rank, 2);
+  assert.equal(findTarget({ title: "Thorough Plumbing LLC" }, p).rank, 3);
+  assert.equal(findTarget({ title: "Nobody" }, p).rank, null);
+  assert.equal(matchScore({ title: "x", alias: "James Plumbing" }, p[1]), 100);
+  assert.equal(matchScore({ title: "Allen Family Dental", phone: "9725551234" }, { title: "Allen Family Dental", phone: "9725550000" }), 0);
+  assert.ok(matchScore({ title: "Smith & Sons Auto" }, { title: "Smith and Sons Auto Repair" }) >= 60);
+  assert.equal(normName("The Barber's Den, LLC"), "barbers den");
+});
+
+test("ads", () => {
+  assert.equal(isAdLike({ title: "www.fastplumb.com/allen", rating: 4.2 }), true);
+  assert.equal(isAdLike({ title: "St. Louis Bread Co.", rating: 4.5 }), false);
+  assert.equal(isAdLike({ title: "New Shop", address: "1 Main St", rating: null, reviews: null }), false);
+  assert.equal(normPlace({ title: "Ghost" }).sponsored, true);
+});
+
+test("recent counts: reviews and posts in the last 90 days", () => {
+  const reviews = [{ iso_date: ago(2) }, { iso_date: ago(30) }, { iso_date: ago(89.9) }, { iso_date: ago(91) }, { iso_date: ago(400) }];
+  const c = countRecent(reviews, "iso_date", 90, NOW);
+  assert.equal(c.count, 3); assert.equal(c.complete, true); close(c.newestDays, 2, 1e-6);
+  const open = countRecent([{ iso_date: ago(1) }, { iso_date: ago(5) }], "iso_date", 90, NOW);
+  assert.equal(open.count, 2); assert.equal(open.complete, false); // all recent: another page could add more
+  assert.equal(countRecent([], "posted_at", 90, NOW).count, 0);
+  assert.equal(countRecent([{ posted_at: "garbage" }], "posted_at", 90, NOW).count, 0);
+  assert.equal(daysAgo("", NOW), null);
+});
+
+test("reply rate", () => {
+  const r = replyRate([{ response: { snippet: "Thanks!" } }, {}, { response: { date: "a week ago" } }, { response: null }]);
+  assert.deepEqual(r, { replied: 2, read: 4, pct: 50 });
+  assert.equal(replyRate([]), null);
+});
+
+test("gaps: facts only, biggest first, nothing when they keep pace", () => {
+  const you = { rating: 4.4, reviews: 40, newReviews: 1, posts: 0, photos: 12, photosCapped: false, unclaimed: false };
+  const comps = [{ rating: 4.9, reviews: 500, newReviews: 20, posts: 3, photos: 30, photosCapped: true }, { rating: 4.8, reviews: 300, newReviews: 10, posts: 1, photos: 30, photosCapped: true }];
+  const g = findGaps(you, comps);
+  assert.ok(g.length >= 3 && g.length <= 4);
+  assert.match(g[0], /^(Reviews|New reviews)/);
+  assert.ok(g.some(x => /Posts: none from you in 90 days/.test(x)));
+  assert.ok(g.every(x => !/—/.test(x)));
+  assert.deepEqual(findGaps({ rating: 4.9, reviews: 900, newReviews: 30, posts: 5, photos: 30 }, comps), []);
+  assert.equal(findGaps({ ...you, unclaimed: true }, comps)[0], "Your Google profile isn't claimed yet.");
+  assert.deepEqual(findGaps(null, comps), []);
+});
+
+test("maps links", () => {
+  const p = parseMapsUrl("https://www.google.com/maps/place/Thorough+Plumbing/@33.1006573,-96.7020185,17z/data=!3m1!4b1!4m6!3m5!1s0x864c17967cdbab03:0xae853b1c537d1440!8m2!3d33.1006528!4d-96.6994436?entry=ttu");
+  assert.equal(p.name, "Thorough Plumbing"); close(p.lat, 33.1006528); assert.equal(p.precise, true);
+  assert.equal(p.cid, BigInt("0xae853b1c537d1440").toString());
+  assert.equal(parseMapsUrl("https://maps.google.com/?cid=12575580209452520512").cid, "12575580209452520512");
+  assert.equal(parseMapsUrl("https://www.google.com/search?q=Allen+Family+Dental").name, "Allen Family Dental");
+  assert.equal(parseMapsUrl("https://consent.google.com/ml?continue=https://www.google.com/maps/place/Glow+Salon/@33.1,-96.6,15z").name, "Glow Salon");
+  for (const ok of ["https://maps.app.goo.gl/AbC123", "maps.app.goo.gl/AbC123", "https://share.google/xyz", "https://g.page/r/abc"]) assert.ok(looksLikeUrl(ok) && normalizeUrl(ok), ok);
+  for (const bad of ["Allen Family Dental", "https://evil.com/maps", "https://google.com.evil.io/x"]) assert.ok(!normalizeUrl(bad), bad);
+  assert.equal(normalizeUrl("http://maps.app.goo.gl/x"), null);
+});
+
+test("grid, scan summary, colors, keyword suggestions", () => {
+  const pts = gridPoints(33.1031, -96.6706, 5, 0.5);
+  assert.equal(pts.length, 25); close(pts[12].lat, 33.1031);
+  assert.ok(Math.abs(haversineMi(pts[12], pts[13]) - 0.5) < 0.01);
+  const s = scanSummary([1, 2, 3, 4, null, null, 11, undefined, 3]);
+  assert.equal(s.checked, 8); assert.equal(s.top3, 4); close(s.pct, 50);
+  assert.equal(rankColor(3), "good"); assert.equal(rankColor(11), "low"); assert.equal(rankColor(null), "none");
+  assert.deepEqual(suggestKeywords("Plumber"), ["plumber", "emergency plumber", "water heater repair"]);
+  assert.deepEqual(suggestKeywords(""), ["", "", ""]);
+});
+
+import { offsetPoint, DIRECTIONS } from "../src/core.js";
+test("customer-at-home spot: distance and direction", () => {
+  const b = { lat: 33.1031, lng: -96.6706 };
+  for (const [name, deg] of Object.entries(DIRECTIONS)) for (const mi of [0.5, 3, 10]) {
+    const p = offsetPoint(b.lat, b.lng, mi, deg);
+    assert.ok(Math.abs(haversineMi(b, p) - mi) < 0.01, `${name} ${mi}`);
+  }
+  const n = offsetPoint(b.lat, b.lng, 3, 0), e = offsetPoint(b.lat, b.lng, 3, 90), s = offsetPoint(b.lat, b.lng, 3, 180), w = offsetPoint(b.lat, b.lng, 3, 270);
+  assert.ok(n.lat > b.lat && Math.abs(n.lng - b.lng) < 1e-6); assert.ok(e.lng > b.lng); assert.ok(s.lat < b.lat); assert.ok(w.lng < b.lng);
+});
+
+test("GBP links", () => {
+  assert.equal(cidFromDataId("0x864c19e7d5d1b2a7:0x9b1d4f0a3c2e1f00"), BigInt("0x9b1d4f0a3c2e1f00").toString());
+  assert.equal(cidFromDataId("0x1:0x0"), ""); assert.equal(cidFromDataId("ChIJabc"), ""); assert.equal(cidFromDataId(null), "");
+  assert.equal(gbpUrl({ cid: "12345", data_id: "0x1:0xa", title: "A" }), "https://maps.google.com/?cid=12345");
+  assert.equal(gbpUrl({ data_id: "0x1:0xff", title: "A" }), "https://maps.google.com/?cid=255");
+  assert.equal(gbpUrl({ cid: "javascript:x", data_id: "0x1:0xa" }), "https://maps.google.com/?cid=10");
+  assert.equal(gbpUrl({ place_id: "P 1", title: "Joe's & Co" }), "https://www.google.com/maps/search/?api=1&query=Joe's%20%26%20Co&query_place_id=P%201");
+  assert.equal(gbpUrl({ title: "Kids Place", address: "1 Main St, Waco, TX" }), "https://www.google.com/maps/search/?api=1&query=Kids%20Place%2C%201%20Main%20St%2C%20Waco%2C%20TX");
+  assert.equal(gbpUrl({ link: "javascript:alert(1)" }), ""); assert.equal(gbpUrl(null), "");
+  const [first] = parseLocal(LOCAL); assert.equal(gbpUrl(first), "https://maps.google.com/?cid=10");
+});
+
+test("keyword suggestions by niche", () => {
+  const k = c => suggestKeywords(c).join(" | ");
+  assert.equal(k(["Plumber"]), "plumber | emergency plumber | water heater repair");
+  assert.equal(k("Plumber"), "plumber | emergency plumber | water heater repair");
+  assert.equal(k(["Day care center", "Preschool"]), "daycare | child care center | preschool");
+  assert.equal(k(["Dog day care center"]), "dog boarding | dog daycare | pet boarding");
+  assert.equal(k(["Adult day care center"]), "assisted living | senior care | home care");
+  assert.equal(k(["Paint and body shop"]), "auto body shop | collision repair | dent repair");
+  assert.equal(k(["Pediatric dentist"]), "pediatric dentist | kids dentist | children's dentist");
+  assert.equal(k(["Student housing center"]).startsWith("student housing center"), true); // no false "dentist" match
+  assert.equal(k(["Taxi service"]).includes("tax preparation"), false);
+  assert.equal(k(["Retirement community"]).includes("tire"), false);
+  assert.equal(k(["Greek restaurant"]), "greek restaurant | greek food | best greek restaurant");
+  assert.equal(k(["American restaurant"]), "restaurant | restaurants | dinner");
+  assert.equal(k(["Gymnastics center"]), "gymnastics | gymnastics classes | kids gymnastics");
+  assert.equal(k(["Gizmo shop", "Widget store"]), "gizmo shop | widget store | gizmo shop near me");
+  assert.equal(k(["Widget store", "Plumber"]), "plumber | emergency plumber | water heater repair"); // secondary category used when primary is unknown
+  assert.deepEqual(suggestKeywords([]), ["", "", ""]); assert.deepEqual(suggestKeywords(null), ["", "", ""]);
+  for (const [, v] of NICHE_KEYWORDS) { const out = typeof v === "function" ? v("thai restaurant") : v;
+    assert.equal(out.length, 3); assert.equal(new Set(out).size, 3); out.forEach(t => assert.ok(t && t === t.toLowerCase() && !/[\u2013\u2014]/.test(t), t)); }
+});
+
+test("Google ideas are cleaned", () => {
+  const raw = ["Daycare", "daycare near me", "daycare jobs", "how much is daycare", "daycare cost per month", "infant daycare", "DAYCARE NEAR ME",
+    "24 hour daycare", "daycare salary", { value: "drop in daycare" }, "a".repeat(60), "daycare names ideas", "christian daycare", null];
+  assert.deepEqual(cleanSuggestions(raw, ["daycare"]), ["infant daycare", "24 hour daycare", "drop in daycare", "christian daycare"]);
+  assert.deepEqual(cleanSuggestions(raw).slice(0, 2), ["daycare", "infant daycare"]);
+  assert.deepEqual(cleanSuggestions(null), []);
+});
+
+test("keyword core: what the search is about", () => {
+  const c = (t, city) => keywordCore(t, { city }).label;
+  assert.equal(c("hot tub removal mckinney tx", "McKinney"), "hot tub");
+  assert.equal(c("junk removal near me"), "junk");
+  assert.equal(c("refrigerator pickup near me"), "refrigerator");
+  assert.equal(c("water heater repair"), "water heater");
+  assert.equal(c("best emergency plumber in allen texas", "Allen"), "plumber");
+  assert.equal(c("removal near me"), "removal"); // nothing but job words: keep them
+  assert.equal(c("near me"), "");
+  assert.deepEqual(keywordCore("Hot Tubs").stems, ["hot", "tub"]);
+  for (const [a, b] of [["removed", "removal"], ["tubs", "tub"], ["fridge", "refrigerators"], ["plumbing", "plumber"], ["boxes", "box"], ["couch", "sofas"]]) assert.equal(stem(a), stem(b), a + " vs " + b);
+  assert.notEqual(stem("glass"), stem("grass"));
+  assert.equal(cityFromAddress("100 Main St, McKinney, TX 75069"), "McKinney");
+  assert.equal(cityFromAddress("Ste 2, 5 Elm St, Allen, TX"), "Allen");
+  assert.equal(cityFromAddress(""), "");
+});
+
+test("review mentions: Google topics first, then review text", () => {
+  const core = keywordCore("hot tub removal mckinney tx", { city: "McKinney" });
+  const rev = { topics: [{ keyword: "hot tub", mentions: 9 }, { keyword: "tub", mentions: 11 }, { keyword: "price", mentions: 30 }], texts: ["they hauled our old hot tub", "great crew"] };
+  assert.deepEqual(reviewMentions(rev, core), { topic: { keyword: "tub", mentions: 11 }, hits: 1, read: 2, count: 11, fromTopics: true });
+  const noTopic = reviewMentions({ topics: [{ keyword: "price", mentions: 3 }], texts: ["Removed our hot tubs fast", "hot day", "tub"] }, core);
+  assert.equal(noTopic.fromTopics, false); assert.equal(noTopic.count, 1); assert.equal(noTopic.read, 3);
+  assert.equal(reviewMentions({ error: "x" }, core), null); assert.equal(reviewMentions(rev, keywordCore("near me")), null);
+  assert.equal(reviewMentions({ topics: [{ keyword: "junk", mentions: 7 }] }, keywordCore("junk removal near me")).count, 7);
+  assert.equal(reviewMentions({ count: 3 }, core), null); // old saved data with no topics or text: unknown, not 0
+  assert.equal(reviewMentions({ topics: [], texts: ["", "  "] }, core), null); // star-only reviews
+});
+
+test("website: links, service page, mentions", () => {
+  const html = `<html><head><title>Junk Guys | McKinney</title><style>a{}</style><script>"<a href='/x/hot-tub/'>x</a>"</script></head><body>
+    <a href="/services/hot-tub-removal/">Hot Tub Removal</a><a href="services/appliance-pickup">Appliances</a><a href="https://other.com/hot-tub">elsewhere</a>
+    <a href="mailto:a@b.c">mail</a><!-- <a href="/hidden-refrigerator/">x</a> --><p>We haul fridges &amp; more in McKinney.</p></body></html>`;
+  const pg = extractPage(html, "https://www.junkguys.com/");
+  assert.equal(pg.title, "Junk Guys | McKinney");
+  assert.deepEqual(pg.links.map(l => l.href), ["https://www.junkguys.com/services/hot-tub-removal/", "https://www.junkguys.com/services/appliance-pickup"]);
+  assert.deepEqual(siteRelevance(pg, keywordCore("hot tub removal mckinney tx", { city: "McKinney" }), "McKinney"), { page: "https://www.junkguys.com/services/hot-tub-removal/", mentioned: true, city: true });
+  assert.deepEqual(siteRelevance(pg, keywordCore("refrigerator pickup near me"), "Plano"), { page: null, mentioned: true, city: false });
+  assert.deepEqual(siteRelevance(pg, keywordCore("piano movers"), ""), { page: null, mentioned: false, city: null });
+  assert.ok(sameSite("https://www.a.com/x", "http://a.com")); assert.ok(!sameSite("https://a.com", "https://b.com")); assert.ok(!sameSite("", "a.com"));
+  assert.equal(hostOf("www.Example.com/x"), "example.com");
+});
+
+test("plan: what it takes to reach the top 3", () => {
+  const comp = (o = {}) => ({ reviews: 400, newReviews: 30, mentions: 10, page: true, webRank: 4, webChecked: true, miles: 2, category: "Junk removal service", ...o });
+  const you = { rank: null, reviews: 52, newReviews: 4, lastReviewDays: 30, mentions: 0, page: false, mentioned: true, webRank: null, webChecked: true, miles: 7, category: "Debris removal service" };
+  const plan = keywordPlan(you, [comp(), comp({ miles: 0.8 }), comp({ miles: 5.2 })], { label: "hot tub" });
+  assert.deepEqual(plan.map(x => x.key), ["category", "page", "mentions", "reviews", "pace", "web", "distance"]);
+  assert.match(plan[0].text, /"Junk removal service".*"Debris removal service"/);
+  assert.match(plan[1].text, /no page about "hot tub".*3 of the top 3 have one\. It's only mentioned/);
+  assert.match(plan[4].text, /about 1\.3 a month, the top 3 about 10 a month\. Last review 30 days ago/);
+  assert.match(plan[6].text, /7\.0 mi .* 0\.8 to 5\.2/);
+  assert.equal(keywordPlan({ ...you, rank: 2 }, [comp()])[0].key, "hold");
+  assert.match(keywordPlan({ ...you, rank: 2 }, [comp()], { coverage: 64 })[0].text, /64% of the area/);
+  const even = keywordPlan({ ...comp(), rank: 9 }, [comp(), comp(), comp()]);
+  assert.deepEqual(even.map(x => x.key), ["none"]);
+  assert.deepEqual(keywordPlan(you, []), []);
+  assert.equal(keywordPlan({ ...you, page: "nosite" }, [comp()]).find(x => x.key === "page").text.includes("no website"), true);
+  assert.ok(!keywordPlan({ ...you, webChecked: false }, [comp(), comp()]).some(x => x.key === "web")); // unknown is not a gap
+});

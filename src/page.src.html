@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#122349">
+<title>Google Visibility Snapshot | OnCall Local</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a counter-side sales tool. Calm, fast, big numbers, no clutter.
+IDEA: the back of the flyer, filled in for you. Same sections 1 to 4, same labels, same order.
+PICTURE: the live map-scan grid and the big monthly revenue figure.
+COLOUR and TYPE: OnCall navy, logo blue, orange accent; Plus Jakarta Sans headings, Inter body (the website's fonts).
+LAYOUT: one column on a phone, two columns (work left, "write on the flyer" right) on a laptop.
+*/
+:root{color-scheme:light;--navy:#122349;--ink:#0f1729;--blue:#02487e;--orange:#f4721f;--orange-d:#c9540c;--green:#15803d;--amber:#b45309;--red:#b91c1c;
+ --muted:#55657c;--line:#d6dee9;--tint:#f1f5f9;--tint2:#eaf1f8;--bg:#f6f8fb;--card:#fff;
+ --good:#16a34a;--mid:#f59e0b;--low:#dc2626;--none:#94a3b8}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip;
+ padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,sans-serif;color:var(--navy);margin:0;line-height:1.15}
+button,input,select{font:inherit}
+.top{background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) max(4vw,14px) 10px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+.top .logo{background:#fff;border-radius:10px;padding:5px 8px;display:flex}
+.top .logo img{height:30px;display:block}
+.top b{font-family:"Plus Jakarta Sans";font-weight:800;font-size:16px;line-height:1.15}
+.top small{display:block;color:#c9d6ea;font-size:12.5px;font-weight:500}
+.top .sp{flex:1}
+.ibtn{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:10px;min-height:44px;padding:0 12px;cursor:pointer;font-weight:600;font-size:14px}
+.ibtn:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,.pick:focus-visible,.seg button:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:960px){.wrap{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:start}.sheet{position:sticky;top:76px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.sh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;font:800 15px "Plus Jakarta Sans";display:grid;place-items:center}
+.sh h2{font-size:19px}
+.hint{color:var(--muted);font-size:14px;margin:0 0 10px}
+label.f{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+.in{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;background:#fff;color:var(--ink)}
+.in:focus{border-color:var(--blue)}
+.in.err{border-color:var(--red)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+.btn{min-height:46px;border-radius:10px;border:0;padding:0 16px;font-weight:700;cursor:pointer;background:var(--navy);color:#fff;font-size:15px}
+.btn.alt{background:var(--tint2);color:var(--navy)}
+.btn.or{background:var(--orange-d);color:#fff}
+.btn.ghost{background:transparent;color:var(--blue);border:1.5px solid var(--line)}
+.btn[disabled]{opacity:.55;cursor:default}
+.btn.wide{width:100%}
+.seg{display:flex;background:var(--tint);border-radius:10px;padding:3px;gap:3px;flex-wrap:wrap}
+.seg button{flex:1 1 auto;min-height:40px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-weight:600;cursor:pointer;font-size:14px;padding:0 10px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(15,23,41,.15)}
+.msg{border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+.msg.err{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+.msg.info{background:var(--tint2);color:var(--navy)}
+.msg.warn{background:#fffbeb;color:#92400e;border:1px solid #fde68a}
+.picks{display:grid;gap:8px;margin-top:10px}
+.pick{text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer;color:var(--ink);min-height:44px}
+.pick:hover{border-color:var(--blue)}
+.pick b{display:block;color:var(--navy)}
+.pick span{font-size:13.5px;color:var(--muted)}
+.biz{display:flex;gap:12px;align-items:flex-start;background:var(--tint2);border-radius:12px;padding:12px}
+.biz .t{flex:1}
+.biz b{font:800 17px "Plus Jakarta Sans";color:var(--navy);display:block}
+.biz .m{font-size:13.5px;color:var(--muted)}
+.stars{color:var(--orange-d);font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}
+.kpi{background:var(--tint);border-radius:12px;padding:10px 12px}
+.kpi small{display:block;color:var(--muted);font-size:12.5px;font-weight:600}
+.kpi b{font:800 22px "Plus Jakarta Sans";color:var(--navy);white-space:nowrap}
+.kpi b.g{color:var(--green)}.kpi b.r{color:var(--red)}
+.list{margin:10px 0 0;padding:0;list-style:none;font-size:14px}
+.list li{display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--tint)}
+.list li .p{flex:none;width:26px;font-weight:700;color:var(--muted)}
+.list li.me{background:#fff7ed;border-radius:8px;padding-inline:6px}
+.list li .n{flex:1}
+a.gbp{color:inherit;text-decoration:underline;text-decoration-color:rgba(18,35,73,.35);text-underline-offset:2px}
+a.gbp:hover,a.gbp:focus-visible{color:var(--navy);text-decoration-color:currentColor}
+a.svc{text-decoration:underline;text-underline-offset:2px}
+a.gbp::after{content:"\2197";font-size:.75em;margin-left:3px;opacity:.55;text-decoration:none;display:inline-block}
+.list li .s{white-space:nowrap;color:var(--muted)}
+.list li.ad{color:var(--muted);font-style:italic}
+.list li.ad .p{font-style:normal;font-size:12px}
+.them{flex:none;border:1.5px solid var(--line);background:#fff;color:var(--blue);border-radius:8px;font-size:12.5px;font-weight:700;padding:2px 8px;min-height:32px;cursor:pointer}
+.them:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.gridwrap{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.grid{display:grid;gap:6px;padding:12px;border-radius:14px;background:linear-gradient(160deg,#e8eef6,#dfe7f1);flex:none}
+.dot{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 14px "Plus Jakarta Sans";color:#fff;background:#cbd5e1;position:relative;transition:transform .25s}
+.dot.good{background:var(--good)}.dot.mid{background:var(--mid)}.dot.low{background:var(--low)}.dot.none{background:var(--none)}
+.dot.wait{background:#cbd5e1;color:#64748b}
+.dot.none{font-size:11px;letter-spacing:-.02em}
+.dot.err{background:#fff;color:var(--red);border:2px dashed var(--red)}
+.dot.center::after{content:"";position:absolute;inset:-4px;border:2.5px solid var(--navy);border-radius:50%}
+@media(prefers-reduced-motion:no-preference){.dot.pop{animation:pop .35s ease}@keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}}
+@media(max-width:420px){.dot{width:34px;height:34px;font-size:12.5px}.grid.n7 .dot{width:30px;height:30px;font-size:11px}}
+.legend{font-size:13px;color:var(--muted);display:grid;gap:4px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 12px}
+@media(max-width:520px){.calc{grid-template-columns:minmax(0,1fr)}}
+.k{display:inline-block;font:800 12px "Plus Jakarta Sans";color:#fff;background:var(--blue);border-radius:5px;padding:1px 6px;margin-right:6px}
+.unit{position:relative}.unit .in{padding-right:34px}.unit.pre .in{padding-left:26px;padding-right:12px}
+.unit span{position:absolute;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:700}
+.unit:not(.pre) span{right:12px}.unit.pre span{left:11px}
+.ferr{color:var(--red);font-size:13px;min-height:0}
+.big{margin-top:14px;border:2.5px solid var(--orange);border-radius:14px;padding:12px 14px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big small{font:800 12px "Plus Jakarta Sans";letter-spacing:.06em;text-transform:uppercase;color:var(--orange-d);display:block;width:100%}
+.big b{font:800 clamp(34px,8vw,48px)/1 "Plus Jakarta Sans";color:var(--navy);white-space:nowrap}
+.big span{color:var(--muted);font-weight:600}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+/* The flyer sheet */
+.sheet{border:2px solid var(--navy)}
+.sheet h2{font-size:20px}
+.sec{margin-top:14px}
+.sec h3{font-size:15px;display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.sec h3 .num{width:24px;height:24px;font-size:12.5px}
+.fl{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14.5px}
+.fl span{color:var(--muted)}
+.fl b{text-align:right;color:var(--ink);font-weight:700;white-space:nowrap}
+.fl b.blank{color:#b6c2d2;font-weight:500}
+.fl.hot b{color:var(--orange-d);font-size:20px;font-family:"Plus Jakarta Sans";font-weight:800}
+.fl.sub b{color:var(--green)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.acts .btn{flex:1 1 140px}
+.disc{font-size:12.5px;color:var(--muted);margin-top:10px}
+dialog{border:0;border-radius:16px;padding:0;max-width:min(560px,94vw);width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(15,23,41,.55)}
+.dlg{padding:18px}
+.dlg h2{font-size:19px;margin-bottom:6px}
+dialog:has(.dlg.wide){max-width:min(760px,96vw)}
+.hist{display:grid;gap:14px;margin-top:10px}
+.hgrp{border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.hgrp>h3{margin:0;font:800 15.5px "Plus Jakarta Sans";color:var(--navy);display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.hgrp>h3 small{font:500 12.5px "Inter";color:var(--muted)}
+.htrend{overflow-x:auto;margin:8px 0 4px}
+.htrend table{border-collapse:collapse;font-size:13px;min-width:100%}
+.htrend th,.htrend td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.htrend th:first-child,.htrend td:first-child{text-align:left;white-space:normal;min-width:120px}
+.htrend th{font:700 12px "Plus Jakarta Sans";color:var(--muted)}
+.hpulls{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:6px}
+.hpulls li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:6px}
+.hpulls li div{flex:1;min-width:200px}.hpulls li small{display:block;color:var(--muted);font-size:12.5px}
+.hbtns{display:flex;gap:6px}
+.hpulls .rk{display:inline-block;margin-right:10px;font-size:13px}
+.up{color:var(--green);font-weight:700}.down{color:var(--red);font-weight:700}
+.viewing{background:#eef4ff;border:1px solid #c9d6ea;border-radius:12px;padding:10px 12px;font-size:14px}
+.saved{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.saved li{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.saved li div{flex:1}.saved li small{display:block;color:var(--muted);font-size:12.5px}
+.credits{font-size:12.5px;color:#c9d6ea;text-align:right;white-space:nowrap}
+@media(max-width:520px){.credits{display:none}.top small{display:none}.top b{font-size:14.5px}.ibtn{padding:0 10px}}
+@media(max-width:440px){.top>div{display:none}.ibtn{padding:0 9px;font-size:13.5px}}
+.hidden{display:none!important}
+.spin{display:inline-block;width:16px;height:16px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-3px;margin-right:6px;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;color:var(--blue);font-weight:600;min-height:32px}
+
+/* ---- comparison tables (mirror the back of the flyer) ---- */
+.kwcard{padding:0;overflow:hidden}
+.kwhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;background:var(--tint);border-bottom:1px solid var(--line)}
+.kwhead b{font:800 15px "Plus Jakarta Sans";color:var(--blue)}
+.kwhead span{font-weight:700;color:var(--navy)}
+.kwhead small{margin-left:auto;color:var(--muted);font-size:13px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font:800 12px "Plus Jakarta Sans";color:var(--navy);text-align:right;padding:8px 8px;border-bottom:2px solid var(--navy);white-space:nowrap}
+.tbl th:nth-child(-n+2){text-align:left}
+.tbl td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tbl td:nth-child(2){text-align:left;white-space:normal;font-weight:600;color:var(--navy)}
+.tbl td:first-child{text-align:left;font-weight:800;color:var(--muted)}
+.tbl tr.you td{background:#fff6ee}
+.tbl tr.you td:first-child{color:var(--orange-d)}
+.tbl .na{color:#b6c2d2}
+.tbl .wait{display:inline-block;width:28px;height:9px;border-radius:5px;background:linear-gradient(90deg,#e2e8f0,#f1f5f9,#e2e8f0);background-size:200% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.tblwrap{overflow-x:auto}
+.tbl .ok{color:var(--green);font-weight:700}.tbl .bad{color:var(--red);font-weight:700}.tbl .warn{color:#b45309;font-weight:700}
+.rtbl td:nth-child(3){text-align:left;white-space:normal;min-width:110px}.rtbl th:nth-child(3){text-align:left}
+.plan{margin:12px 16px 4px;padding:12px 14px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa}
+.plan.good{background:#ecfdf5;border-color:#a7f3d0}
+.plan>b{font:800 14.5px "Plus Jakarta Sans";color:var(--navy)}
+.plan ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.45}.plan li{margin:3px 0}
+.covrow{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;margin-top:6px;font-size:13px;color:var(--muted)}
+.lnk{background:none;border:0;color:var(--blue);font:700 13px "Plus Jakarta Sans";padding:6px 0;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.lnk:disabled{color:var(--muted);cursor:default}
+.prof{padding-top:4px}.prof .tblwrap{margin-top:6px}
+@media(max-width:640px){
+ .tbl thead{display:none}
+ .tbl tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+ .tbl td{border:0;padding:2px 0;text-align:left;white-space:normal}
+ .tbl td:first-child,.tbl td:nth-child(2){grid-column:span 3}
+ .tbl td:nth-child(2){font-size:15px}
+ .tbl td[data-l]:not(:nth-child(-n+2))::before{content:attr(data-l);display:block;font:600 11.5px Inter;color:var(--muted)}
+ .tbl tr.you{background:#fff6ee}.tbl tr.you td{background:transparent}
+}
+.more{margin:0;padding:10px 16px 14px}
+.more summary{cursor:pointer;color:var(--blue);font-weight:600;font-size:14px;min-height:32px}
+.check{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.check li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14.5px}
+.check li span{color:var(--muted)}
+.check li b{text-align:right}
+.check li b.bad{color:var(--red)}.check li b.good{color:var(--green)}
+.gaps li{margin:6px 0;font-size:15px}
+.progress{height:6px;background:var(--tint);border-radius:4px;overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;width:0;background:var(--orange);transition:width .3s}
+.kwin{display:grid;gap:8px}
+.kws{margin-top:10px;background:var(--tint2);border-radius:12px;padding:10px 12px}
+.kws .h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted)}
+.kws .h b{color:var(--navy)}
+.kws .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.kws .chip{border:1px solid #c9d6ea;background:#fff;color:var(--navy);border-radius:999px;padding:7px 12px;font:600 13.5px "Inter",sans-serif;min-height:36px;cursor:pointer}
+.kws .chip[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.kws .lnk{background:none;border:0;color:var(--blue);font:700 13px "Plus Jakarta Sans";padding:6px 0;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.kws .lnk:disabled{color:var(--muted);text-decoration:none;cursor:default}
+.kwin label{display:flex;align-items:center;gap:8px}
+.kwin label b{flex:none;width:86px;font:800 13px "Plus Jakarta Sans";color:var(--blue)}
+
+/* ---------- printable flyer back (one US Letter page) ---------- */
+#printSheet{display:none}
+@page{size:letter;margin:0}
+@media print{
+ html,body{background:#fff!important}
+ body>*:not(#printSheet){display:none!important}
+ #printSheet{display:block;color:#0f1729;font:10pt/1.3 Inter,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #printSheet .pp{width:8.5in;height:11in;overflow:hidden;box-sizing:border-box;break-after:page;page-break-after:always}
+ #printSheet .pp:last-child{break-after:auto;page-break-after:auto}
+ #printSheet .pback{padding:0.3in 0.32in}
+ #printSheet flyer-front{display:block;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.ps{width:7.86in}
+.ps h1,.ps h2{font-family:"Plus Jakarta Sans",Inter,sans-serif;color:#122349;margin:0}
+.ps .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #122349;padding-bottom:.06in}
+.ps .hd img{height:.4in;display:block}
+.ps .hd .t{text-align:right}.ps .hd .t b{display:block;font:800 15pt "Plus Jakarta Sans";color:#122349}.ps .hd .t span{font-size:9pt;color:#55657c}
+.ps .sh{display:flex;align-items:center;gap:.08in;margin-top:.14in}
+.ps .n{width:.26in;height:.26in;border-radius:50%;background:#122349;color:#fff;font:800 10.5pt "Plus Jakarta Sans";display:flex;align-items:center;justify-content:center;flex:none}
+.ps .sh h2{font-size:14pt}
+.ps .meta{display:grid;grid-template-columns:1.4fr .6fr 1.6fr;gap:.2in;margin-top:.06in;font-size:9.5pt}
+.ps .meta div{border-bottom:1px solid #7d8da3;padding:.03in 0}.ps .meta span{color:#55657c;font-weight:600;margin-right:.06in}
+.ps table{width:100%;border-collapse:collapse;margin-top:.08in;table-layout:fixed}
+.ps col.r{width:.5in}.ps col.b{width:2.3in}.ps col.v{width:.72in}.ps col.v2{width:.92in}
+.ps th{font:800 8.5pt "Plus Jakarta Sans";color:#122349;text-align:center;border-bottom:2px solid #122349;padding:0 .03in .05in;vertical-align:bottom;line-height:1.1}
+.ps th small{display:block;font:500 8pt Inter;color:#55657c}
+.ps th.l,.ps td.l{text-align:left}
+.ps td{height:.3in;border-bottom:1px solid #b6c2d2;border-left:1px solid #e2e8f0;text-align:center;font-size:10pt;font-variant-numeric:tabular-nums;padding:0 .05in;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps td:first-child{border-left:0;font-weight:800;color:#55657c}
+.ps td.l{font-weight:600;color:#122349}
+.ps tr.kw td{background:#f1f5f9;border-left:0;height:.3in;text-align:left;font-weight:700;color:#122349}
+.ps tr.kw td b{font:800 10pt "Plus Jakarta Sans";color:#02487e;margin-right:.08in}
+.ps tr.you td{background:#fff6ee}.ps tr.you td:first-child{color:#c9540c}
+.ps tr.circ td{background:#fff6ee;font-weight:700}
+.ps tr.last td{border-bottom:1.5px solid #122349}
+.ps .note{font-size:8.5pt;color:#55657c;margin:.05in 0 0}
+.ps ul.g{margin:.05in 0 0;padding-left:.2in;font-size:10.5pt}.ps ul.g li{margin:.03in 0}
+.ps .svc{display:grid;grid-template-columns:repeat(5,1fr);gap:.08in;margin-top:.06in}
+.ps .svc div{background:#f1f5f9;border-radius:.08in;padding:.06in .08in}.ps .svc b{display:block;font:800 9.5pt "Plus Jakarta Sans";color:#122349}.ps .svc span{font-size:8.5pt;color:#55657c;line-height:1.25;display:block;margin-top:.02in}
+.ps .ft{display:flex;align-items:center;gap:.18in;margin-top:.14in;background:#eaf1f8;border-radius:.12in;padding:.1in .18in}
+.ps .ft svg{width:.75in;height:.75in;flex:none}
+.ps .ft .tx{flex:1}.ps .ft h2{font-size:14pt;line-height:1.15}.ps .ft h2 em{font-style:normal;color:#c9540c;display:block}.ps .ft p{margin:.02in 0 0;font-size:9pt;color:#33445e}
+.ps .ft .ct{text-align:right;font-size:9pt;color:#33445e;line-height:1.4}.ps .ft .ct b{display:block;font:800 12.5pt "Plus Jakarta Sans";color:#122349}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="logo"><img src="data:image/png;base64,{{LOGO}}" alt="OnCall Local"></span>
+  <div><b>Google Visibility Snapshot</b><small>Fills in the back of the flyer for you</small></div>
+  <span class="sp"></span>
+  <span class="credits" id="credits" title="Searches used this session">0 searches</span>
+  <button class="ibtn" id="btnSaved" type="button">Saved</button>
+  <button class="ibtn" id="btnHist" type="button">History</button>
+  <button class="ibtn" id="btnSettings" type="button" aria-label="Settings">Settings</button>
+</header>
+
+<main class="wrap" style="grid-template-columns:minmax(0,1fr);max-width:980px">
+  <div id="banner" class="msg warn hidden" role="status"></div>
+
+  <!-- 1. business -->
+  <section class="card" id="s1">
+    <div class="sh"><div class="num">1</div><h2>Find the business</h2></div>
+    <form id="findForm" class="row" autocomplete="off">
+      <input class="in" id="q" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="Paste their Google Maps link" aria-label="Google Maps link, or business name and city" style="flex:3 1 220px">
+      <button class="btn" id="btnFind" type="submit">Look up</button>
+    </form>
+    <p class="note" style="margin-top:6px">In Google Maps, open the business, tap <b>Share</b>, then <b>Copy link</b>. No link? Type the name and city.</p>
+    <div id="findMsg"></div>
+    <div class="picks" id="picks"></div>
+    <div id="bizBox" class="hidden" style="margin-top:12px"></div>
+  </section>
+
+  <!-- 2. keywords + where from -->
+  <section class="card" id="s2">
+    <div class="sh"><div class="num">2</div><h2>Keywords and where to search from</h2></div>
+    <p class="hint">Use high-intent words a ready-to-buy customer would type.</p>
+    <div class="kwin">
+      <label><b>Keyword 1</b><input class="in" id="k0" placeholder="e.g. plumber"></label>
+      <label><b>Keyword 2</b><input class="in" id="k1" placeholder="e.g. emergency plumber"></label>
+      <label><b>Keyword 3</b><input class="in" id="k2" placeholder="e.g. water heater repair"></label>
+    </div>
+    <div id="kwSuggest" class="kws hidden" aria-live="polite"></div>
+    <label class="f">Search from</label>
+    <div class="seg" id="fromSeg" role="group" aria-label="Search from">
+      <button type="button" data-v="gps" aria-pressed="true">Where I'm standing</button>
+      <button type="button" data-v="biz" aria-pressed="false">The business</button>
+      <button type="button" data-v="custom" aria-pressed="false">Other address</button>
+      <button type="button" data-v="away" aria-pressed="false">Miles away</button>
+    </div>
+    <input class="in hidden" id="customAddr" placeholder="Address, city, state" style="margin-top:8px">
+    <div class="row hidden" id="awayRow" style="margin-top:8px">
+      <div><label class="f" for="awayMi" style="margin-top:0">Customer lives</label>
+        <select class="in" id="awayMi"><option value="0.5">0.5 mi away</option><option value="1">1 mi away</option><option value="2">2 mi away</option><option value="3" selected>3 mi away</option><option value="5">5 mi away</option><option value="7">7 mi away</option><option value="10">10 mi away</option><option value="15">15 mi away</option></select></div>
+      <div><label class="f" for="awayDir" style="margin-top:0">In which direction</label>
+        <select class="in" id="awayDir"><option value="north">north</option><option value="northeast">northeast</option><option value="east">east</option><option value="southeast">southeast</option><option value="south">south</option><option value="southwest">southwest</option><option value="west">west</option><option value="northwest">northwest</option></select></div>
+    </div>
+    <p class="note hidden" id="awayNote" style="margin-top:6px">Searches as if a customer at home that far from the business were looking. "Miles away" in the table is measured from that spot.</p>
+    <div class="row" style="margin-top:12px">
+      <button class="btn or" id="btnRun" type="button">Run comparison</button>
+      <button class="btn ghost hidden" id="btnStopRun" type="button">Stop</button>
+    </div>
+    <p class="note" id="runCost"></p>
+    <div class="progress hidden" id="prog"><i></i></div>
+    <div id="runMsg"></div>
+  </section>
+
+  <!-- results: one table per keyword -->
+  <div id="results" style="display:grid;gap:16px"></div>
+
+  <!-- 3. profile checklist + 4. gaps -->
+  <section class="card hidden" id="s3">
+    <div class="sh"><div class="num">3</div><h2>Biggest gaps vs. the top 3</h2></div>
+    <ul class="gaps" id="gaps"></ul>
+    <h3 style="font-size:16px;margin-top:14px">Their profile checklist</h3>
+    <ul class="check" id="checklist"></ul>
+    <div class="acts">
+      <button class="btn or" id="btnSave" type="button">Save prospect</button>
+      <button class="btn" id="btnPrint" type="button">Print full flyer</button>
+      <button class="btn alt" id="btnCopy" type="button">Copy summary</button>
+      <button class="btn ghost" id="btnNew" type="button">New prospect</button>
+    </div>
+    <div id="sheetMsg"></div>
+    <p class="disc">Figures are what Google showed on the date checked, from the spot searched. Results change with location and time. "30+" photos means at least 30.</p>
+  </section>
+
+  <!-- optional map scan -->
+  <section class="card" id="s4">
+    <details>
+      <summary style="cursor:pointer;font:800 16px 'Plus Jakarta Sans';color:var(--navy);min-height:32px">Optional: map coverage</summary>
+      <p class="hint" style="margin-top:8px">Checks a grid of spots around the business. Each spot is one search. The result shows on that keyword's card.</p>
+      <label class="f" for="scanKw">Keyword</label><select class="in" id="scanKw"></select>
+      <div class="row">
+        <div><label class="f" for="gridN">Grid</label><select class="in" id="gridN"><option value="3">3 x 3 (9 spots)</option><option value="5" selected>5 x 5 (25 spots)</option><option value="7">7 x 7 (49 spots)</option></select></div>
+        <div><label class="f" for="gridS">Spacing</label><select class="in" id="gridS"><option value="0.25">0.25 mi</option><option value="0.5" selected>0.5 mi</option><option value="1">1 mi</option><option value="2">2 mi</option></select></div>
+      </div>
+      <div class="row" style="margin-top:8px"><button class="btn alt" id="btnScan" type="button">Check map coverage</button><button class="btn ghost hidden" id="btnStop" type="button">Stop</button></div>
+      <div id="scanMsg"></div>
+      <div class="gridwrap hidden" id="scanBox"><div class="grid" id="grid"></div>
+        <div class="legend"><div><i style="background:var(--good)"></i>Top 3</div><div><i style="background:var(--mid)"></i>4 to 10</div><div><i style="background:var(--low)"></i>11 to 20</div><div><i style="background:var(--none)"></i>Not found</div><div id="scanStats" style="color:var(--ink);font-weight:600;margin-top:6px"></div></div></div>
+    </details>
+  </section>
+</main>
+<div id="printSheet" aria-hidden="true"></div>
+
+<dialog id="dlgSettings"><form method="dialog" class="dlg" id="setForm">
+  <h2>Settings</h2>
+  <label class="f" for="pin">Access PIN</label>
+  <input class="in" id="pin" type="password" autocomplete="current-password" placeholder="The PIN you set in Cloudflare">
+  <label class="f" for="defCity">Default city (for name searches)</label>
+  <input class="in" id="defCity" placeholder="Allen, TX">
+  <label class="f" for="zoom">Search area around the spot</label>
+  <select class="in" id="zoom"><option value="16">Tight (about 1 mi)</option><option value="15">Close (about 2 mi)</option><option value="14" selected>Neighborhood (about 4 mi)</option><option value="13">Town (about 8 mi)</option></select>
+  <details class="adv"><summary>SerpApi account and connection test</summary>
+    <p class="note">The account check is free. The test runs one keyword plus one listing's details (about 5 searches).</p>
+    <div class="row"><button class="btn alt" type="button" id="btnAcct">Searches left</button><button class="btn alt" type="button" id="btnTest">Run test</button></div>
+    <pre id="testOut" style="white-space:pre-wrap;font-size:12px;background:var(--tint);border-radius:10px;padding:10px;max-height:260px;overflow:auto" class="hidden"></pre>
+  </details>
+  <div class="acts"><button class="btn" value="save" id="btnSetSave">Save</button><button class="btn ghost" value="cancel" formnovalidate>Close</button></div>
+</form></dialog>
+
+<dialog id="dlgHist"><div class="dlg wide">
+  <h2>History</h2>
+  <p class="note" id="histWhere">Every comparison you run is saved here automatically.</p>
+  <input class="in" id="histFilter" placeholder="Search by business or keyword" style="margin-top:8px">
+  <div id="histList" class="hist"></div>
+  <div class="acts"><button class="btn ghost" type="button" id="btnHistClose">Close</button></div>
+</div></dialog>
+
+<dialog id="dlgSaved"><div class="dlg">
+  <h2>Saved prospects</h2>
+  <p class="note" id="savedWhere"></p>
+  <input class="in" id="savedFilter" placeholder="Search saved" style="margin-top:8px">
+  <ul class="saved" id="savedList"></ul>
+  <div class="acts"><button class="btn ghost" type="button" id="btnSavedClose">Close</button></div>
+</div></dialog>
+
+<script type="module">
+import { haversineMi, fmtMiles, findGaps, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress } from "/core.js";
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("ocl2." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("ocl2." + k, JSON.stringify(v)); } catch {} },
+};
+const today = () => { const d = new Date(); return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`; };
+const fmtN = n => (typeof n === "number" ? n.toLocaleString("en-US") : "");
+
+/* ---------- state ---------- */
+const blank = () => ({ id: null, business: null, keywords: ["", "", ""], from: "gps", customAddr: "", awayMi: 3, awayDir: "north", at: null, date: today(), results: [], details: {}, scan: null, kwAuto: true, ideas: null, scans: {} });
+let S = Object.assign(blank(), store.get("draft", {}));
+let settings = Object.assign({ pin: "", city: "Allen, TX", zoom: 14 }, store.get("settings", {}));
+let health = { hasKV: false, pinRequired: false, hasKey: true };
+let usedSerper = 0, serperWarned = false;
+let used = 0, runCtl = null, scanCtl = null;
+const saveDraft = () => store.set("draft", S);
+
+/* ---------- API ---------- */
+async function api(path, body, method) {
+  const r = await fetch(path, { method: method || (body ? "POST" : "GET"), headers: { "content-type": "application/json", "x-access-pin": settings.pin || "" }, body: body ? JSON.stringify(body) : undefined });
+  let j = null; try { j = await r.json(); } catch {}
+  if (j && (j.searches || j.serper)) { used += j.searches || 0; usedSerper += j.serper || 0;
+    $("credits").textContent = usedSerper ? `${used.toLocaleString()} SerpApi · ${usedSerper.toLocaleString()} Serper` : used.toLocaleString() + " searches"; }
+  if (j && j.serperNote && !serperWarned) { serperWarned = true; $("banner").textContent = j.serperNote; $("banner").classList.remove("hidden"); }
+  if (!r.ok) { const e = new Error(j?.error || `Request failed (${r.status}).`); e.code = j?.code; if (e.code === "pin") openSettings("Enter your access PIN to continue."); throw e; }
+  return j;
+}
+function show(el, kind, text) { $(el).innerHTML = text ? `<div class="msg ${kind}">${esc(text)}</div>` : ""; }
+function busy(id, on, label) { const b = $(id); if (on) { b.dataset.l = b.textContent; b.innerHTML = `<span class="spin"></span>${esc(label || "Working")}`; b.disabled = true; } else { b.textContent = b.dataset.l || b.textContent; b.disabled = false; } }
+
+/* ---------- 1. business ---------- */
+$("findForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  let q = $("q").value.trim();
+  if (!q) return show("findMsg", "err", "Paste the Google Maps link, or type the business name.");
+  show("findMsg"); $("picks").innerHTML = ""; busy("btnFind", true, "Looking up");
+  try {
+    let j, pin = null;
+    if (looksLikeUrl(q)) {
+      j = await api("/api/fromurl", { url: q });
+      pin = j.parsed?.pin || null;
+      if (j.business) return pickBiz(j.business, pin);
+      if (!j.candidates.length) return show("findMsg", "warn", `Read "${j.parsed?.name || "the link"}" but Google returned no matching listing. Try typing the name and city.`);
+      show("findMsg", "info", `From the link: "${j.parsed?.name}". Tap the matching listing.`);
+    } else {
+      if (settings.city && !/,|\b[A-Z]{2}\b|\d{5}/.test(q)) q += " " + settings.city;
+      j = await api("/api/find", { query: q });
+      if (!j.candidates.length) return show("findMsg", "warn", "No Google listings came back. Try the exact name, or add the city.");
+    }
+    $("picks").innerHTML = `<p class="hint" style="margin:0">Tap the right one:</p>` + j.candidates.map((c, i) => `<button class="pick" type="button" data-i="${i}"><b>${esc(c.title)}</b><span>${c.rating !== null ? `<span class="stars">${esc(c.rating.toFixed(1))}★</span> ` : ""}${c.reviews !== null ? esc(fmtN(c.reviews)) + " reviews · " : ""}${esc(c.category)}${c.address ? " · " + esc(c.address) : ""}</span></button>`).join("");
+    $("picks").querySelectorAll(".pick").forEach(b => b.addEventListener("click", () => pickBiz(j.candidates[+b.dataset.i], pin)));
+  } catch (err) { show("findMsg", "err", err.message); }
+  finally { busy("btnFind", false); }
+});
+function pickBiz(c, pin) {
+  const p = c.pin || (c.lat !== null && c.lat !== undefined ? { lat: c.lat, lng: c.lng, precise: true } : pin);
+  S.business = { title: c.title, address: c.address, phone: c.phone, rating: c.rating, reviews: c.reviews, category: c.category, categories: c.categories || [],
+    data_id: c.data_id, place_id: c.place_id, cid: c.cid, website: c.website, hoursListed: c.hoursListed, unclaimed: c.unclaimed, pin: p || null };
+  S.results = []; S.details = {}; S.scan = null; S.scans = {};
+  S.ideas = null;
+  if (S.kwAuto || !S.keywords.some(k => String(k).trim())) { S.keywords = suggestKeywords(bizCats(S.business)); S.kwAuto = true; }
+  $("picks").innerHTML = ""; $("q").value = ""; show("findMsg");
+  saveDraft(); renderAll();
+  $("s2").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function renderBiz() {
+  const b = S.business, box = $("bizBox");
+  if (!b) { box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  box.innerHTML = `<div class="biz"><div class="t"><b>${gbpLink(b)}</b>
+    <div class="m">${esc(b.category)}${b.address ? " · " + esc(b.address) : ""}${b.phone ? " · " + esc(b.phone) : ""}</div>
+    ${b.pin ? `<div class="m" style="color:var(--green);font-weight:600">Exact map location found</div>` : ""}</div>
+    <button class="btn ghost" type="button" id="btnChange" style="min-height:40px">Change</button></div>
+    <div class="kpis"><div class="kpi"><small>Star rating</small><b>${b.rating !== null ? esc(b.rating.toFixed(1)) + "★" : "n/a"}</b></div>
+    <div class="kpi"><small>Google reviews</small><b>${b.reviews !== null ? esc(fmtN(b.reviews)) : "n/a"}</b></div>
+    <div class="kpi"><small>Profile</small><b class="${b.unclaimed ? "r" : "g"}" style="font-size:18px">${b.unclaimed ? "Unclaimed" : "Claimed"}</b></div></div>`;
+  $("btnChange").addEventListener("click", () => { S.business = null; S.results = []; S.details = {}; saveDraft(); renderAll(); $("q").focus(); });
+}
+
+/* ---------- 2. keywords + location ---------- */
+[0, 1, 2].forEach(i => {
+  $("k" + i).addEventListener("input", () => { S.keywords[i] = $("k" + i).value; S.kwAuto = false; saveDraft(); updateCost(); renderKwSuggest(); renderScanKw(); });
+  $("k" + i).addEventListener("focus", () => { kwSlot = i; });
+});
+let kwSlot = null; // the keyword box the next tapped idea goes into
+const bizCats = b => [b?.category, ...(b?.categories || [])].filter(Boolean);
+const kwNorm = k => String(k || "").trim().toLowerCase();
+function setKeyword(term) {
+  const cur = S.keywords.map(kwNorm), t = kwNorm(term);
+  const at = cur.indexOf(t);
+  if (at >= 0) { S.keywords[at] = ""; kwSlot = at; } // tapping a picked idea takes it back out
+  else {
+    const i = kwSlot !== null && kwSlot >= 0 && kwSlot <= 2 ? kwSlot : (cur.findIndex(k => !k) >= 0 ? cur.findIndex(k => !k) : 2);
+    S.keywords[i] = term;
+    const next = S.keywords.findIndex(k => !kwNorm(k));
+    kwSlot = next >= 0 ? next : null;
+  }
+  S.kwAuto = false; saveDraft();
+  [0, 1, 2].forEach(i => { $("k" + i).value = S.keywords[i] || ""; }); updateCost(); renderKwSuggest();
+}
+function renderKwSuggest() {
+  const box = $("kwSuggest"), b = S.business;
+  if (!b) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+  box.classList.remove("hidden");
+  const top = suggestKeywords(bizCats(b)).filter(Boolean), cur = S.keywords.map(kwNorm);
+  const same = top.length === 3 && top.every((k, i) => cur[i] === kwNorm(k));
+  const extra = (S.ideas || []).filter(k => !top.some(t => kwNorm(t) === kwNorm(k)));
+  const chip = k => `<button type="button" class="chip" data-kw="${esc(k)}" aria-pressed="${cur.includes(kwNorm(k))}">${esc(k)}</button>`;
+  box.innerHTML = `<div class="h"><span>Top 3 for <b>${esc(b.category || "this business")}</b></span>
+      ${same ? "" : `<button type="button" class="lnk" id="kwUseTop">Use these 3</button>`}</div>
+    <div class="chips">${top.map(chip).join("")}</div>
+    ${S.ideas === null ? `<div class="h" style="margin-top:6px"><span>Want other options?</span><button type="button" class="lnk" id="kwMore">More ideas from Google (1 search)</button></div>`
+      : extra.length ? `<div class="h" style="margin-top:8px"><span>What people search on Google. Tap to swap one in.</span></div><div class="chips">${extra.map(chip).join("")}</div>`
+      : `<div class="h" style="margin-top:8px"><span>Google had no other good ideas for this niche.</span></div>`}
+    <div id="kwMsg"></div>`;
+  box.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => setKeyword(c.dataset.kw)));
+  $("kwUseTop")?.addEventListener("click", () => { S.keywords = top.slice(); S.kwAuto = true; kwSlot = null; saveDraft(); [0, 1, 2].forEach(i => { $("k" + i).value = S.keywords[i] || ""; }); updateCost(); renderKwSuggest(); });
+  $("kwMore")?.addEventListener("click", async () => {
+    const btn = $("kwMore"); btn.disabled = true; btn.textContent = "Asking Google";
+    try {
+      const j = await api("/api/suggest", { seeds: [top[0] || kwNorm(b.category)], exclude: top });
+      S.ideas = (j.ideas || []).slice(0, 12); saveDraft(); renderKwSuggest();
+    } catch (e) { btn.disabled = false; btn.textContent = "More ideas from Google (1 search)"; show("kwMsg", "err", e.message); }
+  });
+}
+$("fromSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.from = b.dataset.v; saveDraft(); renderFrom(); });
+$("customAddr").addEventListener("input", () => { S.customAddr = $("customAddr").value; saveDraft(); });
+$("awayMi").addEventListener("change", () => { S.awayMi = +$("awayMi").value; saveDraft(); });
+$("awayDir").addEventListener("change", () => { S.awayDir = $("awayDir").value; saveDraft(); });
+function renderFrom() {
+  $("fromSeg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === S.from)));
+  $("customAddr").classList.toggle("hidden", S.from !== "custom"); $("customAddr").value = S.customAddr || "";
+  $("awayRow").classList.toggle("hidden", S.from !== "away"); $("awayNote").classList.toggle("hidden", S.from !== "away");
+  $("awayMi").value = String(S.awayMi ?? 3); $("awayDir").value = S.awayDir || "north";
+}
+function gps() {
+  return new Promise((res, rej) => {
+    if (!navigator.geolocation) return rej(new Error("This browser can't share location. Search from the business instead."));
+    navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude, label: "phone GPS at our visit" }),
+      e => rej(new Error(e.code === 1 ? "Location permission was blocked. Allow it, or search from the business." : "Couldn't get your location. Try again or search from the business.")),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  });
+}
+async function geocodeBiz() {
+  if (S.business?.pin) return { lat: S.business.pin.lat, lng: S.business.pin.lng, label: "the business" };
+  if (!S.business?.address) throw new Error("No location for this listing. Search from where you're standing instead.");
+  const a = /,\s*[A-Z]{2}\b/.test(S.business.address) ? S.business.address : S.business.address + ", " + settings.city;
+  const g = await api("/api/geocode", { address: a });
+  S.business.pin = { lat: g.lat, lng: g.lng, precise: false };
+  return { lat: g.lat, lng: g.lng, label: "the business" };
+}
+async function resolveSpot() {
+  if (S.from === "gps") return gps();
+  if (S.from === "biz") return geocodeBiz();
+  if (S.from === "away") {
+    const b = await geocodeBiz(), mi = +S.awayMi || 3, dir = DIRECTIONS[S.awayDir] !== undefined ? S.awayDir : "north";
+    const p = offsetPoint(b.lat, b.lng, mi, DIRECTIONS[dir]);
+    return { lat: p.lat, lng: p.lng, label: `${mi} mi ${dir} of the business` };
+  }
+  const a = S.customAddr.trim(); if (!a) throw new Error("Type the address to search from.");
+  const g = await api("/api/geocode", { address: a });
+  return { lat: g.lat, lng: g.lng, label: a };
+}
+function updateCost() {
+  const n = S.keywords.filter(k => k.trim()).length;
+  $("runCost").textContent = !n ? "" : health.hasSerper
+    ? `About ${3 * n} Serper searches for the top 30 and web results on ${n} keyword${n > 1 ? "s" : ""}, plus 3 to 7 SerpApi searches per business not looked up in the last 7 days.`
+    : `About ${3 * n} searches for the top 30 and web results on ${n} keyword${n > 1 ? "s" : ""}, plus 3 to 7 per business not looked up in the last 7 days.`;
+}
+
+/* ---------- run the comparison ---------- */
+$("btnStopRun").addEventListener("click", () => { if (runCtl) runCtl.stop = true; });
+$("btnRun").addEventListener("click", async () => {
+  if (!S.business) return show("runMsg", "err", "Pick the business in step 1 first.");
+  const kws = S.keywords.map(k => k.trim()).filter(Boolean);
+  if (!kws.length) return show("runMsg", "err", "Enter at least one keyword.");
+  show("runMsg"); busy("btnRun", true, "Running"); $("btnStopRun").classList.remove("hidden");
+  const run = runCtl = { stop: false }; const bar = $("prog"); bar.classList.remove("hidden"); setProg(2);
+  try {
+    S.at = await resolveSpot(); S.date = today();
+    S.pullId = newId(); S.ranAt = new Date().toISOString(); S.viewingPull = false;
+    if (!S.business.pin && S.from !== "biz") { try { await geocodeBiz(); } catch {} } // for the business's own distance
+    S.results = kws.map(term => ({ term, pending: true }));
+    renderResults();
+    // 1) keyword searches (parallel)
+    await Promise.all(kws.map(async (term, i) => {
+      try {
+        const j = await api("/api/keyword", { term, lat: S.at.lat, lng: S.at.lng, zoom: settings.zoom, target: S.business, full: true, depth: 30 });
+        S.results[i] = { term, rank: j.rank, matched: j.matched, top3: j.top3, list: j.list || [], checked: j.checked, depth: j.depth || 30 };
+      } catch (err) { S.results[i] = { term, error: err.message }; if (["noquota", "serpauth", "pin", "nokey"].includes(err.code)) run.stop = true; }
+      renderResults();
+    }));
+    setProg(25);
+    // 2) details for every unique listing (prospect first)
+    const ids = []; const add = id => id && !ids.includes(id) && ids.push(id);
+    add(S.business.data_id);
+    S.results.forEach(r => (r.top3 || []).forEach(p => add(p.data_id)));
+    // Refetch anything missing, failed, or saved by an older version (no review topics/text yet).
+    const stale = d => !d || d.error || d.loading || (d.reviews && !d.reviews.error && !Array.isArray(d.reviews.texts));
+    const todo = ids.filter(id => stale(S.details[id]));
+    let done = 0, k = 0;
+    const worker = async () => {
+      while (!run.stop && k < todo.length) {
+        const id = todo[k++];
+        S.details[id] = { loading: true }; renderResults();
+        try { S.details[id] = await api("/api/details", { data_id: id }); }
+        catch (err) { S.details[id] = { error: err.message }; if (["noquota", "serpauth", "pin", "nokey"].includes(err.code)) { run.stop = true; show("runMsg", "err", err.message); } }
+        done++; setProg(25 + 60 * done / todo.length); renderResults(); renderSummary(); saveDraft();
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    // 3) websites: Google web rank and service pages for each keyword (1 search each, cached 7 days)
+    if (!run.stop) {
+      let wd = 0; const live = S.results.filter(r => r.top3);
+      await Promise.all(live.map(async r => {
+        r.webPending = true; renderResults();
+        const sites = [S.business, ...r.top3].filter(Boolean).map(b => ({ key: bizKey(b), url: b.website || "" }));
+        try { r.web = await api("/api/web", { term: r.term, lat: S.at.lat, lng: S.at.lng, city: bizCity(), location: placeName(S.business.address), sites }); }
+        catch (err) { r.web = { error: err.message, sites: {} }; if (["noquota", "serpauth", "pin", "nokey"].includes(err.code)) { run.stop = true; show("runMsg", "err", err.message); } }
+        delete r.webPending; wd++; setProg(85 + 15 * wd / live.length); renderResults(); saveDraft();
+      }));
+    }
+    if (run.stop && todo.some(id => S.details[id]?.loading)) { todo.forEach(id => { if (S.details[id]?.loading) delete S.details[id]; }); show("runMsg", "warn", "Stopped early. Run again to fill in the rest (finished parts aren't charged again)."); }
+    const errs = S.results.filter(r => r.error);
+    if (errs.length) show("runMsg", "err", errs[0].error);
+    setProg(100); saveDraft(); renderAll();
+    $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (S.results.some(r => r.top3)) savePull();
+  } catch (err) { show("runMsg", "err", err.message); }
+  finally { busy("btnRun", false); $("btnStopRun").classList.add("hidden"); runCtl = null; setTimeout(() => bar.classList.add("hidden"), 800); }
+});
+function setProg(p) { $("prog").firstElementChild.style.width = Math.max(0, Math.min(100, p)) + "%"; }
+
+/* ---------- results rendering ---------- */
+function det(id) { return id ? S.details[id] : null; }
+function cell(v, l) { return `<td data-l="${esc(l)}">${v}</td>`; }
+function gbpLink(p, name) { const u = gbpUrl(p), n = esc(name ?? p?.title ?? ""); return u && n ? `<a class="gbp" href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="Open Google Business Profile">${n}</a>` : n; }
+const WAIT = `<span class="wait" aria-label="loading"></span>`, NA = `<span class="na">n/a</span>`;
+function vals(p, isYou, r) {
+  const d = det(p?.data_id);
+  const loading = !d || d.loading;
+  const miles = p ? (typeof p.miles === "number" ? p.miles : haversineMi(S.at, isYou ? (S.business.pin || null) : { lat: p.lat, lng: p.lng })) : null;
+  const pv = (x, cap) => x && !x.error ? fmtN(x.count) + (x.capped || cap ? "+" : "") : (loading ? WAIT : NA);
+  return {
+    rating: p && p.rating !== null && p.rating !== undefined ? p.rating.toFixed(1) : NA,
+    reviews: p && typeof p.reviews === "number" ? fmtN(p.reviews) : NA,
+    newReviews: p?.data_id ? (d && d.reviews ? pv(d.reviews) : (loading ? WAIT : NA)) : NA,
+    photos: p?.data_id ? (d && d.photos ? pv(d.photos) : (loading ? WAIT : NA)) : NA,
+    posts: p?.data_id ? (d && d.posts ? pv(d.posts) : (loading ? WAIT : NA)) : NA,
+    miles: miles !== null && miles !== undefined ? fmtMiles(miles) : NA,
+  };
+}
+const ago = n => n === null || n === undefined ? null : n < 1 ? "today" : n < 60 ? `${n} day${n === 1 ? "" : "s"} ago` : n < 730 ? `${Math.round(n / 30.44)} months ago` : `${Math.round(n / 365.25)} years ago`;
+// Profile completeness for any business on the page (same data the checklist uses).
+function profVals(p, isYou) {
+  const b = isYou ? Object.assign({}, S.business, p || {}) : p, d = det(b?.data_id), loading = !d || d.loading;
+  const fromDet = (x, f) => x && !x.error ? f(x) : (b?.data_id && loading ? WAIT : NA);
+  const flag = (v, good) => `<span class="${good ? "ok" : "bad"}">${v}</span>`;
+  if (!b) return { cat: "", claimed: "", lastPost: "", lastReview: "", replies: "", hours: "", site: "" };
+  return {
+    cat: b.category ? esc(b.category) : NA,
+    claimed: b.unclaimed === null || b.unclaimed === undefined ? NA : b.unclaimed ? flag("No", false) : flag("Yes", true),
+    lastPost: fromDet(d?.posts, x => x.lastPostDays !== null ? (x.lastPostDays > 90 ? flag(ago(x.lastPostDays), false) : esc(ago(x.lastPostDays))) : flag(x.seen ? "over 90 days ago" : "never", false)),
+    lastReview: fromDet(d?.reviews, x => x.lastReviewDays !== null && x.lastReviewDays !== undefined ? (x.lastReviewDays > 90 ? flag(ago(x.lastReviewDays), false) : esc(ago(x.lastReviewDays))) : flag("none", false)),
+    replies: fromDet(d?.reviews, x => x.replyPct !== null && x.replyPct !== undefined ? flag(`${x.replyPct}%`, x.replyPct >= 50) : NA),
+    hours: b.hoursListed === null || b.hoursListed === undefined ? NA : b.hoursListed ? flag("Yes", true) : flag("No", false),
+    site: b.website ? flag("Yes", true) : flag("No", false),
+  };
+}
+/* ---------- why they rank: relevance for one keyword ---------- */
+// "McKinney, Texas, United States" from the business address, for web results by place name.
+function placeName(addr) { const city = cityFromAddress(addr || ""), st = (String(addr || "").match(/,\s*([A-Z]{2})(?:\s+\d{5}(?:-\d{4})?)?\s*(?:,|$)/) || [])[1]; return city && st && STATE_NAMES[st] ? `${city}, ${STATE_NAMES[st]}, United States` : ""; }
+const STATE_NAMES = { AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut", DE: "Delaware", DC: "District of Columbia", FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming" };
+const bizKey = b => (b && (b.data_id || b.title)) || "";
+const bizCity = () => cityFromAddress(S.business?.address || "");
+function coreOf(r) { return keywordCore(r.term, { city: bizCity() }); }
+function coverageOf(term) { const sc = S.scans?.[term]; if (!sc || !sc.ranks) return null; const st = scanSummary(sc.ranks.map(x => (x === "err" ? undefined : x))); return st.checked && st.checked === sc.ranks.filter(x => x !== "err").length ? { pct: st.pct, top3: st.top3, checked: st.checked, running: false } : { pct: st.pct, top3: st.top3, checked: st.checked, running: true }; }
+function relFacts(p, isYou, r) {
+  const b = isYou ? Object.assign({}, S.business, p || {}) : p;
+  if (!b) return null;
+  const d = det(b.data_id), rev = d && d.reviews && !d.reviews.error ? d.reviews : null;
+  const men = rev ? reviewMentions(rev, coreOf(r)) : null;
+  const w = r.web && r.web.sites ? r.web.sites[bizKey(isYou ? S.business : b)] : null;
+  const miles = typeof b.miles === "number" ? b.miles : haversineMi(S.at, isYou ? (S.business.pin || null) : { lat: b.lat, lng: b.lng });
+  return {
+    rank: isYou ? r.rank : null, reviews: typeof b.reviews === "number" ? b.reviews : null,
+    newReviews: rev ? rev.count : null, newCapped: rev ? rev.capped : false, lastReviewDays: rev ? rev.lastReviewDays : null,
+    mentions: men ? men.count : null, men,
+    page: !b.website ? "nosite" : w ? (w.page ? true : (w.siteError ? null : false)) : null, pageUrl: w && w.page, mentioned: Boolean(w && w.mentioned), siteError: w && w.siteError,
+    webRank: w ? w.webRank : null, webChecked: Boolean(r.web && !r.web.error),
+    miles: typeof miles === "number" ? miles : null, category: b.category || "",
+    loading: !d || d.loading, webLoading: Boolean(r.webPending),
+  };
+}
+function relRow(label, p, isYou, cls, r) {
+  const f = relFacts(p, isYou, r), name = isYou ? gbpLink(Object.assign({}, S.business, p || {}), S.business.title) : (p ? gbpLink(p) : "");
+  if (!f) return `<tr class="${cls || ""}">${cell(label, "Rank")}${cell("", "Business")}${cell("", "Category shown")}${cell("", "Reviews a month")}${cell("", "Reviews mention it")}${cell("", "Service page")}${cell("", "Google web rank")}</tr>`;
+  const bad = t => `<span class="bad">${t}</span>`, good = t => `<span class="ok">${t}</span>`;
+  const perMo = f.newReviews === null ? (f.loading ? WAIT : NA) : esc((f.newReviews / 3 >= 10 ? Math.round(f.newReviews / 3) : Math.round(f.newReviews / 3 * 10) / 10) + (f.newCapped ? "+" : ""));
+  const men = f.men ? (f.men.fromTopics ? `<span title="Google review topic &quot;${esc(f.men.topic.keyword)}&quot;, counted across all reviews">${esc(fmtN(f.men.count))}</span>`
+      : `<span title="Reviews mentioning it, out of the newest ${esc(f.men.read)} read">${esc(f.men.hits)} of ${esc(f.men.read)}</span>`) : (f.loading ? WAIT : NA);
+  const page = f.page === true ? `<a class="svc" href="${esc(f.pageUrl)}" target="_blank" rel="noopener noreferrer"><span class="ok">Yes</span></a>`
+    : f.page === "nosite" ? bad("No site") : f.page === false ? (f.mentioned ? `<span class="warn">Mentioned only</span>` : bad("No"))
+    : f.siteError ? `<span class="na" title="${esc(f.siteError)}">Couldn't check</span>` : (f.webLoading ? WAIT : NA);
+  const web = f.page === "nosite" ? NA : f.webRank ? good("#" + f.webRank) : f.webChecked ? bad("10+") : (f.webLoading ? WAIT : NA);
+  return `<tr class="${cls || ""}">${cell(label, "Rank")}${cell(name, "Business")}${cell(f.category ? esc(f.category) : NA, "Category shown")}${cell(perMo, "Reviews a month")}${cell(men, "Reviews mention it")}${cell(page, "Service page")}${cell(web, "Google web rank")}</tr>`;
+}
+function whyBlock(r, i, you, youRank) {
+  const core = coreOf(r);
+  return `<details class="more prof" data-ui="why${i}"${uiOpen("why" + i, true)}><summary>Why they rank for &ldquo;${esc(core.label || r.term)}&rdquo;</summary><div class="tblwrap"><table class="tbl rtbl"><thead><tr><th>Rank</th><th>Business</th><th>Category shown</th><th>Reviews<br>a month</th><th>Reviews mention<br>&ldquo;${esc(core.label || r.term)}&rdquo;</th><th>Service<br>page</th><th>Google<br>web rank</th></tr></thead>
+    <tbody>${relRow(youRank, you, true, "you", r)}${(r.top3 || []).map((p, k) => relRow(String(k + 1), p, false, isMeRow(p) ? "you" : "", r)).join("")}</tbody></table></div>
+    <p class="note" style="margin:6px 0 0">Category shown is the one Google matched to this search. Web rank is Google's regular results from the same spot (top 10).${r.web && r.web.error ? ` Website check failed: ${esc(r.web.error)}` : ""}</p></details>`;
+}
+function planFor(r, you) {
+  if (!r.top3 || !r.top3.length) return [];
+  const cov = coverageOf(r.term);
+  return keywordPlan(relFacts(you, true, r), r.top3.map(p => relFacts(p, false, r)), { label: coreOf(r).label, coverage: cov && !cov.running ? cov.pct : null });
+}
+function planBlock(r, i, you) {
+  if (!r.top3) return "";
+  const loading = [S.business, ...(r.top3 || [])].some(b => b && b.data_id && (!det(b.data_id) || det(b.data_id).loading)) || r.webPending;
+  const items = planFor(r, you), cov = coverageOf(r.term), sc = S.scans?.[r.term];
+  const covLine = cov ? (cov.running ? `Map coverage: checking ${cov.checked} of ${sc.ranks.length} spots...` : `Map coverage: top 3 in ${cov.top3} of ${cov.checked} spots (${Math.round(cov.pct)}%), ${sc.n} x ${sc.n} grid, ${sc.sp} mi apart.`) : "";
+  return `<div class="plan ${r.rank && r.rank <= 3 ? "good" : ""}"><b>${r.rank && r.rank <= 3 ? "Holding the top 3" : "To reach the top 3"}</b>
+    ${loading ? `<p class="note" style="margin:4px 0 0"><span class="spin"></span>Still gathering reviews and websites...</p>` : `<ul>${items.map(x => `<li data-k="${esc(x.key)}">${esc(x.text)}</li>`).join("")}</ul>`}
+    <div class="covrow">${covLine ? `<span>${esc(covLine)}</span>` : ""}<button type="button" class="lnk cov" data-r="${i}" ${scanCtl ? "disabled" : ""}>${cov ? "Re-check map coverage" : "Check map coverage"} (${(+$("gridN").value) ** 2} searches)</button></div></div>`;
+}
+function profRow(label, p, isYou, cls) {
+  const v = profVals(p, isYou), name = isYou ? gbpLink(Object.assign({}, S.business, p || {}), S.business.title) : (p ? gbpLink(p) : "");
+  return `<tr class="${cls || ""}">${cell(label, "Rank")}${cell(name, "Business")}${cell(v.claimed, "Claimed")}${cell(v.lastPost, "Last post")}${cell(v.lastReview, "Last review")}${cell(v.replies, "Owner replies")}${cell(v.hours, "Hours")}${cell(v.site, "Website")}</tr>`;
+}
+function row(label, p, isYou, cls) {
+  const v = vals(p, isYou);
+  if (!isYou && p && S.business && ((p.data_id && p.data_id === S.business.data_id) || (S.business.alias && p.title === S.business.alias))) cls = "you"; // they're in the top 3: highlight it, like circling it on the flyer
+  return `<tr class="${cls || ""}">${cell(label, "Rank")}${cell(isYou ? gbpLink(Object.assign({}, S.business, p || {}), S.business.title) : (p ? gbpLink(p) : ""), "Business")}${cell(v.rating, "Rating")}${cell(v.reviews, "Reviews")}${cell(v.newReviews, "New reviews (90d)")}${cell(v.photos, "Photos")}${cell(v.posts, "Posts (90d)")}${cell(v.miles, "Miles away")}</tr>`;
+}
+const isMeRow = p => p && S.business && ((p.data_id && p.data_id === S.business.data_id) || (S.business.alias && p.title === S.business.alias));
+// Remember which sections are open, so live updates don't snap them shut.
+const uiState = {};
+function uiOpen(k, dflt) { return (k in uiState ? uiState[k] : dflt) ? " open" : ""; }
+$("results").addEventListener("toggle", e => { const d = e.target; if (d && d.dataset && d.dataset.ui) uiState[d.dataset.ui] = d.open; }, true);
+function renderResults() {
+  const box = $("results");
+  if (!S.results.length || !S.business) { box.innerHTML = ""; return; }
+  const viewing = S.viewingPull && S.ranAt ? `<div class="viewing">Saved pull from <b>${esc(fmtWhen(S.ranAt))}</b>${S.at?.label ? ", searched from " + esc(S.at.label) : ""}. Run the comparison again to make a new pull and see what changed.</div>` : "";
+  box.innerHTML = viewing + S.results.map((r, i) => {
+    if (r.pending) return `<section class="card kwcard"><div class="kwhead"><b>Keyword ${i + 1}</b><span>${esc(r.term)}</span><small><span class="spin"></span>Searching</small></div></section>`;
+    if (r.error) return `<section class="card kwcard"><div class="kwhead"><b>Keyword ${i + 1}</b><span>${esc(r.term)}</span></div><div class="msg err" style="margin:12px">${esc(r.error)}</div></section>`;
+    const you = Object.assign({}, S.business, r.matched || {});
+    const deep = r.depth || 20, youRank = r.rank ? "#" + r.rank : (r.checked >= deep ? deep + "+" : `Not in top ${r.checked}`);
+    const list = (r.list || []).filter(p => !p.sponsored);
+    return `<section class="card kwcard"><div class="kwhead"><b>Keyword ${i + 1}</b><span>${esc(r.term)}</span><small>from ${esc(S.at?.label || "")} · ${esc(S.date)}</small></div>
+      ${planBlock(r, i, you)}
+      <div class="tblwrap"><table class="tbl"><thead><tr><th>Rank</th><th>Business</th><th>Rating</th><th>Reviews</th><th>New reviews<br>90 days</th><th>Photos</th><th>Posts<br>90 days</th><th>Miles<br>away</th></tr></thead>
+      <tbody>${row(youRank, you, true, "you")}${(r.top3 || []).map((p, k) => row(String(k + 1), p, false)).join("")}</tbody></table></div>
+      ${whyBlock(r, i, you, youRank)}
+      <details class="more prof" data-ui="prof${i}"${uiOpen("prof" + i, false)}><summary>Profile health</summary><div class="tblwrap"><table class="tbl ptbl"><thead><tr><th>Rank</th><th>Business</th><th>Claimed</th><th>Last post</th><th>Last review</th><th>Owner replies</th><th>Hours</th><th>Website</th></tr></thead>
+      <tbody>${profRow(youRank, you, true, "you")}${(r.top3 || []).map((p, k) => profRow(String(k + 1), p, false, isMeRow(p) ? "you" : "")).join("")}</tbody></table></div></details>
+      ${list.length ? `<details class="more" data-ui="top${i}"${uiOpen("top" + i, !r.rank)}><summary>${r.rank ? `See the top ${list.length}` : `Not found? See the top ${list.length}`}</summary><ul class="list">${list.map((p, k) => { const me = r.rank && p.rank === r.rank;
+        return `<li class="${me ? "me" : ""}"><span class="p">${esc(p.rank)}</span><span class="n">${gbpLink(p)}</span><span class="s">${p.rating !== null ? esc(p.rating.toFixed(1)) + "★" : ""} ${p.reviews !== null ? "(" + esc(fmtN(p.reviews)) + ")" : ""}${typeof p.miles === "number" ? " · " + esc(fmtMiles(p.miles)) + " mi" : ""}</span>${r.rank ? "" : `<button class="them" type="button" data-r="${i}" data-k="${k}">This is them</button>`}</li>`; }).join("")}</ul></details>` : ""}
+    </section>`;
+  }).join("");
+  box.querySelectorAll(".cov").forEach(b => b.addEventListener("click", () => runScan(S.results[+b.dataset.r].term)));
+  box.querySelectorAll(".them").forEach(b => b.addEventListener("click", () => {
+    const r = S.results[+b.dataset.r], p = (r.list || []).filter(x => !x.sponsored)[+b.dataset.k];
+    // Remember this listing as the business from now on (fixes every keyword and the map scan).
+    Object.assign(S.business, { alias: p.title, data_id: S.business.data_id || p.data_id });
+    S.results.forEach(x => { const hit = (x.list || []).find(y => !y.sponsored && (y.data_id && y.data_id === p.data_id || y.title === p.title)); if (hit) { x.rank = hit.rank; x.matched = hit; } });
+    saveDraft(); renderAll(); if (S.pullId) savePull();
+  }));
+}
+
+/* ---------- 3. gaps + checklist ---------- */
+function detVals(p) {
+  const d = det(p?.data_id) || {};
+  return { rating: p?.rating ?? null, reviews: p?.reviews ?? null,
+    newReviews: d.reviews && !d.reviews.error ? d.reviews.count : null, posts: d.posts && !d.posts.error ? d.posts.count : null,
+    photos: d.photos && !d.photos.error ? d.photos.count : null, photosCapped: Boolean(d.photos?.capped), unclaimed: Boolean(p?.unclaimed) };
+}
+function renderSummary() {
+  const sec = $("s3");
+  if (!S.business || !S.results.some(r => r.top3)) { sec.classList.add("hidden"); return; }
+  sec.classList.remove("hidden");
+  const seen = new Set(), comps = [];
+  S.results.forEach(r => (r.top3 || []).forEach(p => { const k = p.data_id || p.title; if (!seen.has(k) && p.data_id !== S.business.data_id) { seen.add(k); comps.push(detVals(p)); } }));
+  const gaps = findGaps(detVals(S.business), comps);
+  $("gaps").innerHTML = gaps.length ? gaps.map(g => `<li>${esc(g)}</li>`).join("") : `<li class="note">No clear gaps yet (still loading, or they're keeping pace with the top 3).</li>`;
+  const b = S.business, d = det(b.data_id) || {};
+  // Categories: every one Google has shown for them (listing + each keyword match) vs the top 3's.
+  const catSet = new Map(), add = (m, c) => { const k = String(c || "").trim(); if (k && !m.has(k.toLowerCase())) m.set(k.toLowerCase(), k); };
+  [b.category, ...(b.categories || [])].forEach(c => add(catSet, c));
+  S.results.forEach(r => { if (r.matched) [r.matched.category, ...(r.matched.categories || [])].forEach(c => add(catSet, c)); });
+  const compSet = new Map(); S.results.forEach(r => (r.top3 || []).forEach(p => { if (!isMeRow(p)) [p.category, ...(p.categories || [])].forEach(c => add(compSet, c)); }));
+  const cats = [...catSet.values()], compCats = [...compSet.entries()].filter(([k]) => !catSet.has(k)).map(([, v]) => v);
+  const lastPost = d.posts && !d.posts.error ? (d.posts.lastPostDays === null ? (d.posts.seen ? "over 90 days ago" : "none found") : ago(d.posts.lastPostDays)) : null;
+  const lastRev = d.reviews && !d.reviews.error ? (d.reviews.lastReviewDays === null ? "none found" : ago(d.reviews.lastReviewDays)) : null;
+  const items = [
+    ["Primary category", b.category || null, ""],
+    ["Profile claimed", b.unclaimed ? "No" : "Yes", b.unclaimed ? "bad" : "good"],
+    ["Last post", lastPost, lastPost && (/none|over|months|years/.test(lastPost)) ? "bad" : ""],
+    ["Last review", lastRev, ""],
+    ["Owner replies to recent reviews", d.reviews && d.reviews.replyPct !== null && d.reviews.replyPct !== undefined ? `${d.reviews.replyPct}% of last ${d.reviews.replyRead}` : null, d.reviews?.replyPct < 50 ? "bad" : "good"],
+    ["Hours listed", b.hoursListed ? "Yes" : "No", b.hoursListed ? "good" : "bad"],
+    ["Categories Google shows for them", cats.length ? cats.join(", ") : null, ""],
+    ["Top 3 categories they don't show", compCats.length ? compCats.join(", ") : "None", compCats.length ? "bad" : "good"],
+    ["Website linked", b.website ? "Yes" : "No", b.website ? "good" : "bad"],
+  ];
+  $("checklist").innerHTML = items.map(([l, v, c]) => `<li><span>${esc(l)}</span><b class="${v === null ? "" : c}">${v === null ? (d.loading ? WAIT : "n/a") : esc(v)}</b></li>`).join("");
+}
+
+/* ---------- printable flyer back ---------- */
+const QR_SVG = `{{QR}}`;
+const FRONT = /*{{FRONT}}*/null; // the flyer front, generated from the flyer's own source at build time
+function plain(p, isYou) {
+  // Same numbers as the on-screen table, as plain text for paper.
+  const v = vals(p, isYou), t = x => String(x).replace(/<[^>]+>/g, "").trim();
+  const clean = x => { const s = t(x); return s === "n/a" ? "" : s; };
+  return { rating: clean(v.rating), reviews: clean(v.reviews), newReviews: clean(v.newReviews), photos: clean(v.photos), posts: clean(v.posts), miles: clean(v.miles) };
+}
+function printRows(r) {
+  const you = Object.assign({}, S.business, r.matched || {});
+  const rowHtml = (rank, name, p, isYou, cls) => { const v = plain(p, isYou);
+    return `<tr class="${cls}"><td>${esc(rank)}</td><td class="l">${esc(name)}</td><td>${esc(v.rating)}</td><td>${esc(v.reviews)}</td><td>${esc(v.newReviews)}</td><td>${esc(v.photos)}</td><td>${esc(v.posts)}</td><td>${esc(v.miles)}</td></tr>`; };
+  const youRank = r.rank ? "#" + r.rank : (r.depth || 20) + "+";
+  const isMe = p => p && S.business && ((p.data_id && p.data_id === S.business.data_id) || (S.business.alias && p.title === S.business.alias));
+  const top = (r.top3 || []).slice(0, 3);
+  while (top.length < 3) top.push(null);
+  return rowHtml(youRank, S.business.title, you, true, "you") +
+    top.map((p, k) => rowHtml(String(k + 1), p ? p.title : "", p, false, (isMe(p) ? "circ " : "") + (k === 2 ? "last" : ""))).join("");
+}
+function buildPrintSheet() {
+  const kws = [0, 1, 2].map(i => S.results[i] || { term: S.keywords[i] || "" });
+  const gaps = [...$("gaps").querySelectorAll("li")].map(li => li.textContent.trim()).filter(t => t && !/^No clear gaps/.test(t));
+  $("printSheet").innerHTML = `<div class="pp pfront"><flyer-front></flyer-front></div><div class="pp pback"><div class="ps">
+    <div class="hd"><img src="${document.querySelector(".top .logo img").src}" alt="OnCall Local"><div class="t"><b>Your Google Visibility Snapshot</b><span>Prepared for ${esc(S.business.title)} by OnCall Local</span></div></div>
+    <div class="sh"><div class="n">1</div><h2>Who Shows Up When Customers Search?</h2></div>
+    <div class="meta"><div><span>Business</span>${esc(S.business.title)}</div><div><span>Date</span>${esc(S.date)}</div><div><span>Searched from</span>${esc(S.at?.label || "")}</div></div>
+    <table><colgroup><col class="r"><col class="b"><col class="v"><col class="v"><col class="v2"><col class="v"><col class="v"><col class="v"></colgroup>
+      <thead><tr><th>Rank</th><th class="l">Business</th><th>Rating</th><th>Reviews</th><th>New reviews<small>last 90 days</small></th><th>Photos</th><th>Posts<small>last 90 days</small></th><th>Miles<small>away</small></th></tr></thead>
+      <tbody>${kws.map((r, i) => `<tr class="kw"><td colspan="8"><b>Keyword ${i + 1}</b>${esc(r.term || "")}</td></tr>` + (r.top3 ? printRows(r)
+        : `<tr class="you"><td>#</td><td class="l">${esc(S.business.title)}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>` + [1, 2, 3].map(k => `<tr class="${k === 3 ? "last" : ""}"><td>${k}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join(""))).join("")}</tbody></table>
+    <p class="note">Rank 30+ means not in the first 30 results. A highlighted top-3 row is your business. Miles away: distance from where the search was made. Photos: 30+ means 30 or more. Ads are not counted. Results change with location and time.</p>
+    <div class="sh"><div class="n">2</div><h2>Your Biggest Gaps vs. the Top 3</h2></div>
+    <ul class="g">${(gaps.length ? gaps : ["No major gaps found in this check."]).map(g => `<li>${esc(g)}</li>`).join("")}</ul>
+    <div class="sh"><h2>We Keep Your Google Profile Working for You</h2></div>
+    <div class="svc"><div><b>Stay Visible</b><span>Full profile setup plus ongoing tune-ups.</span></div><div><b>Stay Active</b><span>Posts, photos and updates that show you&rsquo;re open.</span></div><div><b>Stay Accurate</b><span>Same name, address and phone on supported directories.</span></div><div><b>Build Trust</b><span>Easy review requests, plus replies to reviews.</span></div><div><b>Track Progress</b><span>We monitor visibility and results, then keep improving.</span></div></div>
+    <div class="ft">${QR_SVG}<div class="tx"><h2>Want the full picture?<em>Get Your FREE Google Visibility Audit</em></h2><p>Scan the code, or call and we&rsquo;ll walk you through it.</p></div><div class="ct"><b>972-608-3131</b>info@oncalllocal.com<br>oncalllocal.com</div></div>
+  </div></div>`;
+  // Page 1: the flyer front, rendered in a Shadow DOM so its styles stay separate from the app's.
+  const host = $("printSheet").querySelector("flyer-front");
+  if (FRONT && host) {
+    const root = host.attachShadow({ mode: "open" });
+    root.innerHTML = `<style>${FRONT.css}\n:host{display:block}</style><div class="flyer-root mode-office">${FRONT.html}</div>`;
+  } else if (host) host.parentElement.remove(); // front missing: still print the filled-in back
+}
+$("btnPrint").addEventListener("click", () => {
+  if (!S.business || !S.results.some(r => r.top3)) return show("sheetMsg", "err", "Run the comparison first.");
+  if (S.results.some(r => r.top3) && Object.values(S.details).some(d => d && d.loading)) return show("sheetMsg", "warn", "Still loading some numbers. Try again in a moment.");
+  buildPrintSheet();
+  show("sheetMsg", "info", "Prints 2 pages: front, then the filled-in back. Print double-sided (flip on long edge), or choose Save as PDF on a phone to text or email it.");
+  try { window.print(); } catch { show("sheetMsg", "err", "This browser blocked printing. Try Chrome or Safari."); }
+});
+
+/* ---------- copy / save / new ---------- */
+function summaryText() {
+  const L = [`OnCall Local | Google Visibility Snapshot`, `Business: ${S.business?.title || ""}`, `Date: ${S.date}   Searched from: ${S.at?.label || ""}`, ``];
+  S.results.forEach((r, i) => {
+    if (!r.top3) return;
+    L.push(`KEYWORD ${i + 1}: ${r.term}`);
+    const line = (rank, p, you) => { const v = vals(p, you); const t = x => String(x).replace(/<[^>]+>/g, "").replace("n/a", "-") || "-"; return `${rank.padEnd(5)} ${(you ? S.business.title : p.title).slice(0, 34).padEnd(34)} ${t(v.rating)}★ | ${t(v.reviews)} reviews | ${t(v.newReviews)} new/90d | ${t(v.photos)} photos | ${t(v.posts)} posts/90d | ${t(v.miles)} mi`; };
+    L.push(line(r.rank ? "#" + r.rank : (r.depth || 20) + "+", Object.assign({}, S.business, r.matched || {}), true));
+    (r.top3 || []).forEach((p, k) => L.push(line(String(k + 1), p, false)));
+    const plan = planFor(r, Object.assign({}, S.business, r.matched || {}));
+    if (plan.length) L.push(r.rank && r.rank <= 3 ? "Holding the top 3:" : "To reach the top 3:", ...plan.map(x => "- " + x.text));
+    L.push("");
+  });
+  const g = [...$("gaps").querySelectorAll("li")].map(li => "- " + li.textContent); if (g.length) L.push("BIGGEST GAPS", ...g);
+  return L.join("\n");
+}
+$("btnCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(summaryText()); show("sheetMsg", "info", "Copied. Paste it into your CRM notes or a text."); } catch { show("sheetMsg", "err", "Copy was blocked by the browser."); } });
+$("btnNew").addEventListener("click", () => {
+  const b = $("btnNew");
+  if (S.business && !b.dataset.armed) { b.dataset.armed = "1"; b.dataset.o = b.textContent; b.textContent = "Tap again to clear"; setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.o; } }, 3500); return; }
+  delete b.dataset.armed; if (b.dataset.o) b.textContent = b.dataset.o;
+  S = blank(); saveDraft(); renderAll(); window.scrollTo({ top: 0, behavior: "smooth" });
+});
+$("btnSave").addEventListener("click", async () => {
+  if (!S.business) return show("sheetMsg", "err", "Pick a business first.");
+  S.id = S.id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
+  const local = store.get("saved", {}); local[S.id] = { ...S, savedAt: new Date().toISOString() }; store.set("saved", local);
+  if (health.hasKV) { try { await api("/api/prospects", { prospect: S }); show("sheetMsg", "info", "Saved. It shows on all your devices."); } catch (e) { show("sheetMsg", "warn", "Saved on this device only: " + e.message); } }
+  else show("sheetMsg", "info", "Saved on this device.");
+  saveDraft();
+});
+/* ---------- history: every run is kept ---------- */
+function newId() { return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); }
+function fmtWhen(iso) { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) + " " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); }
+function pullSnapshot() {
+  const keep = ["pullId", "ranAt", "business", "keywords", "from", "awayMi", "awayDir", "customAddr", "at", "date", "results", "details", "scans", "scan"];
+  const o = {}; for (const k of keep) if (S[k] !== undefined) o[k] = S[k];
+  return JSON.parse(JSON.stringify(o)); // detached copy
+}
+function pullMeta(p) {
+  return { id: p.pullId, biz: String(p.business?.data_id || p.business?.title || "").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 60), name: p.business?.title || "", ranAt: p.ranAt, from: p.at?.label || "",
+    kws: (p.results || []).slice(0, 3).map(r => ({ t: r.term, r: Number.isInteger(r.rank) ? r.rank : null, d: r.top3 ? (r.depth || 30) : null })), local: true };
+}
+let pullSaving = null;
+async function savePull() {
+  const snap = pullSnapshot();
+  // This device keeps a light copy (no review text) as a backup, newest 25.
+  try {
+    const local = store.get("pulls", {}), lite = JSON.parse(JSON.stringify(snap));
+    Object.values(lite.details || {}).forEach(d => { if (d && d.reviews) delete d.reviews.texts; });
+    local[snap.pullId] = lite;
+    const ids = Object.keys(local).sort((a, b) => String(local[b].ranAt).localeCompare(String(local[a].ranAt)));
+    ids.slice(25).forEach(id => delete local[id]);
+    // If the phone's storage is full, drop the oldest copies until it fits.
+    let keepIds = ids.slice(0, 25);
+    while (keepIds.length) { try { localStorage.setItem("ocl2.pulls", JSON.stringify(local)); break; } catch { delete local[keepIds.pop()]; } }
+  } catch {}
+  if (!health.hasKV) return;
+  const job = (pullSaving || Promise.resolve()).then(() => api("/api/pulls", { pull: snap })).catch(e => show("runMsg", "warn", "Couldn't save this pull to History: " + e.message));
+  pullSaving = job; return job;
+}
+function rankTxt(k) { return k.r ? "#" + k.r : (k.d ? k.d + "+" : "n/a"); }
+const rankVal = k => (k.r ? k.r : (k.d ? k.d + 1 : null));
+async function openHistory() {
+  $("histWhere").textContent = health.hasKV ? "Every comparison you run is saved here automatically, on all your devices." : "Every comparison is saved on this device. Add the PROSPECTS storage in Cloudflare to keep them on all devices.";
+  $("histList").innerHTML = `<p><span class="spin"></span> Loading</p>`; $("dlgHist").showModal();
+  const local = Object.values(store.get("pulls", {})).map(pullMeta);
+  let cloud = []; if (health.hasKV) { try { await pullSaving; cloud = (await api("/api/pulls")).items || []; } catch (e) { $("histWhere").textContent = e.message; } }
+  const byId = new Map(); local.forEach(p => byId.set(p.id, p)); cloud.forEach(p => byId.set(p.id, { ...p, local: Boolean(byId.get(p.id)) }));
+  const items = [...byId.values()].filter(p => p.ranAt).sort((a, b) => String(b.ranAt).localeCompare(String(a.ranAt)));
+  const draw = () => {
+    const f = $("histFilter").value.trim().toLowerCase();
+    const list = items.filter(p => !f || String(p.name).toLowerCase().includes(f) || (p.kws || []).some(k => String(k.t).toLowerCase().includes(f)));
+    if (!list.length) { $("histList").innerHTML = `<p class="note">${items.length ? "Nothing matches." : "No pulls yet. Run a comparison and it shows up here."}</p>`; return; }
+    const groups = new Map(); list.forEach(p => { const k = p.biz || p.name; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); });
+    $("histList").innerHTML = [...groups.values()].map(g => {
+      // newest first; change = vs the previous pull of the same keyword for this business
+      const older = (p, term) => { const i = g.indexOf(p); return g.slice(i + 1).map(q => (q.kws || []).find(k => String(k.t).toLowerCase() === String(term).toLowerCase())).find(Boolean); };
+      const chg = (p, k) => { const prev = older(p, k.t); if (!prev) return ""; const a = rankVal(prev), b = rankVal(k); if (a === null || b === null || a === b) return ` <span class="note">=</span>`;
+        return b < a ? ` <span class="up">&#9650;${a - b}</span>` : ` <span class="down">&#9660;${b - a}</span>`; };
+      const cols = g.slice(0, 6).reverse(), terms = [];
+      const day = p => new Date(p.ranAt).toDateString(), sameDay = new Set(cols.map(day)).size < cols.length;
+      const colHead = p => { const d = new Date(p.ranAt); return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + (sameDay ? "<br>" + esc(d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })) : ""); };
+      g.forEach(p => (p.kws || []).forEach(k => { if (k.t && !terms.some(t => t.toLowerCase() === String(k.t).toLowerCase()) && terms.length < 8) terms.push(k.t); }));
+      const trend = g.length > 1 ? `<div class="htrend"><table><thead><tr><th>Keyword</th>${cols.map(p => `<th>${colHead(p)}</th>`).join("")}</tr></thead><tbody>${
+        terms.map(t => `<tr><td>${esc(t)}</td>${cols.map(p => { const k = (p.kws || []).find(x => String(x.t).toLowerCase() === t.toLowerCase()); return `<td>${k ? esc(rankTxt(k)) : ""}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>` : "";
+      return `<section class="hgrp"><h3>${gbpLinkSafe(g[0].name)}<small>${g.length} pull${g.length > 1 ? "s" : ""}</small></h3>${trend}<ul class="hpulls">${g.map(p => `<li><div><b>${esc(fmtWhen(p.ranAt))}</b><small>${p.from ? "from " + esc(p.from) : ""}${p.local && !health.hasKV ? " · this device" : ""}</small>
+        <div>${(p.kws || []).map(k => `<span class="rk">${esc(k.t)}: <b>${esc(rankTxt(k))}</b>${chg(p, k)}</span>`).join("")}</div></div>
+        <span class="hbtns"><button class="btn alt" data-open="${esc(p.id)}" type="button" style="min-height:40px">Open</button><button class="btn ghost" data-del="${esc(p.id)}" type="button" style="min-height:40px">Delete</button></span></li>`).join("")}</ul></section>`;
+    }).join("");
+  };
+  draw(); $("histFilter").oninput = draw;
+  $("histList").onclick = async e => {
+    const o = e.target.closest("[data-open]"), d = e.target.closest("[data-del]");
+    if (o) {
+      let p = null;
+      if (health.hasKV) { try { p = (await api("/api/pulls?id=" + encodeURIComponent(o.dataset.open))).item; } catch (err) { $("histWhere").textContent = err.message; } }
+      if (!p) p = store.get("pulls", {})[o.dataset.open];
+      if (!p) return;
+      S = Object.assign(blank(), p, { viewingPull: true, id: undefined }); saveDraft(); renderAll(); $("dlgHist").close();
+      $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    if (d) { if (!d.dataset.armed) { d.dataset.armed = "1"; d.textContent = "Sure?"; return; }
+      const l = store.get("pulls", {}); delete l[d.dataset.del]; store.set("pulls", l);
+      if (health.hasKV) { try { await api("/api/pulls?id=" + encodeURIComponent(d.dataset.del), null, "DELETE"); } catch {} }
+      const k = items.findIndex(p => p.id === d.dataset.del); if (k >= 0) items.splice(k, 1); draw(); }
+  };
+}
+const gbpLinkSafe = name => esc(name || "Unnamed");
+$("btnHist").addEventListener("click", openHistory);
+$("btnHistClose").addEventListener("click", () => $("dlgHist").close());
+async function openSaved() {
+  $("savedWhere").textContent = health.hasKV ? "Synced across your devices." : "Stored on this device. Add the PROSPECTS storage in Cloudflare to sync.";
+  $("savedList").innerHTML = `<li><span class="spin"></span> Loading</li>`; $("dlgSaved").showModal();
+  const local = Object.values(store.get("saved", {})).map(p => ({ id: p.id, name: p.business?.title, term: (p.keywords || []).filter(Boolean).join(", "), savedAt: p.savedAt }));
+  let cloud = []; if (health.hasKV) { try { cloud = (await api("/api/prospects")).items || []; } catch {} }
+  const byId = new Map(); [...local, ...cloud].forEach(p => byId.set(p.id, { ...byId.get(p.id), ...p }));
+  const items = [...byId.values()].sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt)));
+  const draw = () => { const f = $("savedFilter").value.toLowerCase();
+    const list = items.filter(p => !f || String(p.name).toLowerCase().includes(f) || String(p.term).toLowerCase().includes(f));
+    $("savedList").innerHTML = list.length ? list.map(p => `<li><div><b>${esc(p.name || "Unnamed")}</b><small>${esc(p.term || "")}${p.savedAt ? " · " + esc(new Date(p.savedAt).toLocaleDateString()) : ""}</small></div><button class="btn alt" data-open="${esc(p.id)}" type="button" style="min-height:40px">Open</button><button class="btn ghost" data-del="${esc(p.id)}" type="button" style="min-height:40px">Delete</button></li>`).join("") : `<li>No saved prospects yet.</li>`; };
+  draw(); $("savedFilter").oninput = draw;
+  $("savedList").onclick = async e => {
+    const o = e.target.closest("[data-open]"), d = e.target.closest("[data-del]");
+    if (o) { let p = store.get("saved", {})[o.dataset.open]; if (!p && health.hasKV) { try { p = (await api("/api/prospects?id=" + encodeURIComponent(o.dataset.open))).item; } catch (err) { $("savedWhere").textContent = err.message; return; } }
+      if (p) { S = Object.assign(blank(), p); saveDraft(); renderAll(); $("dlgSaved").close(); } }
+    if (d) { if (!d.dataset.armed) { d.dataset.armed = "1"; d.textContent = "Sure?"; return; }
+      const local2 = store.get("saved", {}); delete local2[d.dataset.del]; store.set("saved", local2);
+      if (health.hasKV) { try { await api("/api/prospects?id=" + encodeURIComponent(d.dataset.del), null, "DELETE"); } catch {} }
+      const k = items.findIndex(p => p.id === d.dataset.del); if (k >= 0) items.splice(k, 1); draw(); }
+  };
+}
+$("btnSaved").addEventListener("click", openSaved);
+$("btnSavedClose").addEventListener("click", () => $("dlgSaved").close());
+
+/* ---------- map scan (keyword 1) ---------- */
+$("btnStop").addEventListener("click", () => { if (scanCtl) scanCtl.stop = true; });
+$("gridN").addEventListener("change", () => renderResults());
+$("btnScan").addEventListener("click", () => runScan($("scanKw").value || (S.keywords[0] || "").trim()));
+async function runScan(term) {
+  term = String(term || "").trim();
+  if (!S.business || !term) return show("scanMsg", "err", "Pick the business and enter a keyword first.");
+  if (scanCtl) return;
+  $("s4").querySelector("details").open = true;
+  show("scanMsg"); busy("btnScan", true, "Scanning"); $("btnStop").classList.remove("hidden");
+  const run = scanCtl = { stop: false };
+  renderResults();
+  try {
+    const c = await geocodeBiz();
+    const n = +$("gridN").value, sp = +$("gridS").value, pts = gridPoints(c.lat, c.lng, n, sp);
+    S.scans = S.scans || {};
+    S.scan = S.scans[term] = { n, sp, term, ranks: Array(n * n).fill(undefined), errors: 0 }; renderScan(); renderResults();
+    let i = 0;
+    const w = async () => { while (!run.stop && i < pts.length) { const k = i++, p = pts[k];
+      try { S.scan.ranks[k] = (await api("/api/rank", { term, lat: p.lat, lng: p.lng, target: S.business })).rank ?? null; }
+      catch (err) { S.scan.ranks[k] = "err"; S.scan.errors++; if (["noquota", "serpauth", "pin", "nokey"].includes(err.code)) { run.stop = true; show("scanMsg", "err", err.message); } }
+      renderScan(k); renderResults(); } };
+    await Promise.all([w(), w(), w(), w()]);
+    if (run.stop && S.scan.ranks.some(x => x === undefined)) { S.scan.ranks = S.scan.ranks.map(x => (x === undefined ? "err" : x)); show("scanMsg", "warn", "Stopped early. Unchecked spots are left out."); }
+    else if (S.scan.errors) show("scanMsg", "warn", `${S.scan.errors} spot(s) failed and were left out.`);
+    saveDraft(); if (S.pullId && S.results.some(r => r.top3)) savePull();
+  } catch (err) { show("scanMsg", "err", err.message); }
+  finally { busy("btnScan", false); $("btnStop").classList.add("hidden"); scanCtl = null; renderResults(); renderScan(); }
+}
+function renderScanKw() {
+  const sel = $("scanKw"), kws = S.keywords.map(k => k.trim()).filter(Boolean), cur = sel.value || S.scan?.term || kws[0] || "";
+  sel.innerHTML = kws.map(k => `<option${k === cur ? " selected" : ""}>${esc(k)}</option>`).join("") || `<option value="">Enter a keyword first</option>`;
+}
+function renderScan(changed) {
+  renderScanKw();
+  const sc = S.scan; if (!sc) { $("scanBox").classList.add("hidden"); return; }
+  $("scanBox").classList.remove("hidden");
+  const g = $("grid"), c = (sc.n * sc.n - 1) / 2; g.className = "grid n" + sc.n; g.style.gridTemplateColumns = `repeat(${sc.n}, auto)`;
+  g.innerHTML = sc.ranks.map((r, k) => { const cls = r === undefined ? "wait" : r === "err" ? "err" : rankColor(r);
+    return `<div class="dot ${cls}${k === c ? " center" : ""}${k === changed ? " pop" : ""}">${esc(r === undefined ? "" : r === "err" ? "!" : r === null ? "20+" : r)}</div>`; }).join("");
+  const st = scanSummary(sc.ranks.map(r => (r === "err" ? undefined : r)));
+  $("scanStats").textContent = st.checked ? `"${sc.term}": top 3 in ${st.top3} of ${st.checked} spots (${Math.round(st.pct)}%)` : "Starting...";
+}
+
+/* ---------- settings ---------- */
+function openSettings(msg) {
+  $("pin").value = settings.pin || ""; $("defCity").value = settings.city || ""; $("zoom").value = String(settings.zoom || 14);
+  if (!$("dlgSettings").open) $("dlgSettings").showModal();
+  if (msg) { $("banner").textContent = msg; $("banner").classList.remove("hidden"); }
+}
+$("btnSettings").addEventListener("click", () => openSettings());
+$("setForm").addEventListener("submit", e => {
+  if (e.submitter && e.submitter.value === "cancel") return;
+  settings = { pin: $("pin").value.trim(), city: $("defCity").value.trim(), zoom: +$("zoom").value || 14 };
+  store.set("settings", settings); $("banner").classList.add("hidden"); checkHealth();
+});
+$("btnAcct").addEventListener("click", async () => {
+  settings.pin = $("pin").value.trim(); const out = $("testOut"); out.classList.remove("hidden"); out.textContent = "Checking...";
+  try { const j = await api("/api/account"); out.textContent = `Plan: ${j.plan ?? "?"}\nSearches left: ${j.searchesLeft ?? "?"}\nUsed this month: ${j.thisMonth ?? "?"}${j.perMonth ? " of " + j.perMonth : ""}`; }
+  catch (e) { out.textContent = "FAILED: " + e.message; }
+});
+$("btnTest").addEventListener("click", async () => {
+  settings.pin = $("pin").value.trim(); const out = $("testOut"); out.classList.remove("hidden"); out.textContent = "Running one keyword and one listing...";
+  try { const j = await api("/api/selftest", { term: "plumber" });
+    const d = j.details || {};
+    const ok = j.listings > 0 && j.withRating > 0 && j.withCoords > 0 && j.withDataId > 0 && d.reviews && !d.reviews.error && d.posts && !d.posts.error && d.photos && !d.photos.error && j.web && !j.web.error && j.web.organicResults > 0 && (!health.hasSerper || (j.serperCheck && !j.serperCheck.error && j.serperCheck.places > 0 && j.serperCheck.withCoords > 0));
+    out.textContent = (ok ? `PASS: rank, rating, reviews, distance, recent reviews, review topics, posts, photos and Google web results all came through${health.hasSerper ? ", and Serper is working" : ""}.\n\n` : "CHECK: something is missing. Send this to Claude.\n\n") + JSON.stringify(j, null, 2);
+  } catch (e) { out.textContent = "FAILED: " + e.message; }
+});
+
+/* ---------- boot ---------- */
+async function checkHealth() {
+  try { health = Object.assign(health, await (await fetch("/api/health")).json());
+    const b = $("banner");
+    if (!health.hasKey) { b.textContent = "Setup needed: add SERPAPI_KEY in the Cloudflare Worker settings."; b.classList.remove("hidden"); }
+    else if (health.pinRequired && !settings.pin) { b.textContent = "Enter your access PIN in Settings to start."; b.classList.remove("hidden"); }
+    else b.classList.add("hidden");
+    updateCost(); renderResults();
+  } catch {}
+}
+function renderAll() {
+  renderBiz(); [0, 1, 2].forEach(i => { $("k" + i).value = S.keywords[i] || ""; }); renderKwSuggest(); renderFrom(); updateCost();
+  renderResults(); renderSummary(); renderScan();
+}
+renderAll(); checkHealth();
+}
+</script>
+</body>
+</html>

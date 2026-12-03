@@ -1,0 +1,17 @@
+{
+  "name": "oncall-calculator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/core.test.mjs",
+    "dev": "node build.mjs && wrangler dev -c wrangler.test.toml --port 8787",
+    "e2e": "python3 tests/e2e.py",
+    "deploy": "node build.mjs && wrangler deploy"
+  },
+  "devDependencies": {
+    "esbuild": "0.17.19",
+    "wrangler": "3.114.17"
+  }
+}

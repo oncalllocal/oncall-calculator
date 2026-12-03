@@ -1,0 +1,120 @@
+# OnCall Local: Google Visibility Snapshot (SerpApi)
+
+A phone-friendly page you open at the counter. Paste the business's Google Maps link and enter up to 3 keywords. For each keyword it shows where the business ranks and who's in the top 3 of the map pack. Each business gets rating, reviews, new reviews in the last 90 days, photos, posts in the last 90 days, and miles from where you searched. It also lists the biggest gaps and a profile checklist. The layout matches the back of the flyer, line for line.
+
+It runs on a **Cloudflare Worker**. The Worker calls **SerpApi** for you, so your SerpApi key never reaches the browser.
+
+---
+
+## Update your existing Worker (5 minutes)
+
+1. Cloudflare > **Workers & Pages** > `oncall-calculator` > **Edit code**. Select everything in `worker.js` (Ctrl+A), paste the new `worker.js` from this zip, then click **Deploy**.
+2. **Settings** > **Variables and Secrets**:
+   - **Add** a **Secret** named `SERPAPI_KEY`. Value: your key from serpapi.com > **Api Key**.
+   - Keep `ACCESS_PIN`.
+   - You can delete `SCRAPINGBEE_API_KEY`. It's no longer used.
+3. **Strongly recommended:** add the KV storage. It saves prospects across devices, and it also reuses competitor details for 7 days, which cuts searches a lot.
+   - **Storage & Databases** > **KV** > **Create** > `oncall-prospects`.
+   - Worker > **Settings** > **Bindings** > **Add** > **KV namespace**. Variable name: `PROSPECTS`. Then **Deploy**.
+4. Open the page > **Settings** > enter your PIN > **SerpApi account and connection test**:
+   - **Searches left**: free. It confirms the key works.
+   - **Run test** (about 5 searches): it should say **PASS**. If it says **CHECK**, copy the output and send it to me.
+
+## Using it at the counter
+1. **Find the business:** in Google Maps, open the business, tap **Share**, then **Copy link**, and paste it in. The tool reads the exact listing and its map location. No link? Type the name and city.
+2. **Keywords:** the top 3 money searches for their niche fill in automatically from their Google category (about 150 niches built in; unknown niches use the business's own categories). Tap **More ideas from Google** (1 search, remembered for 30 days) to see what people actually type, then tap an idea to put it in the keyword box you last tapped. Tap a picked keyword to take it out; **Use these 3** puts the suggestions back.
+3. **Search from:** **Where I'm standing** (phone GPS), **The business**, **Other address**, or **Miles away**, which simulates a customer searching from home. Pick a distance (0.5 to 15 mi) and a direction from the business, e.g. "3 mi north of the business". "Miles away" in the table is measured from this spot, and the printout shows it.
+4. **Run comparison.** Rank and the top 3 appear in a few seconds. New reviews, photos and posts fill in as they load.
+5. Tap **Print full flyer** for a 2-page, letter-size flyer. Page 1 is the flyer front, exactly as designed. Page 2 is the back with everything filled in: the table, biggest gaps, services and the audit QR code. Print double-sided and flip on the long edge. On a phone, choose **Save as PDF** to text or email it to the owner.
+6. Or copy the tables onto a paper flyer by hand. Then **Save prospect** or **Copy summary** (paste it into GHL).
+
+If the business shows "30+" but you can see them in the top-30 list under a different name, tap **This is them** on their row.
+
+## What each column means
+| Column | Source | Notes |
+|---|---|---|
+| Rank | Google Maps results for the keyword, searched from the chosen spot | The top 30 are checked (2 searches per keyword). Ads are not counted. "30+" means not in the first 30. The full top 30 is listed under each keyword. |
+| Rating, Reviews | The Google listing | |
+| New reviews (90 days) | Reviews sorted newest first, counted back 90 days | Reads up to 3 pages. A "+" means there are more than it read. |
+| Photos | Photos on the listing, counted up to 30 | SerpApi has no total photo count, so anything above 30 shows as "30+". |
+| Posts (90 days) | The business's Google posts, counted back 90 days | The checklist also shows the date of the last post. |
+| Miles away | Straight-line distance from the search spot to the listing's map pin | |
+
+**To reach the top 3** (top of each keyword card): the gaps that keep them out of the top 3 for that search, biggest first. It only states facts from the tables: category Google matched, service page on the website, reviews that mention the job, review count and pace, Google web rank, and distance. In the top 3 it says "Holding the top 3".
+
+**Why they rank for "..."** (same 4 businesses, the subject of the search with city and filler words removed, e.g. "hot tub removal mckinney tx" is about "hot tub"):
+| Column | Source |
+|---|---|
+| Category shown | The category Google matched to this search. It can differ by search for the same business. |
+| Reviews a month | New reviews in the last 90 days, divided by 3. |
+| Reviews mention it | Google's review topics, counted across all reviews (e.g. "hot tub: 12"). If Google has no topic for it, the count among the newest reviews read, shown as "2 of 40". |
+| Service page | A page on their website about the subject, found in the site's links or its ranking page. "Mentioned only" means the words are on the homepage but there's no page. |
+| Google web rank | Their website's place in Google's regular top 10 for the keyword, searched from the same spot. "10+" means not in the top 10. |
+
+**Profile health** (tap to open): claimed, last post, last review, owner replies, hours, website.
+
+**Map coverage** (button on each keyword card, or the section at the bottom): a grid of searches around the business. The card then shows "top 3 in X of Y spots". Choose the grid size at the bottom (9, 25 or 49 searches).
+
+The checklist also lists every category Google has shown for them, and the top 3's categories they don't show.
+
+Every business name opens its Google profile.
+
+## History
+Every comparison run is saved automatically as a "pull" (with the PROSPECTS storage: on all devices; without it: the newest 25 on this phone). Tap **History** at the top:
+- Pulls are grouped by business, newest first, with each keyword's rank and the change since the last pull of that keyword (green up, red down, = no change).
+- With 2 or more pulls, a table shows each keyword's rank over the last 6 pulls.
+- **Open** shows that pull exactly as it was. Run the comparison again from there to make a new pull and compare.
+- Map coverage and "This is them" fixes are added to the pull they belong to. **Delete** takes two taps.
+
+## Serper (optional, much cheaper)
+Add a secret named `SERPER_KEY` (Worker > Settings > Variables and Secrets). With it, these go through Serper instead of SerpApi:
+- the top 30 for each keyword, map coverage spots, Google web rank, and keyword ideas.
+
+SerpApi still does finding the business, reviews, posts and photos (Serper has no posts or profile-photo lookup). When Serper gives a business without the listing ID SerpApi needs, it's looked up once (1 SerpApi search) and remembered for 180 days.
+
+If Serper fails or runs out of credits, SerpApi takes over automatically and a notice shows at the top. The header counts both: "12 SerpApi · 30 Serper". **Settings > Run test** checks Serper too and shows what its reviews lookup returns.
+
+Web rank via Serper uses the business's city ("McKinney, Texas, United States") rather than the exact search spot.
+
+## Searches used (from your SerpApi plan)
+- Finding the business from a link: 1.
+- Each keyword: 2 (Google returns 20 results per page, so the top 30 takes 2 pages).
+- Each business's details (reviews, posts, photos): about 3 to 7.
+- Website check: 1 per keyword (Google web results). Opening the websites is free. Both are remembered for 7 days.
+- Map coverage: 1 per spot (9, 25 or 49).
+- More keyword ideas from Google: 1 (free for the same niche for 30 days with KV storage).
+- **A fresh prospect with 3 keywords:** usually 30 to 55 searches, before any map coverage.
+- **With the KV storage added:** competitors you've already looked up in the last 7 days cost nothing, so prospects in the same area and trade get much cheaper.
+- The header shows how many searches you've used this session. **Settings** > **Searches left** shows what's left on your plan.
+
+## For developers
+```
+npm install
+node build.mjs                      # builds dist/worker.js (single paste-ready file)
+node --test tests/core.test.mjs     # unit tests: parsing, matching, 90-day counts, gaps, links, distance
+node tests/mock-server.mjs &        # fake SerpApi (documented response shapes) + geocoder + short links
+npx wrangler dev -c wrangler.test.toml --port 8787
+python3 tests/e2e.py                # full browser test on a phone-size screen
+```
+Files: `src/core.js` (shared logic), `src/worker.js` (API), `src/page.src.html` (the app), `build.mjs`.
+The printed front comes from `src/flyer.html`, a copy of the flyer project's `flyer.html`. `extract_front.mjs` refreshes it automatically when the flyer project sits next to this folder. After you change the flyer, run `node build.mjs` and paste the new `dist/worker.js`.
+
+## Deploying
+**Normal way:** push to `main`. Cloudflare Workers Builds is connected to this repo and runs:
+- Build command: `npm run build`
+- Deploy command: `npx wrangler deploy`
+
+`wrangler.toml` holds the Worker name, the `PROSPECTS` storage and the compatibility date. Secrets (`SERPAPI_KEY`, `SERPER_KEY`, `ACCESS_PIN`) are set in Cloudflare and survive every deploy. Never put keys in this repo.
+
+**Rollback:** Cloudflare dashboard > Workers > oncall-calculator > Deployments, or revert the commit and push.
+
+**Fallback (no Git connection):** `./deploy.sh` uploads `dist/worker.js` through the Cloudflare API with an API token in `~/.cf/` (see the script header).
+
+## Testing locally
+```
+npm install
+npm test                         # unit tests
+node tests/mock-server.mjs &     # fake SerpApi/Serper/websites on :8788
+npm run dev &                    # wrangler dev on :8787 with test keys from wrangler.test.toml
+python3 tests/e2e.py             # phone-size browser test (needs: pip install playwright; playwright install chromium)
+```

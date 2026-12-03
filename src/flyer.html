@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OnCall Local | Google Visibility Flyer</title>
+<!--
+  OnCall Local | Google Business Profile Visibility Flyer
+  EDITABLE SOURCE FILE
+
+  How this file works
+  - Two pages: .page.front and .page.back. Each page holds a .trim box that is exactly 8.5 x 11 in.
+  - The body class sets the output mode:
+      mode-print  : adds a 0.125 in bleed on every side (page = 8.75 x 11.25 in). Dark bands run into the bleed.
+      mode-office : no bleed (page = 8.5 x 11 in). Dark bands become light tints and pull in from the edges.
+  - build.py swaps the body class and @page size, then exports the PDFs and PNGs.
+    Edit text, pricing or colors here, then run:  python3 build.py
+  - Brand colors are CSS variables in :root. Fonts load from ./fonts (Plus Jakarta Sans + Inter, the website's fonts) as static TrueType files so PDFs embed real TrueType fonts.
+  - Pricing appears in 4 places: front pricing card, back section 3 ($499 x2, $699, $6,687). Search "499" when it changes.
+  - Rule: no em dashes anywhere in the copy.
+-->
+<style id="page-size">@page { size: 8.75in 11.25in; margin: 0; }</style>
+<style>
+@font-face { font-family: "Plus Jakarta Sans"; src: url("fonts/PlusJakartaSans-Regular.ttf") format("truetype"); font-weight: 400; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("fonts/PlusJakartaSans-Medium.ttf") format("truetype"); font-weight: 500; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("fonts/PlusJakartaSans-SemiBold.ttf") format("truetype"); font-weight: 600; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("fonts/PlusJakartaSans-Bold.ttf") format("truetype"); font-weight: 700; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("fonts/PlusJakartaSans-ExtraBold.ttf") format("truetype"); font-weight: 800; }
+@font-face { font-family: "Inter"; src: url("fonts/Inter-Regular.ttf") format("truetype"); font-weight: 400; }
+@font-face { font-family: "Inter"; src: url("fonts/Inter-Medium.ttf") format("truetype"); font-weight: 500; }
+@font-face { font-family: "Inter"; src: url("fonts/Inter-SemiBold.ttf") format("truetype"); font-weight: 600; }
+@font-face { font-family: "Inter"; src: url("fonts/Inter-Bold.ttf") format("truetype"); font-weight: 700; }
+@font-face { font-family: "Inter"; src: url("fonts/Inter-ExtraBold.ttf") format("truetype"); font-weight: 800; }
+
+:root {
+  /* Brand palette, taken from oncalllocal.com theme variables and the logo */
+  --navy: #122349;        /* site --primary */
+  --ink: #0f1729;         /* site --foreground */
+  --blue: #02487e;        /* site --accent, logo blue */
+  --orange: #f4721f;      /* logo orange */
+  --orange-deep: #e2600f; /* orange for white-text buttons (better contrast) */
+  --green: #15803d;       /* dark revenue green for text on white */
+  --green-bright: #21c45d;/* site --revenue */
+  --muted: #55657c;       /* body gray */
+  --line: #d6dee9;        /* site --border, slightly darker for print */
+  --tint: #f1f5f9;        /* site --secondary */
+  --tint-blue: #eaf1f8;
+  --field: #7d8da3;       /* writing-line gray: dark enough to see, light enough for ink */
+
+  --hero-bg: var(--navy);
+  --hero-fg: #ffffff;
+  --hero-sub: #c9d6ea;
+  --hero-accent: #ffa25e;
+}
+body.mode-print  { --bleed: 0.125in; }
+body.mode-office {
+  --bleed: 0in;
+  --hero-bg: var(--tint-blue);
+  --hero-fg: var(--navy);
+  --hero-sub: #33445e;
+  --hero-accent: var(--orange-deep);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #fff; }
+body {
+  font-family: "Inter", sans-serif; color: var(--ink);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  font-size: 11pt; line-height: 1.35;
+  /* Contextual alternates off: keeps every glyph mapped to real Unicode after CMYK conversion (searchable, copyable text). */
+  font-feature-settings: "calt" 0, "case" 0;
+}
+h1, h2, h3, .jk { font-family: "Plus Jakarta Sans", sans-serif; }
+
+
+/* ---------- Page frame ---------- */
+.page {
+  width: calc(8.5in + 2 * var(--bleed)); height: calc(11in + 2 * var(--bleed));
+  position: relative; overflow: hidden; break-after: page; background: #fff;
+}
+.page:last-child { break-after: auto; }
+/* .trim is the finished 8.5 x 11 sheet. Content flows inside a 0.45 in side margin. */
+.trim {
+  position: absolute; left: var(--bleed); top: var(--bleed); width: 8.5in; height: 11in;
+  padding: 0.09in 0.3in 0.13in; display: flex; flex-direction: column; justify-content: space-between;
+}
+/* A band that runs edge to edge (into the bleed when printing). In office mode it pulls in 0.3 in and rounds. */
+.band {
+  margin-left: calc(-0.3in - var(--bleed)); margin-right: calc(-0.3in - var(--bleed));
+  padding-left: calc(0.42in + var(--bleed)); padding-right: calc(0.42in + var(--bleed));
+  background: var(--hero-bg); color: var(--hero-fg);
+}
+body.mode-office .band { margin-left: 0; margin-right: 0; padding-left: 0.2in; padding-right: 0.2in; border-radius: 0.14in; }
+
+.ico { width: 0.3in; height: 0.3in; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.chk-ico { display: inline-block; width: 0.09in; height: 0.05in; border-left: 2px solid var(--orange-deep); border-bottom: 2px solid var(--orange-deep); transform: rotate(-45deg); margin: 0 0.07in 0.035in 0.01in; flex: none; }
+
+/* ======================= FRONT ======================= */
+.f-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.14in; }
+.f-head .chip { background: #fff; border-radius: 0.1in; padding: 0.05in 0.12in; display: flex; }
+.f-head img { height: 0.42in; display: block; }
+.f-head .loc { text-align: right; font-size: 10pt; color: var(--hero-sub); line-height: 1.3; }
+.f-head .loc b { display: block; color: var(--hero-fg); font-size: 11.5pt; font-family: "Plus Jakarta Sans"; font-weight: 800; }
+
+.hero { margin-top: calc(-0.09in - var(--bleed)); padding-top: calc(0.12in + var(--bleed)); padding-bottom: 0.19in; }
+body.mode-office .hero { margin-top: 0; padding-top: 0.12in; }
+.eyebrow { font-family: "Plus Jakarta Sans"; font-weight: 800; font-size: 9.5pt; letter-spacing: 0.14em; text-transform: uppercase; color: var(--hero-accent); }
+.hero h1 { font-weight: 800; font-size: 30pt; line-height: 1.07; letter-spacing: -0.012em; margin-top: 0.07in; color: var(--hero-fg); }
+.hero h1 .q { display: block; font-size: 22pt; color: var(--hero-accent); margin-top: 0.05in; letter-spacing: -0.005em; }
+.hero p { font-size: 11pt; line-height: 1.4; color: var(--hero-sub); margin-top: 0.1in; }
+.hero p b { color: var(--hero-fg); font-weight: 600; }
+
+.benefits { margin-top: 0.15in; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.13in; }
+.benefit { border: 1px solid var(--line); border-radius: 0.12in; padding: 0.1in 0.12in 0.1in; }
+.benefit .bt { display: flex; align-items: center; gap: 0.08in; }
+.benefit .ico { color: var(--orange); }
+.benefit h3 { font-size: 10.5pt; letter-spacing: -0.005em; font-weight: 800; color: var(--navy); line-height: 1.15; }
+.benefit p { font-size: 9pt; color: var(--muted); margin-top: 0.05in; line-height: 1.28; }
+
+.proof { margin-top: 0.16in; }
+.sec-title { font-size: 17pt; font-weight: 800; color: var(--navy); line-height: 1.1; }
+.proof-grid { display: grid; grid-template-columns: 2.95in 1fr; gap: 0.16in; margin-top: 0.1in; }
+.case { border: 1px solid var(--line); border-radius: 0.14in; padding: 0.13in 0.16in 0.12in; display: flex; flex-direction: column; }
+.case .who { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); padding-bottom: 0.06in; }
+.case .who b { font-family: "Plus Jakarta Sans"; font-weight: 800; font-size: 11.5pt; color: var(--navy); }
+.case .who span { font-size: 9pt; color: var(--muted); font-weight: 600; }
+.statline { display: flex; align-items: center; gap: 0.12in; margin-top: 0.08in; }
+.big { font-family: "Plus Jakarta Sans"; font-weight: 800; color: var(--green); font-size: 27pt; line-height: 1.15; letter-spacing: -0.01em; white-space: nowrap; padding-right: 0.03in; }
+.big .arr { color: var(--green-bright); padding: 0 0.02in; display: inline-block; line-height: 1; }
+.big-label { font-size: 10.5pt; font-weight: 700; color: var(--ink); line-height: 1.2; }
+.minis { display: grid; grid-template-columns: 1fr 1fr; gap: 0.1in; margin-top: 0.09in; }
+.mini { background: var(--tint); border-radius: 0.08in; padding: 0.06in 0.09in 0.07in; }
+.mini b { display: block; font-family: "Plus Jakarta Sans"; font-weight: 800; font-size: 13pt; color: var(--blue); line-height: 1.1; }
+.mini span { font-size: 8.5pt; color: var(--muted); line-height: 1.25; display: block; margin-top: 0.01in; }
+.case .ctx { font-size: 8.5pt; color: var(--muted); margin-top: 0.07in; line-height: 1.3; }
+.case .ctx.local { margin-top: auto; padding-top: 0.07in; font-size: 9.5pt; font-weight: 600; color: var(--blue); }
+.case .quote { font-size: 8.8pt; font-style: italic; color: var(--ink); margin-top: 0.05in; line-height: 1.3; }
+.case .quote span { font-style: normal; color: var(--muted); font-size: 8.5pt; white-space: nowrap; }
+.fine { font-size: 8.5pt; color: var(--muted); line-height: 1.3; margin-top: 0.07in; }
+
+.offer { margin-top: 0.14in; display: grid; grid-template-columns: 2.85in 1fr; gap: 0.16in; }
+.price { border: 2px solid var(--navy); border-radius: 0.14in; padding: 0.12in 0.16in 0.12in; }
+.price h3 { font-size: 9.5pt; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--blue); }
+.price .row { display: flex; align-items: baseline; gap: 0.08in; margin-top: 0.04in; }
+.price .row b { font-family: "Plus Jakarta Sans"; font-weight: 800; color: var(--navy); font-size: 22pt; line-height: 1.05; min-width: 0.85in; }
+.price .row span { font-size: 10.5pt; font-weight: 600; color: var(--ink); }
+.price .incl { font-size: 9pt; color: var(--muted); margin-top: 0.05in; line-height: 1.3; }
+.price .terms { margin-top: 0.06in; font-size: 9.5pt; font-weight: 800; color: var(--green); line-height: 1.25; }
+
+.cta { border-radius: 0.14in; background: var(--tint-blue); display: flex; align-items: center; padding: 0.14in 0.16in 0.14in 0.2in; gap: 0.14in; }
+.cta .l { flex: 1; }
+.cta .tag { display: inline-block; background: var(--orange-deep); color: #fff; font-family: "Plus Jakarta Sans"; font-weight: 800; font-size: 8.5pt; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.025in 0.09in; border-radius: 0.05in; }
+.cta h2 { font-size: 18.5pt; font-weight: 800; color: var(--navy); line-height: 1.1; margin-top: 0.06in; }
+.cta .lead { font-size: 9.5pt; color: var(--muted); margin-top: 0.06in; }
+.cta ul { list-style: none; margin-top: 0.06in; }
+.cta li { font-size: 10pt; color: var(--ink); line-height: 1.3; margin-top: 0.025in; display: flex; align-items: center; }
+.cta .r { display: flex; flex-direction: column; align-items: center; flex: none; }
+.qr { width: 1.05in; height: 1.05in; display: block; }
+.cta .r span { font-family: "Plus Jakarta Sans"; font-weight: 800; font-size: 9pt; color: var(--navy); margin-top: 0.04in; text-align: center; line-height: 1.15; }
+
+.f-foot { margin-top: 0.1in; display: flex; justify-content: space-between; align-items: center; font-size: 9pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 0.08in; }
+.f-foot b { color: var(--navy); font-weight: 700; }
+.f-foot .sep { color: #b6c2d2; padding: 0 0.07in; }
+
+/* ======================= BACK ======================= */
+.b-head { margin-top: 0; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid var(--navy); padding-bottom: 0.07in; }
+.b-head img { height: 0.42in; }
+.b-head .t { text-align: right; }
+.b-head .t b { display: block; font-family: "Plus Jakarta Sans"; font-weight: 800; font-size: 15pt; color: var(--navy); line-height: 1.1; }
+.b-head .t span { font-size: 9pt; color: var(--muted); }
+
+.sec { margin-top: 0.16in; }
+.sh { display: flex; align-items: center; gap: 0.09in; }
+.num { flex: none; width: 0.28in; height: 0.28in; border-radius: 50%; background: var(--navy); color: #fff; font-family: "Plus Jakarta Sans"; font-weight: 800; font-size: 11pt; display: flex; align-items: center; justify-content: center; }
+.sh h2 { font-size: 14.5pt; font-weight: 800; color: var(--navy); line-height: 1.1; }
+.sh .hint { font-size: 9pt; color: var(--muted); margin-left: auto; }
+
+/* Writing fields: label then a long line, all on one baseline */
+.rows { margin-top: 0.02in; }
+.r2 { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.28in; }
+.f { display: flex; align-items: flex-end; gap: 0.07in; height: 0.335in; }
+.f label, .f .u { flex: none; font-size: 9.5pt; font-weight: 600; color: var(--ink); padding-bottom: 0.025in; white-space: nowrap; }
+.f .u { font-weight: 500; color: var(--muted); }
+.f .ln { flex: 1 1 0; min-width: 0.4in; border-bottom: 1px solid var(--field); height: 100%; }
+.f .ln.s { flex: 0 0 0.55in; }
+.f .ln.m { flex: 0 0 0.85in; }
+.f .gap { width: 0.18in; flex: none; }
+.chk { display: inline-block; width: 0.15in; height: 0.15in; border: 1.3px solid var(--field); border-radius: 0.025in; vertical-align: -0.025in; margin-right: 0.05in; }
+.note { font-size: 8.5pt; color: var(--muted); line-height: 1.3; }
+
+/* Section 2 calculator */
+.calc { display: grid; grid-template-columns: 1fr 2.95in; gap: 0.24in; margin-top: 0.08in; align-items: start; }
+.steps { display: grid; grid-template-columns: 0.24in 1fr 1.25in; row-gap: 0.07in; align-items: center; }
+.op { font-family: "Plus Jakarta Sans"; font-weight: 800; font-size: 14pt; color: var(--orange-deep); text-align: center; line-height: 1; }
+.lab { font-size: 9.5pt; font-weight: 600; line-height: 1.2; padding-right: 0.08in; }
+.lab .k { display: inline-block; font-family: "Plus Jakarta Sans"; font-weight: 800; color: #fff; background: var(--blue); border-radius: 0.04in; font-size: 8.5pt; padding: 0 0.05in; margin-right: 0.05in; }
+.lab small { display: block; font-weight: 400; font-size: 8.5pt; color: var(--muted); margin-top: 0.01in; }
+.box { height: 0.36in; border: 1.2px solid var(--field); border-radius: 0.06in; background: #fff; position: relative; }
+.box .pre, .box .suf { position: absolute; top: 50%; transform: translateY(-50%); font-weight: 700; color: var(--muted); font-size: 10.5pt; }
+.box .pre { left: 0.07in; } .box .suf { right: 0.07in; }
+.result { border: 2.5px solid var(--orange); border-radius: 0.14in; padding: 0.1in 0.14in 0.1in; }
+.result .rl { font-family: "Plus Jakarta Sans"; font-weight: 800; font-size: 9pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--orange-deep); }
+.result .rt { display: block; font-family: "Plus Jakarta Sans"; font-weight: 800; font-size: 12pt; white-space: nowrap; color: var(--navy); line-height: 1.15; }
+.result .rbox { margin-top: 0.05in; height: 0.62in; border: 1.5px solid var(--field); border-radius: 0.08in; position: relative; }
+.result .rbox .pre { position: absolute; left: 0.09in; top: 50%; transform: translateY(-50%); font-family: "Plus Jakarta Sans"; font-weight: 800; font-size: 24pt; color: var(--navy); }
+.result .rbox .per { position: absolute; right: 0.08in; bottom: 0.05in; font-size: 8.5pt; color: var(--muted); font-weight: 600; }
+.result .formula { font-size: 8.5pt; color: var(--muted); margin-top: 0.04in; }
+.annual { margin-top: 0.08in; display: flex; gap: 0.07in; align-items: center; }
+.annual .al { font-size: 10pt; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.annual .box { flex: 1; height: 0.36in; }
+
+/* Section 3 + 4 */
+.split { display: grid; grid-template-columns: 1fr 2.55in; gap: 0.22in; align-items: start; }
+.opt { font-size: 9pt; font-weight: 800; color: var(--blue); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 0.06in; }
+.opt i { font-style: normal; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--muted); }
+.be-row { display: flex; align-items: center; gap: 0.06in; margin-top: 0.04in; }
+.be-row .t { font-size: 10pt; font-weight: 700; white-space: nowrap; }
+.be-row .t.m { font-weight: 500; color: var(--muted); font-size: 8.5pt; line-height: 1.2; }
+.be-row .t.m { font-weight: 500; color: var(--muted); font-size: 8.5pt; }
+.be-row .op { font-size: 13pt; }
+.be-row .box { height: 0.34in; flex: none; }
+.w1 { width: 0.9in; } .w2 { width: 0.7in; } .w3 { width: 0.55in; }
+.fixed { font-family: "Plus Jakarta Sans"; font-weight: 800; font-size: 12pt; color: var(--navy); white-space: nowrap; }
+.ans { font-size: 10pt; font-weight: 700; color: var(--green); white-space: nowrap; }
+
+.ltv { border: 1.2px dashed var(--field); border-radius: 0.12in; padding: 0.1in 0.13in 0.1in; }
+.ltv h3 { font-size: 11pt; white-space: nowrap; font-weight: 800; color: var(--navy); line-height: 1.15; }
+.ltv .lt { font-size: 8.5pt; color: var(--muted); margin-top: 0.02in; }
+.ltv .f { height: 0.32in; }
+.ltv .f label { font-size: 8.8pt; }
+
+/* Services */
+.svc-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.09in; margin-top: 0.07in; }
+.svc { background: var(--tint); border-radius: 0.1in; padding: 0.07in 0.09in 0.08in; }
+.svc b { display: flex; align-items: center; font-family: "Plus Jakarta Sans"; font-weight: 800; font-size: 10pt; color: var(--navy); white-space: nowrap; }
+.svc span { display: block; font-size: 8.5pt; color: var(--muted); line-height: 1.28; margin-top: 0.03in; }
+
+.b-foot { margin-top: 0.14in; padding-top: 0.13in; padding-bottom: calc(0.2in + var(--bleed)); margin-bottom: calc(-0.13in - var(--bleed)); display: flex; align-items: center; gap: 0.2in; }
+body.mode-office .b-foot { margin-bottom: 0; padding-top: 0.1in; padding-bottom: 0.1in; }
+.b-foot .qr { width: 0.78in; height: 0.78in; }
+.b-foot .tx { flex: 1; }
+.b-foot h2 { font-size: 15.5pt; font-weight: 800; line-height: 1.12; color: var(--hero-fg); }
+.b-foot h2 em { font-style: normal; color: var(--hero-accent); display: block; }
+.b-foot p { font-size: 9.5pt; color: var(--hero-sub); margin-top: 0.03in; }
+.b-foot .ct { text-align: right; font-size: 9.5pt; color: var(--hero-sub); line-height: 1.4; flex: none; }
+.b-foot .ct b { color: var(--hero-fg); font-size: 13pt; font-family: "Plus Jakarta Sans"; font-weight: 800; display: block; }
+
+/* Competitor comparison table (handwritten) */
+.meta { display: grid; grid-template-columns: 1.3fr 0.7fr 1.6fr; column-gap: 0.22in; margin-top: 0.02in; }
+.cmp { width: 100%; border-collapse: collapse; margin-top: 0.08in; table-layout: fixed; }
+.cmp col.c-rank { width: 0.55in; } .cmp col.c-biz { width: 2.15in; } .cmp col.c-n { width: 0.7in; } .cmp col.c-n2 { width: 0.92in; }
+.cmp th { font-family: "Plus Jakarta Sans"; font-weight: 800; font-size: 9pt; color: var(--navy); text-align: center; line-height: 1.1; padding: 0 0.03in 0.06in; vertical-align: bottom; border-bottom: 2px solid var(--navy); }
+.cmp th small { font-family: "Inter"; font-weight: 500; font-size: 8.5pt; color: var(--muted); }
+.cmp th.l, .cmp td.l { text-align: left; }
+.cmp td { height: 0.32in; border-bottom: 1px solid var(--field); border-left: 1px solid var(--line); text-align: center; font-size: 10.5pt; color: var(--navy); padding: 0 0.06in; }
+.cmp td:first-child { border-left: 0; }
+.cmp tr.kw td { height: 0.33in; border-left: 0; border-bottom: 1px solid var(--field); background: var(--tint); padding: 0 0.1in; text-align: left; vertical-align: bottom; padding-bottom: 0.05in; }
+.cmp .kwl { font-family: "Plus Jakarta Sans"; font-weight: 800; font-size: 10.5pt; color: var(--blue); margin-right: 0.1in; vertical-align: bottom; }
+.cmp .kwline { display: inline-block; width: 3.6in; border-bottom: 1px solid var(--field); height: 0.2in; vertical-align: bottom; }
+.cmp tr.you td { background: #fff6ee; }
+.cmp .yl { font-size: 9.5pt; font-weight: 700; color: var(--orange-deep); }
+.cmp .hash { color: var(--muted); font-weight: 700; display: inline-block; width: 100%; text-align: left; }
+.cmp tr.last td { border-bottom: 1.5px solid var(--navy); }
+.gaps .f { height: 0.32in; }
+
+.chart { margin-top: 0.08in; }
+.chart-t { font-size: 9pt; font-weight: 700; color: var(--ink); margin-bottom: 0.04in; display: flex; justify-content: space-between; align-items: center; }
+.chart-t .lg { font-weight: 500; font-size: 8.5pt; color: var(--muted); white-space: nowrap; }
+.chart-t .lg i { display: inline-block; width: 0.16in; height: 0.03in; border-radius: 0.015in; margin: 0 0.04in 0 0.1in; vertical-align: -0.005in; }
+.chart-t .lg i.b4 { background: #9fb0c6; } .chart-t .lg i.af { background: #02487e; }
+.chart .spark { display: block; width: 100%; height: auto; }
+.case .ctx b { color: var(--blue); font-weight: 800; }
+
+/* Skinner & Son: four tiles, each with its own before/after line */
+.case.sk { margin-top: 0.08in; padding: 0.11in 0.16in 0.09in; }
+.case.sk .who span { font-size: 9pt; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr) 1.25in; gap: 0.12in; margin-top: 0.09in; }
+.tile { background: var(--tint); border-radius: 0.09in; padding: 0.07in 0.09in 0.06in; }
+.tile .tl { font-size: 9pt; font-weight: 700; color: var(--ink); line-height: 1.15; white-space: nowrap; }
+.tile .tvr { display: flex; align-items: baseline; justify-content: space-between; gap: 0.05in; margin-top: 0.01in; }
+.tile .tv { font-family: "Plus Jakarta Sans"; font-weight: 800; color: var(--green); font-size: 19pt; line-height: 1.05; }
+.tile .tn { font-size: 9pt; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.tile .spark { display: block; width: 100%; height: auto; margin-top: 0.04in; }
+.tile.zero { background: #ecfdf3; display: flex; flex-direction: column; }
+.tile.zero .tn { font-weight: 500; line-height: 1.25; margin-top: 0.03in; white-space: normal; }
+.skfoot { margin-top: 0.06in; display: flex; justify-content: space-between; align-items: baseline; gap: 0.15in; }
+.skfoot .lg { font-size: 8.5pt; color: var(--muted); white-space: nowrap; }
+.skfoot .lg i { display: inline-block; width: 0.16in; height: 0.03in; border-radius: 0.015in; margin: 0 0.05in 0 0; vertical-align: 0.02in; }
+.skfoot .lg i.af { margin-left: 0.12in; }
+.skfoot .lg i.b4 { background: #9fb0c6; } .skfoot .lg i.af { background: #02487e; }
+.skfoot .lg em { font-style: normal; margin-left: 0.05in; }
+.case.sk .quote { margin-top: 0; white-space: nowrap; }
+/* Thorough Plumbing: one compact row */
+.case.strip { margin-top: 0.08in; padding: 0.08in 0.16in; display: grid; grid-template-columns: auto repeat(3, auto); justify-content: space-between; align-items: center; column-gap: 0.22in; }
+.who2 { white-space: nowrap; }
+.who2 b { display: inline; font-family: "Plus Jakarta Sans"; font-weight: 800; font-size: 11.5pt; color: var(--navy); line-height: 1.1; }
+.who2 span { font-size: 9pt; color: var(--blue); font-weight: 700; margin-left: 0.06in; }
+.st { white-space: nowrap; }
+.st b { font-family: "Plus Jakarta Sans"; font-weight: 800; font-size: 15pt; color: var(--green); margin-right: 0.06in; white-space: nowrap; }
+.st span { font-size: 9pt; color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body class="mode-print">
+
+<!-- ======================= PAGE 1: FRONT ======================= -->
+<section class="page front">
+ <div class="trim">
+
+
+
+  <div class="band hero">
+  <header class="f-head">
+    <span class="chip"><img src="assets/oncall-local-logo.png" alt="OnCall Local"></span>
+    <div class="loc"><b>Based in Allen, Texas</b>Local businesses helping local businesses</div>
+  </header>
+    <div class="eyebrow">For Allen-area business owners</div>
+    <h1>Your Next Customer Is Searching Google Right Now.<span class="q">Will they find you, or a competitor?</span></h1>
+    <p>When nearby customers search Google or Google Maps, they pick from the businesses they see. <b>Show up more often, and you get more chances to be called, visited and chosen.</b></p>
+  </div>
+
+  <div class="benefits">
+    <div class="benefit">
+      <div class="bt"><svg class="ico" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><h3>Get found by more local customers</h3></div>
+      <p>Show up when people nearby search.</p>
+    </div>
+    <div class="benefit">
+      <div class="bt"><svg class="ico" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><h3>More calls and appointments</h3></div>
+      <p>Easy to call or book you from Google.</p>
+    </div>
+    <div class="benefit">
+      <div class="bt"><svg class="ico" viewBox="0 0 24 24"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/></svg><h3>More walk-ins and sales</h3></div>
+      <p>Directions right to your door.</p>
+    </div>
+    <div class="benefit">
+      <div class="bt"><svg class="ico" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><h3>Earn trust before they walk in</h3></div>
+      <p>Fresh photos, accurate info, real reviews.</p>
+    </div>
+  </div>
+
+  <div class="proof">
+    <h2 class="sec-title">Real Results for Real Local Businesses</h2>
+    <div class="case sk">
+      <div class="who"><b>Skinner &amp; Son</b><span>Goodyear, AZ &middot; last 6 months with OnCall Local vs. the 6 months before</span></div>
+      <div class="tiles">
+        <div class="tile"><div class="tl">Phone calls</div><div class="tvr"><div class="tv">+35%</div><div class="tn">78 &rarr; 105</div></div><!--chart:calls:start--><svg class="spark" viewBox="0 0 200 56" role="img" aria-label="calls: 45-day average, previous 6 months grey, last 6 months blue"><line x1="0" y1="54" x2="200" y2="54" stroke="#94a3b8" stroke-width="0.8"/><path d="M100.0,33.2 C100.5,33.4 102.1,34.1 103.3,34.5 C104.5,34.9 105.8,34.5 107.1,35.7 C108.4,36.9 109.7,43.6 110.9,41.8 C112.2,40.0 113.5,28.2 114.8,24.7 C116.0,21.2 117.3,21.8 118.6,21.0 C119.9,20.2 121.1,20.2 122.4,19.8 C123.7,19.4 125.0,19.6 126.2,18.6 C127.5,17.6 128.8,15.7 130.1,13.7 C131.3,11.7 132.6,7.2 133.9,6.4 C135.2,5.6 136.4,6.8 137.7,8.8 C139.0,10.9 140.3,17.8 141.5,18.6 C142.8,19.4 144.1,14.5 145.4,13.7 C146.6,12.9 147.9,13.5 149.2,13.7 C150.5,13.9 151.7,15.1 153.0,14.9 C154.3,14.7 155.6,12.7 156.8,12.5 C158.1,12.3 159.4,13.3 160.7,13.7 C161.9,14.1 163.2,14.9 164.5,14.9 C165.8,14.9 167.0,13.1 168.3,13.7 C169.6,14.3 170.9,17.2 172.1,18.6 C173.4,20.0 174.7,21.2 176.0,22.3 C177.2,23.3 178.5,23.7 179.8,24.7 C181.1,25.7 182.3,28.2 183.6,28.4 C184.9,28.6 186.2,26.6 187.4,25.9 C188.7,25.3 190.0,23.5 191.3,24.4 C192.5,25.4 193.8,31.5 195.1,31.7 C196.4,31.8 198.1,26.1 198.9,25.4 C199.7,24.8 199.8,27.3 200.0,27.7 L200.0,54 L100.0,54 Z" fill="#02487e" fill-opacity="0.12"/><path d="M0.0,27.7 C0.6,27.5 2.6,26.1 3.8,26.5 C5.1,26.9 6.4,29.0 7.7,30.2 C8.9,31.5 10.2,35.1 11.5,34.0 C12.8,32.9 14.0,24.4 15.3,23.5 C16.6,22.5 17.9,27.3 19.1,28.4 C20.4,29.4 21.7,29.0 23.0,29.6 C24.2,30.2 25.5,31.4 26.8,32.0 C28.1,32.6 29.3,33.4 30.6,33.2 C31.9,33.0 33.2,29.8 34.4,30.8 C35.7,31.8 37.0,37.9 38.3,39.3 C39.5,40.8 40.8,40.6 42.1,39.3 C43.4,38.1 44.6,33.9 45.9,32.0 C47.2,30.2 48.5,29.0 49.7,28.4 C51.0,27.7 52.3,29.2 53.6,28.4 C54.8,27.5 56.1,24.3 57.4,23.5 C58.7,22.7 59.9,23.7 61.2,23.5 C62.5,23.3 63.8,22.1 65.0,22.3 C66.3,22.5 67.6,23.1 68.9,24.7 C70.1,26.3 71.4,30.8 72.7,32.0 C74.0,33.2 75.2,31.6 76.5,32.0 C77.8,32.4 79.1,35.1 80.3,34.5 C81.6,33.9 82.9,28.4 84.2,28.4 C85.4,28.4 86.7,33.4 88.0,34.5 C89.3,35.5 90.5,34.9 91.8,34.5 C93.1,34.1 94.4,32.2 95.6,32.0 C96.9,31.8 98.7,33.0 99.5,33.2 C100.2,33.4 99.9,33.2 100.0,33.2" fill="none" stroke="#9fb0c6" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><path d="M100.0,33.2 C100.5,33.4 102.1,34.1 103.3,34.5 C104.5,34.9 105.8,34.5 107.1,35.7 C108.4,36.9 109.7,43.6 110.9,41.8 C112.2,40.0 113.5,28.2 114.8,24.7 C116.0,21.2 117.3,21.8 118.6,21.0 C119.9,20.2 121.1,20.2 122.4,19.8 C123.7,19.4 125.0,19.6 126.2,18.6 C127.5,17.6 128.8,15.7 130.1,13.7 C131.3,11.7 132.6,7.2 133.9,6.4 C135.2,5.6 136.4,6.8 137.7,8.8 C139.0,10.9 140.3,17.8 141.5,18.6 C142.8,19.4 144.1,14.5 145.4,13.7 C146.6,12.9 147.9,13.5 149.2,13.7 C150.5,13.9 151.7,15.1 153.0,14.9 C154.3,14.7 155.6,12.7 156.8,12.5 C158.1,12.3 159.4,13.3 160.7,13.7 C161.9,14.1 163.2,14.9 164.5,14.9 C165.8,14.9 167.0,13.1 168.3,13.7 C169.6,14.3 170.9,17.2 172.1,18.6 C173.4,20.0 174.7,21.2 176.0,22.3 C177.2,23.3 178.5,23.7 179.8,24.7 C181.1,25.7 182.3,28.2 183.6,28.4 C184.9,28.6 186.2,26.6 187.4,25.9 C188.7,25.3 190.0,23.5 191.3,24.4 C192.5,25.4 193.8,31.5 195.1,31.7 C196.4,31.8 198.1,26.1 198.9,25.4 C199.7,24.8 199.8,27.3 200.0,27.7" fill="none" stroke="#02487e" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><line x1="100.0" y1="4" x2="100.0" y2="54" stroke="#e2600f" stroke-width="1" stroke-dasharray="2.5 2"/></svg><!--chart:calls:end--></div>
+        <div class="tile"><div class="tl">Website clicks</div><div class="tvr"><div class="tv">+55%</div><div class="tn">229 &rarr; 354</div></div><!--chart:web:start--><svg class="spark" viewBox="0 0 200 56" role="img" aria-label="web: 45-day average, previous 6 months grey, last 6 months blue"><line x1="0" y1="54" x2="200" y2="54" stroke="#94a3b8" stroke-width="0.8"/><path d="M100.0,27.9 C100.5,27.4 102.1,24.8 103.3,24.9 C104.5,25.1 105.8,28.2 107.1,28.7 C108.4,29.3 109.7,28.5 110.9,28.3 C112.2,28.1 113.5,27.8 114.8,27.5 C116.0,27.1 117.3,27.5 118.6,26.2 C119.9,24.9 121.1,20.3 122.4,19.5 C123.7,18.6 125.0,21.4 126.2,21.2 C127.5,20.9 128.8,18.6 130.1,17.8 C131.3,16.9 132.6,17.2 133.9,16.1 C135.2,15.0 136.4,11.7 137.7,11.0 C139.0,10.4 140.3,11.8 141.5,12.3 C142.8,12.8 144.1,13.7 145.4,14.0 C146.6,14.3 147.9,14.0 149.2,14.0 C150.5,14.0 151.7,13.6 153.0,14.0 C154.3,14.4 155.6,15.8 156.8,16.5 C158.1,17.2 159.4,17.9 160.7,18.2 C161.9,18.6 163.2,19.2 164.5,18.6 C165.8,18.1 167.0,15.7 168.3,14.8 C169.6,14.0 170.9,13.6 172.1,13.6 C173.4,13.5 174.7,14.8 176.0,14.4 C177.2,14.1 178.5,12.7 179.8,11.5 C181.1,10.3 182.3,8.0 183.6,7.3 C184.9,6.5 186.2,7.0 187.4,6.8 C188.7,6.7 190.0,6.1 191.3,6.4 C192.5,6.6 193.8,7.5 195.1,8.4 C196.4,9.3 198.1,11.1 198.9,11.6 C199.7,12.0 199.8,11.2 200.0,11.2 L200.0,54 L100.0,54 Z" fill="#02487e" fill-opacity="0.12"/><path d="M0.0,38.3 C0.6,38.6 2.6,39.6 3.8,40.1 C5.1,40.6 6.4,41.5 7.7,41.2 C8.9,40.9 10.2,39.3 11.5,38.5 C12.8,37.7 14.0,36.7 15.3,36.3 C16.6,35.9 17.9,36.1 19.1,36.3 C20.4,36.5 21.7,37.9 23.0,37.6 C24.2,37.3 25.5,35.9 26.8,34.6 C28.1,33.4 29.3,30.8 30.6,30.0 C31.9,29.2 33.2,29.2 34.4,29.6 C35.7,30.0 37.0,32.4 38.3,32.5 C39.5,32.7 40.8,31.0 42.1,30.4 C43.4,29.8 44.6,29.9 45.9,28.7 C47.2,27.5 48.5,23.8 49.7,23.3 C51.0,22.7 52.3,24.9 53.6,25.4 C54.8,25.8 56.1,26.0 57.4,25.8 C58.7,25.6 59.9,24.4 61.2,24.1 C62.5,23.8 63.8,24.0 65.0,24.1 C66.3,24.2 67.6,24.2 68.9,24.9 C70.1,25.6 71.4,27.9 72.7,28.3 C74.0,28.7 75.2,28.2 76.5,27.5 C77.8,26.8 79.1,24.9 80.3,24.1 C81.6,23.3 82.9,22.3 84.2,22.8 C85.4,23.3 86.7,26.5 88.0,27.0 C89.3,27.6 90.5,26.5 91.8,26.2 C93.1,25.9 94.4,25.4 95.6,25.4 C96.9,25.4 98.7,25.8 99.5,26.2 C100.2,26.6 99.9,27.6 100.0,27.9" fill="none" stroke="#9fb0c6" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><path d="M100.0,27.9 C100.5,27.4 102.1,24.8 103.3,24.9 C104.5,25.1 105.8,28.2 107.1,28.7 C108.4,29.3 109.7,28.5 110.9,28.3 C112.2,28.1 113.5,27.8 114.8,27.5 C116.0,27.1 117.3,27.5 118.6,26.2 C119.9,24.9 121.1,20.3 122.4,19.5 C123.7,18.6 125.0,21.4 126.2,21.2 C127.5,20.9 128.8,18.6 130.1,17.8 C131.3,16.9 132.6,17.2 133.9,16.1 C135.2,15.0 136.4,11.7 137.7,11.0 C139.0,10.4 140.3,11.8 141.5,12.3 C142.8,12.8 144.1,13.7 145.4,14.0 C146.6,14.3 147.9,14.0 149.2,14.0 C150.5,14.0 151.7,13.6 153.0,14.0 C154.3,14.4 155.6,15.8 156.8,16.5 C158.1,17.2 159.4,17.9 160.7,18.2 C161.9,18.6 163.2,19.2 164.5,18.6 C165.8,18.1 167.0,15.7 168.3,14.8 C169.6,14.0 170.9,13.6 172.1,13.6 C173.4,13.5 174.7,14.8 176.0,14.4 C177.2,14.1 178.5,12.7 179.8,11.5 C181.1,10.3 182.3,8.0 183.6,7.3 C184.9,6.5 186.2,7.0 187.4,6.8 C188.7,6.7 190.0,6.1 191.3,6.4 C192.5,6.6 193.8,7.5 195.1,8.4 C196.4,9.3 198.1,11.1 198.9,11.6 C199.7,12.0 199.8,11.2 200.0,11.2" fill="none" stroke="#02487e" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><line x1="100.0" y1="4" x2="100.0" y2="54" stroke="#e2600f" stroke-width="1" stroke-dasharray="2.5 2"/></svg><!--chart:web:end--></div>
+        <div class="tile"><div class="tl">Views on Google Search</div><div class="tvr"><div class="tv">+73%</div><div class="tn">1,377 &rarr; 2,380</div></div><!--chart:views:start--><svg class="spark" viewBox="0 0 200 56" role="img" aria-label="views: 45-day average, previous 6 months grey, last 6 months blue"><line x1="0" y1="54" x2="200" y2="54" stroke="#94a3b8" stroke-width="0.8"/><path d="M100.0,37.9 C100.5,37.9 102.1,37.8 103.3,37.8 C104.5,37.8 105.8,37.8 107.1,37.9 C108.4,38.0 109.7,38.2 110.9,38.2 C112.2,38.2 113.5,38.0 114.8,37.9 C116.0,37.9 117.3,38.0 118.6,37.9 C119.9,37.8 121.1,37.6 122.4,37.4 C123.7,37.2 125.0,37.3 126.2,36.9 C127.5,36.6 128.8,36.0 130.1,35.3 C131.3,34.7 132.6,33.9 133.9,33.1 C135.2,32.4 136.4,31.8 137.7,30.7 C139.0,29.7 140.3,27.8 141.5,26.8 C142.8,25.7 144.1,24.9 145.4,24.4 C146.6,23.9 147.9,24.0 149.2,23.7 C150.5,23.4 151.7,22.9 153.0,22.8 C154.3,22.6 155.6,23.1 156.8,22.8 C158.1,22.6 159.4,21.2 160.7,21.1 C161.9,21.1 163.2,22.5 164.5,22.6 C165.8,22.7 167.0,21.7 168.3,21.6 C169.6,21.5 170.9,22.2 172.1,21.9 C173.4,21.5 174.7,20.6 176.0,19.7 C177.2,18.8 178.5,17.5 179.8,16.5 C181.1,15.5 182.3,14.6 183.6,13.6 C184.9,12.7 186.2,11.3 187.4,11.0 C188.7,10.7 190.0,12.2 191.3,11.9 C192.5,11.6 193.8,10.1 195.1,9.2 C196.4,8.2 198.1,6.8 198.9,6.4 C199.7,6.0 199.8,6.6 200.0,6.7 L200.0,54 L100.0,54 Z" fill="#02487e" fill-opacity="0.12"/><path d="M0.0,38.0 C0.6,38.0 2.6,38.1 3.8,38.3 C5.1,38.5 6.4,39.0 7.7,39.1 C8.9,39.2 10.2,39.4 11.5,38.9 C12.8,38.5 14.0,36.8 15.3,36.3 C16.6,35.9 17.9,36.3 19.1,36.5 C20.4,36.7 21.7,37.5 23.0,37.6 C24.2,37.7 25.5,37.1 26.8,37.1 C28.1,37.1 29.3,37.5 30.6,37.6 C31.9,37.7 33.2,37.6 34.4,37.7 C35.7,37.9 37.0,38.0 38.3,38.4 C39.5,38.9 40.8,40.1 42.1,40.4 C43.4,40.7 44.6,40.3 45.9,40.2 C47.2,40.2 48.5,40.1 49.7,40.0 C51.0,39.8 52.3,39.7 53.6,39.5 C54.8,39.2 56.1,38.7 57.4,38.4 C58.7,38.0 59.9,37.7 61.2,37.5 C62.5,37.2 63.8,37.0 65.0,36.8 C66.3,36.6 67.6,36.5 68.9,36.3 C70.1,36.0 71.4,35.4 72.7,35.1 C74.0,34.9 75.2,34.7 76.5,34.7 C77.8,34.7 79.1,34.9 80.3,35.1 C81.6,35.3 82.9,35.5 84.2,35.8 C85.4,36.1 86.7,36.6 88.0,36.8 C89.3,37.0 90.5,36.9 91.8,36.9 C93.1,36.9 94.4,36.7 95.6,36.8 C96.9,36.9 98.7,37.5 99.5,37.6 C100.2,37.8 99.9,37.9 100.0,37.9" fill="none" stroke="#9fb0c6" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><path d="M100.0,37.9 C100.5,37.9 102.1,37.8 103.3,37.8 C104.5,37.8 105.8,37.8 107.1,37.9 C108.4,38.0 109.7,38.2 110.9,38.2 C112.2,38.2 113.5,38.0 114.8,37.9 C116.0,37.9 117.3,38.0 118.6,37.9 C119.9,37.8 121.1,37.6 122.4,37.4 C123.7,37.2 125.0,37.3 126.2,36.9 C127.5,36.6 128.8,36.0 130.1,35.3 C131.3,34.7 132.6,33.9 133.9,33.1 C135.2,32.4 136.4,31.8 137.7,30.7 C139.0,29.7 140.3,27.8 141.5,26.8 C142.8,25.7 144.1,24.9 145.4,24.4 C146.6,23.9 147.9,24.0 149.2,23.7 C150.5,23.4 151.7,22.9 153.0,22.8 C154.3,22.6 155.6,23.1 156.8,22.8 C158.1,22.6 159.4,21.2 160.7,21.1 C161.9,21.1 163.2,22.5 164.5,22.6 C165.8,22.7 167.0,21.7 168.3,21.6 C169.6,21.5 170.9,22.2 172.1,21.9 C173.4,21.5 174.7,20.6 176.0,19.7 C177.2,18.8 178.5,17.5 179.8,16.5 C181.1,15.5 182.3,14.6 183.6,13.6 C184.9,12.7 186.2,11.3 187.4,11.0 C188.7,10.7 190.0,12.2 191.3,11.9 C192.5,11.6 193.8,10.1 195.1,9.2 C196.4,8.2 198.1,6.8 198.9,6.4 C199.7,6.0 199.8,6.6 200.0,6.7" fill="none" stroke="#02487e" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><line x1="100.0" y1="4" x2="100.0" y2="54" stroke="#e2600f" stroke-width="1" stroke-dasharray="2.5 2"/></svg><!--chart:views:end--></div>
+        <div class="tile zero"><div class="tl">Ad spend added</div><div class="tv">$0</div><div class="tn">More calls without buying ads.</div></div>
+      </div>
+      <div class="skfoot">
+        <span class="lg"><i class="b4"></i>Before <i class="af"></i>With OnCall Local</span>
+        <span class="quote">&ldquo;Chris at On Call has been fantastic to work with!&rdquo; <span>Chris Skinner Sr., Owner</span></span>
+      </div>
+    </div>
+    <div class="case strip">
+      <div class="who2"><b>Thorough Plumbing</b><span>Allen, TX</span></div>
+      <div class="st"><b>55 &rarr; 99</b><span>calls a month</span></div>
+      <div class="st"><b>0 &rarr; 12</b><span>top-3 map spots</span></div>
+      <div class="st"><b>$0</b><span>added ad spend</span></div>
+    </div>
+    <p class="fine">Past client results, not a forecast for your business. Chart lines are 45-day averages. Results vary by market, competition and starting point. Calls and clicks counted by Google are not confirmed sales. OnCall Local is not affiliated with or endorsed by Google.</p>
+  </div>
+
+  <div class="offer">
+    <div class="price">
+      <h3>Simple, clear pricing</h3>
+      <div class="row"><b>$699</b><span>one-time setup</span></div>
+      <div class="row"><b>$499</b><span>per month</span></div>
+      <div class="incl">Ongoing Google Business Profile optimization and management. We do the work. You run your business.</div>
+      <div class="terms">Month-to-month.<br>No long-term contract.</div>
+    </div>
+    <div class="cta">
+      <div class="l">
+        <span class="tag">No cost. No obligation.</span>
+        <h2>Get Your FREE Google Visibility Audit</h2>
+        <ul>
+          <li><span class="chk-ico"></span>How visible your business is on Google</li>
+          <li><span class="chk-ico"></span>How you compare with nearby competitors</li>
+          <li><span class="chk-ico"></span>Where you have room to grow</li>
+        </ul>
+      </div>
+      <div class="r">
+        <img class="qr" src="assets/qr-audit.svg" alt="QR code to the free Google visibility audit">
+        <span>Scan to start<br>your free audit</span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="f-foot">
+    <span><b>OnCall Local</b><span class="sep">|</span>450 Century Blvd #250, Allen, TX 75013</span>
+    <span><b>972-608-3131</b><span class="sep">|</span>info@oncalllocal.com<span class="sep">|</span><b>oncalllocal.com</b></span>
+  </footer>
+
+ </div>
+</section>
+
+<!-- ======================= PAGE 2: BACK ======================= -->
+<section class="page back">
+ <div class="trim">
+
+  <header class="b-head">
+    <img src="assets/oncall-local-logo.png" alt="OnCall Local">
+    <div class="t"><b>Your Google Visibility Snapshot</b><span>Let&rsquo;s look at your Google results together.</span></div>
+  </header>
+
+  <!-- 1. Who shows up: 3 keywords x (you + top 3 in the map pack) -->
+  <div class="sec">
+    <div class="sh"><div class="num">1</div><h2>Who Shows Up When Customers Search?</h2></div>
+    <div class="meta">
+      <div class="f"><label>Business</label><div class="ln"></div></div>
+      <div class="f"><label>Date</label><div class="ln"></div></div>
+      <div class="f wide"><label>Searched from</label><div class="ln"></div></div>
+    </div>
+    <table class="cmp">
+      <colgroup><col class="c-rank"><col class="c-biz"><col class="c-n"><col class="c-n"><col class="c-n2"><col class="c-n"><col class="c-n"><col class="c-n"></colgroup>
+      <thead><tr>
+        <th>Rank</th><th class="l">Business</th><th>Rating</th><th>Reviews</th><th>New reviews<br><small>last 90 days</small></th><th>Photos</th><th>Posts<br><small>last 90 days</small></th><th>Miles<br><small>away</small></th>
+      </tr></thead>
+      <tbody>
+        <tr class="kw"><td colspan="8"><span class="kwl">Keyword 1</span><span class="kwline"></span></td></tr>
+        <tr class="you"><td><span class="hash">#</span></td><td class="l"><span class="yl">Your business</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td><b>1</b></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td><b>2</b></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr class="last"><td><b>3</b></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr class="kw"><td colspan="8"><span class="kwl">Keyword 2</span><span class="kwline"></span></td></tr>
+        <tr class="you"><td><span class="hash">#</span></td><td class="l"><span class="yl">Your business</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td><b>1</b></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td><b>2</b></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr class="last"><td><b>3</b></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr class="kw"><td colspan="8"><span class="kwl">Keyword 3</span><span class="kwline"></span></td></tr>
+        <tr class="you"><td><span class="hash">#</span></td><td class="l"><span class="yl">Your business</span></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td><b>1</b></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td><b>2</b></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr class="last"><td><b>3</b></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      </tbody>
+    </table>
+    <p class="note" style="margin-top:0.06in">Rank: write 30+ if youRank: write 20+ if you don&rsquo;t show up.rsquo;re not in the top 30. If you&rsquo;re already in the top 3, circle your row. Miles away: distance from where the search was made. Photos: write 30+ for 30 or more. Results change with location and time.</p>
+  </div>
+
+  <!-- 2. Gaps -->
+  <div class="sec gaps">
+    <div class="sh"><div class="num">2</div><h2>Your Biggest Gaps vs. the Top 3</h2></div>
+    <div class="f"><div class="ln"></div></div>
+    <div class="f"><div class="ln"></div></div>
+  </div>
+
+  <!-- Services -->
+  <div class="sec">
+    <div class="sh"><h2>We Keep Your Google Profile Working for You</h2><span class="hint">Most businesses see a real lift in 4 to 6 months.</span></div>
+    <div class="svc-grid">
+      <div class="svc"><b><span class="chk-ico"></span>Stay Visible</b><span>Full profile setup plus ongoing tune-ups.</span></div>
+      <div class="svc"><b><span class="chk-ico"></span>Stay Active</b><span>Posts, photos and updates that show you&rsquo;re open.</span></div>
+      <div class="svc"><b><span class="chk-ico"></span>Stay Accurate</b><span>Same name, address and phone on supported directories.</span></div>
+      <div class="svc"><b><span class="chk-ico"></span>Build Trust</b><span>Easy review requests, plus replies to reviews.</span></div>
+      <div class="svc"><b><span class="chk-ico"></span>Track Progress</b><span>We monitor visibility and results, then keep improving.</span></div>
+    </div>
+    
+  </div>
+
+  <div class="band b-foot">
+    <img class="qr" src="assets/qr-audit.svg" alt="QR code to the free Google visibility audit">
+    <div class="tx">
+      <h2>Want the full picture?<em>Get Your FREE Google Visibility Audit</em></h2>
+      <p>Scan the code, or call and we&rsquo;ll walk you through it.</p>
+    </div>
+    <div class="ct"><b>972-608-3131</b>info@oncalllocal.com<br>oncalllocal.com</div>
+  </div>
+
+ </div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,13 @@
+# Live Worker: https://oncall-calculator.chris-ece.workers.dev
+# Cloudflare Workers Builds runs `npm run build` then `npx wrangler deploy` on every push to main.
+# Secrets (SERPAPI_KEY, SERPER_KEY, ACCESS_PIN) live in Cloudflare, not here; deploys keep them.
+name = "oncall-calculator"
+main = "dist/worker.js"
+compatibility_date = "2026-12-02"
+workers_dev = true
+no_bundle = true   # build.mjs already bundles everything into dist/worker.js
+
+# Saved prospects, History pulls and the 7-day search caches.
+[[kv_namespaces]]
+binding = "PROSPECTS"
+id = "900abd0b4dc448ea8ea9cef0cfa0ab26"
