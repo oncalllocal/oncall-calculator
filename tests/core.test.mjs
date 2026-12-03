@@ -1,7 +1,7 @@
 // Unit tests for src/core.js.  Run: node --test tests/core.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { whenToIso, REPLY_MIN, toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
+import { bestCustomerSpot, whenToIso, REPLY_MIN, toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
   daysAgo, countRecent, replyRate, findGaps, parseMapsUrl, looksLikeUrl, normalizeUrl, gridPoints, scanSummary,
   rankColor, suggestKeywords, cidFromDataId, gbpUrl, cleanSuggestions, NICHE_KEYWORDS, stem, keywordCore, cityFromAddress, reviewMentions, extractPage, siteRelevance, sameSite, hostOf, keywordPlan, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, REVIEW_GOAL, reviewGoalLine } from "../src/core.js";
 
@@ -367,4 +367,15 @@ test("not replying to reviews is always a gap and always on the to-do list", () 
   assert.equal(wins.length, 3); assert.ok(wins.some(w => w.key === "replies"), "to-do list keeps replies: " + wins.map(w => w.key));
   assert.ok(!run({ replyPct: REPLY_MIN }).fixes.some(x => x.key === "replies"), "replying at the minimum, with top 3 lower, is no gap");
   assert.ok(!run({ replyPct: null }).fixes.some(x => x.key === "replies"), "unknown reply rate is never a gap");
+});
+
+test("bestCustomerSpot: picks the spot with the most homes within a mile, 1 to 5 mi out", () => {
+  const lat = 33.1031, lng = -96.6706, at = (mi, deg, homes) => ({ ...offsetPoint(lat, lng, mi, deg), homes, people: homes * 2.5 });
+  const r = bestCustomerSpot([at(3, 315, 4000), at(3.2, 320, 1000), at(2, 90, 3000), at(9, 0, 99999)], lat, lng);
+  assert.equal(r.dir, "northwest"); assert.equal(r.mi, 3); assert.equal(r.homes, 5000); assert.equal(r.people, 12500);
+  assert.equal(r.byDir.length, 8); assert.equal(r.byDir[1].dir, "east");
+  assert.equal(bestCustomerSpot([at(9, 0, 500)], lat, lng), null, "nothing within reach");
+  assert.equal(bestCustomerSpot([], lat, lng), null);
+  const tie = bestCustomerSpot([at(1.5, 180, 100)], lat, lng); // both the 1 and 2 mile spots reach it; the closer one wins
+  assert.equal(tie.dir, "south"); assert.equal(tie.mi, 1);
 });

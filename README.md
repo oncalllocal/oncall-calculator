@@ -152,3 +152,8 @@ node tests/mock-server.mjs &     # fake SerpApi/Serper/websites on :8788
 npm run dev &                    # wrangler dev on :8787, fresh local storage, test keys from wrangler.test.toml
 python3 tests/e2e.py             # phone-size browser test (needs: pip install playwright; playwright install chromium)
 ```
+
+
+**Miles away: busiest area.** When "Miles away" is picked, the app recommends where a real customer most likely lives: of the spots 1 to 5 miles out in each of the 8 directions, the one with the most homes within a mile, from 2020 Census block groups (Census TIGERweb, free, no key). It fills in the distance and direction and shows the homes and people counted, plus the next two areas. The rep can still pick any other spot. Results are cached 180 days per location. Areas built after 2020 aren't counted.
+
+**Printing:** the Print button and the browser's own print or share menu both build the same 3 pages fresh (front, filled-in back, action plan).

@@ -13,7 +13,7 @@
 
 import qrcode from "qrcode-generator";
 import { parseLocal, findTarget, matchScore, normalizeUrl, parseMapsUrl, LINK_HOSTS, haversineMi,
-  countRecent, replyRate, WINDOW_DAYS, PHOTO_CAP, cleanSuggestions, whenToIso, keywordCore, extractPage, siteRelevance, sameSite, hostOf, hasAllStems } from "./core.js";
+  countRecent, replyRate, WINDOW_DAYS, PHOTO_CAP, cleanSuggestions, whenToIso, keywordCore, extractPage, siteRelevance, sameSite, hostOf, hasAllStems, bestCustomerSpot } from "./core.js";
 import PAGE_HTML from "./page.html";
 import CORE_SRC from "./core.js.txt";
 
@@ -54,6 +54,7 @@ export default {
         case "/api/details": out = await apiDetails(body, ctx); break;
         case "/api/rank": out = await apiRank(body, ctx); break;
         case "/api/geocode": out = await apiGeocode(body, env); break;
+        case "/api/spot": out = await apiSpot(body, env); break;
         case "/api/account": out = await apiAccount(ctx); break;
         case "/api/suggest": out = await apiSuggest(body, ctx); break;
         case "/api/web": out = await apiWeb(body, ctx); break;
@@ -387,6 +388,35 @@ async function apiGeocode(body, env) {
     if (r.ok) { const j = await r.json(); if (Array.isArray(j) && j[0]) return { lat: +j[0].lat, lng: +j[0].lon, label: j[0].display_name, source: "OpenStreetMap" }; }
   } catch (_) {}
   throw userErr("Couldn't find that address. Add the city and ZIP, or use your current location.", 404, "geocode");
+}
+
+// Most populated spot 1 to 5 miles from the business, from 2020 Census block groups (free, no key).
+const TIGER_BASE = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_Census2020/MapServer/8/query";
+async function censusBlocks(lat, lng, reachMi, env) {
+  const dLat = reachMi / 69, dLng = reachMi / (69 * Math.cos(lat * Math.PI / 180)), out = [];
+  for (let offset = 0, page = 0; page < 10; page++) {
+    const q = new URLSearchParams({ where: "1=1", geometry: [lng - dLng, lat - dLat, lng + dLng, lat + dLat].map(v => v.toFixed(5)).join(","),
+      geometryType: "esriGeometryEnvelope", inSR: "4326", spatialRel: "esriSpatialRelIntersects", outFields: "HU100,POP100,INTPTLAT,INTPTLON",
+      returnGeometry: "false", resultOffset: String(offset), resultRecordCount: "1000", f: "json" });
+    let j;
+    try { const r = await fetchT((env.TIGER_BASE || TIGER_BASE) + "?" + q, {}, 20000); j = r.ok ? await r.json() : null; } catch { j = null; }
+    if (!j || j.error || !Array.isArray(j.features)) throw userErr("Couldn't load Census data right now. Pick the direction yourself.", 502, "census");
+    for (const f of j.features) { const a = f.attributes || {}; out.push({ lat: parseFloat(a.INTPTLAT), lng: parseFloat(a.INTPTLON), homes: toInt(a.HU100) || 0, people: toInt(a.POP100) || 0 }); }
+    if (!j.exceededTransferLimit || !j.features.length) break;
+    offset += j.features.length;
+  }
+  return out;
+}
+async function apiSpot(body, env) {
+  const lat = num(body.lat), lng = num(body.lng);
+  if (lat === null || lng === null || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw userErr("Missing the business location.", 400, "input");
+  const maxMi = 5, radiusMi = 1, kv = env.PROSPECTS, key = `spot1:${lat.toFixed(3)},${lng.toFixed(3)}`;
+  if (kv) { const hit = await kv.get(key, "json").catch(() => null); if (hit) return { ...hit, cached: true }; }
+  const blocks = await censusBlocks(lat, lng, maxMi + radiusMi + 0.3, env);
+  const best = bestCustomerSpot(blocks, lat, lng, { maxMi, radiusMi });
+  const out = { best, blocks: blocks.length, source: "2020 Census", maxMi };
+  if (kv) await kv.put(key, JSON.stringify(out), { expirationTtl: 180 * 86400 }).catch(() => {});
+  return { ...out, cached: false };
 }
 
 // SerpApi account status (free; doesn't use a search).

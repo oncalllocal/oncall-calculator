@@ -39,6 +39,13 @@ http.createServer(async (req, res) => {
     if (u.pathname === "/site/shear/") return html(`<html><head><title>Shear Magic</title></head><body><h1>Shear Magic</h1><p>A family hair salon in Allen.</p><a href="/site/shear/contact/">Contact</a></body></html>`);
     res.writeHead(500); return res.end("down");
   }
+  if (u.pathname.startsWith("/tiger")) { // fake Census block groups: a dense pocket ~2 mi southeast of the business, a few homes elsewhere
+    stats.tiger = (stats.tiger || 0) + 1;
+    const bg = (dLat, dLng, hu, pop) => ({ attributes: { HU100: hu, POP100: pop, INTPTLAT: "+" + (CENTER.lat + dLat).toFixed(7), INTPTLON: (CENTER.lng + dLng).toFixed(7) } });
+    const all = [bg(-0.0205, 0.0245, 3000, 8100), bg(-0.0215, 0.026, 2500, 7000), bg(0.03, 0, 400, 1000), bg(0, -0.05, 300, 800), bg(0.3, 0.3, 9999, 9999)];
+    const off = +u.searchParams.get("resultOffset") || 0, n = 2; // tiny pages to exercise paging
+    return send(res, 200, { features: all.slice(off, off + n), ...(off + n < all.length ? { exceededTransferLimit: true } : {}) });
+  }
   if (u.pathname.startsWith("/geocoder/")) return send(res, 200, { result: { addressMatches: [{ matchedAddress: "100 MAIN ST, ALLEN, TX, 75013", coordinates: { x: CENTER.lng, y: CENTER.lat } }] } });
   if (u.pathname === "/short/hair") { res.writeHead(302, { location: "/short/hop2" }); return res.end(); }
   if (u.pathname === "/short/hop2") { res.writeHead(302, { location: "https://www.google.com/maps/place/Allen+Hair+Studio/@33.1029,-96.6710,17z/data=!4m6!3m5!1s0x0:0x100!8m2!3d33.1031!4d-96.6706" }); return res.end(); }

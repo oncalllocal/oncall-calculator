@@ -492,6 +492,27 @@ export function offsetPoint(lat, lng, miles, deg) {
   return { lat: +(p2 * 180 / Math.PI).toFixed(6), lng: +((((l2 * 180 / Math.PI) + 540) % 360) - 180).toFixed(6) };
 }
 
+/**
+ * Where a real customer most likely lives: of the spots 1 to `maxMi` miles out in each of the 8 directions,
+ * the one with the most homes (Census housing units) within `radiusMi`. Ties go to the closer spot.
+ * blocks: [{lat, lng, homes, people}] (Census block group interior points). Returns null when no homes are near.
+ */
+export function bestCustomerSpot(blocks, lat, lng, { maxMi = 5, radiusMi = 1, steps = [1, 2, 3, 4, 5] } = {}) {
+  const pts = (blocks || []).filter(b => b && Number.isFinite(b.lat) && Number.isFinite(b.lng) && b.homes > 0);
+  const spots = [];
+  for (const [dir, deg] of Object.entries(DIRECTIONS)) for (const mi of steps.filter(m => m <= maxMi)) {
+    const c = offsetPoint(lat, lng, mi, deg); let homes = 0, people = 0;
+    for (const b of pts) if (haversineMi(c, b) <= radiusMi) { homes += b.homes; people += b.people || 0; }
+    spots.push({ dir, mi, homes, people, lat: c.lat, lng: c.lng });
+  }
+  spots.sort((a, b) => b.homes - a.homes || a.mi - b.mi);
+  const best = spots[0];
+  if (!best || !best.homes) return null;
+  // Best spot per direction, so the rep can see the runner-up areas too.
+  const byDir = Object.keys(DIRECTIONS).map(d => spots.find(x => x.dir === d)).sort((a, b) => b.homes - a.homes || a.mi - b.mi);
+  return { ...best, radiusMi, byDir };
+}
+
 /* ---------------- keyword relevance: what each search is really about ---------------- */
 const KW_STOP = new Set(["near", "me", "best", "top", "in", "the", "a", "an", "for", "and", "of", "to", "my", "on", "at", "by", "with",
   "open", "now", "cheap", "affordable", "local", "nearby", "around", "area", "service", "services", "company", "companies", "co", "llc", "inc",

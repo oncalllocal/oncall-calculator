@@ -178,7 +178,19 @@ with sync_playwright() as p:
     m = pg.locator(".kwcard").nth(1).locator(".rtbl tbody tr").nth(1).locator("td[data-l='Reviews mention it']").inner_text()
     ok(m.strip().startswith("10 of 22"), f"old details refetched with 90-day review text (server cache, {stats()['total'] - s0} searches): {m!r}")
     # search as a customer 3 miles north
-    pg.click("#fromSeg button[data-v=away]"); pg.select_option("#awayMi", "3"); pg.select_option("#awayDir", "north")
+    pg.click("#fromSeg button[data-v=away]")
+    pg.wait_for_function("document.getElementById('awayPickMsg').textContent.includes('Busiest area')", timeout=20000)
+    ok(pg.input_value("#awayMi") == "2" and pg.input_value("#awayDir") == "southeast" and "2 mi southeast" in pg.inner_text("#awayPickMsg") and "5,500 homes" in pg.inner_text("#awayPickMsg"),
+       "Miles away recommends the busiest area within 5 mi: " + pg.inner_text("#awayPickMsg"))
+    call = lambda path, body: pg.evaluate("""async ([p, b]) => { const r = await fetch(p, { method: "POST", headers: { "content-type": "application/json", "x-access-pin": "2468" }, body: JSON.stringify(b) }); return { status: r.status, j: await r.json() }; }""", [path, body])
+    sp = call("/api/spot", {"lat": 33.1031, "lng": -96.6706})["j"]
+    ok(sp["best"]["dir"] == "southeast" and sp["best"]["mi"] == 2 and sp["blocks"] == 5 and sp["cached"] is True, f"spot endpoint pages Census data and caches: {json.dumps({k: sp[k] for k in ['blocks','cached']})}")
+    import urllib.request, urllib.error
+    try: urllib.request.urlopen(urllib.request.Request(BASE + "api/spot", data=b'{"lat":"x"}', headers={"content-type": "application/json", "x-access-pin": "2468"})); bad = 200
+    except urllib.error.HTTPError as he: bad = he.code
+    ok(bad == 400, "spot endpoint rejects a bad location")
+    pg.select_option("#awayMi", "3"); pg.select_option("#awayDir", "north")
+    ok("You picked a different spot" in pg.inner_text("#awayPickMsg"), "manual choice still allowed and noted")
     ok(pg.locator("#awayRow").is_visible(), "miles-away options shown")
     pg.click("#btnRun"); pg.wait_for_function("!document.getElementById('btnRun').disabled", timeout=90000)
     k1 = pg.locator(".kwcard").nth(0).inner_text()
@@ -196,6 +208,10 @@ with sync_playwright() as p:
     ok(all(x >= 0 for x in fits), f"every printed page's content fits on its page (spare px: {fits})")
     pg.pdf(path="/tmp/flyer_back_filled.pdf", format="Letter", print_background=True, prefer_css_page_size=True)
     pg.emulate_media(media="screen")
+    # printing from the browser menu (no Print button) still gets the same 3 pages
+    pg.wait_for_timeout(1600); pg.evaluate("document.getElementById('printSheet').innerHTML = ''; window.dispatchEvent(new Event('beforeprint')); 0")
+    ok(pg.locator("#printSheet .pp").count() == 3 and pg.locator("#printSheet .pplan .cta3").count() == 1 and pg.locator("#printSheet .pplan .goalp").count() == 1 and pg.locator("#printSheet .pplan ol.qw li").count() == 3,
+       "browser-menu print builds the same 3 pages, action plan included")
     import pymupdf
     d = pymupdf.open("/tmp/flyer_back_filled.pdf")
     ok(len(d) == 3, f"printout is exactly 3 pages (got {len(d)})")

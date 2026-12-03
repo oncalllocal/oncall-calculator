@@ -382,10 +382,11 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
     <input class="in hidden" id="customAddr" placeholder="Address, city, state" style="margin-top:8px">
     <div class="row hidden" id="awayRow" style="margin-top:8px">
       <div><label class="f" for="awayMi" style="margin-top:0">Customer lives</label>
-        <select class="in" id="awayMi"><option value="0.5">0.5 mi away</option><option value="1">1 mi away</option><option value="2">2 mi away</option><option value="3" selected>3 mi away</option><option value="5">5 mi away</option><option value="7">7 mi away</option><option value="10">10 mi away</option><option value="15">15 mi away</option></select></div>
+        <select class="in" id="awayMi"><option value="0.5">0.5 mi away</option><option value="1">1 mi away</option><option value="2">2 mi away</option><option value="3" selected>3 mi away</option><option value="4">4 mi away</option><option value="5">5 mi away</option><option value="7">7 mi away</option><option value="10">10 mi away</option><option value="15">15 mi away</option></select></div>
       <div><label class="f" for="awayDir" style="margin-top:0">In which direction</label>
         <select class="in" id="awayDir"><option value="north">north</option><option value="northeast">northeast</option><option value="east">east</option><option value="southeast">southeast</option><option value="south">south</option><option value="southwest">southwest</option><option value="west">west</option><option value="northwest">northwest</option></select></div>
     </div>
+    <div class="hidden" id="awayPick" style="margin-top:8px"><button class="btn ghost" id="btnAwayPick" type="button" style="width:auto;padding:8px 12px">Pick the busiest area within 5 mi</button><p class="note" id="awayPickMsg" aria-live="polite" style="margin-top:6px"></p></div>
     <p class="note hidden" id="awayNote" style="margin-top:6px">Searches as if a customer at home that far from the business were looking. "Miles away" in the table is measured from that spot.</p>
     <div class="row" style="margin-top:12px">
       <button class="btn or" id="btnRun" type="button">Run comparison</button>
@@ -543,6 +544,7 @@ function pickBiz(c, pin) {
   if (S.kwAuto || !S.keywords.some(k => String(k).trim())) { S.keywords = suggestKeywords(bizCats(S.business)); S.kwAuto = true; }
   $("picks").innerHTML = ""; $("q").value = ""; show("findMsg");
   saveDraft(); renderAll();
+  if (S.from === "away") pickAwaySpot();
   $("s2").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function renderBiz() {
@@ -605,15 +607,44 @@ function renderKwSuggest() {
     } catch (e) { btn.disabled = false; btn.textContent = "More ideas from Google (1 search)"; show("kwMsg", "err", e.message); }
   });
 }
-$("fromSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.from = b.dataset.v; saveDraft(); renderFrom(); });
+$("fromSeg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; S.from = b.dataset.v; saveDraft(); renderFrom();
+  if (S.from === "away" && S.business && (!S.awaySpot || S.awaySpot.biz !== bizKey(S.business))) pickAwaySpot(); // recommend once per business
+});
+$("btnAwayPick").addEventListener("click", () => pickAwaySpot(true));
+let awayTouch = 0;
+// The spot 1 to 5 miles out with the most homes within a mile (2020 Census): where a real customer most likely lives.
+async function pickAwaySpot(force) {
+  if (!S.business) return;
+  const touch = awayTouch, btn = $("btnAwayPick"); btn.disabled = true; $("awayPickMsg").textContent = "Checking where people live around the business";
+  try {
+    const b = await geocodeBiz();
+    const j = await api("/api/spot", { lat: b.lat, lng: b.lng });
+    if (!j.best) { $("awayPickMsg").textContent = "No homes found within 5 miles in the Census data. Pick the direction yourself."; return; }
+    const x = j.best;
+    S.awaySpot = { biz: bizKey(S.business), dir: x.dir, mi: x.mi, homes: x.homes, people: x.people, next: (x.byDir || []).slice(1, 3).map(d => ({ dir: d.dir, mi: d.mi, homes: d.homes })) };
+    if (force || touch === awayTouch) { S.awayMi = x.mi; S.awayDir = x.dir; } // don't undo a choice made while we looked
+    saveDraft(); btn.disabled = false; renderFrom();
+  } catch (e) { $("awayPickMsg").textContent = e.message; }
+  finally { btn.disabled = false; }
+}
+function awaySpotText() {
+  const a = S.awaySpot; if (!a || a.biz !== bizKey(S.business)) return "";
+  const n = v => Math.round(v / 100) * 100;
+  const using = +S.awayMi === a.mi && S.awayDir === a.dir;
+  return `Busiest area: ${a.mi} mi ${a.dir}, about ${n(a.homes).toLocaleString()} homes and ${n(a.people).toLocaleString()} people within a mile (2020 Census).` +
+    (a.next.length ? ` Next: ${a.next.map(d => `${d.mi} mi ${d.dir}`).join(", ")}.` : "") + (using ? "" : " You picked a different spot.");
+}
 $("customAddr").addEventListener("input", () => { S.customAddr = $("customAddr").value; saveDraft(); });
-$("awayMi").addEventListener("change", () => { S.awayMi = +$("awayMi").value; saveDraft(); });
-$("awayDir").addEventListener("change", () => { S.awayDir = $("awayDir").value; saveDraft(); });
+$("awayMi").addEventListener("change", () => { awayTouch++; S.awayMi = +$("awayMi").value; saveDraft(); renderFrom(); });
+$("awayDir").addEventListener("change", () => { awayTouch++; S.awayDir = $("awayDir").value; saveDraft(); renderFrom(); });
 function renderFrom() {
   $("fromSeg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === S.from)));
   $("customAddr").classList.toggle("hidden", S.from !== "custom"); $("customAddr").value = S.customAddr || "";
   $("awayRow").classList.toggle("hidden", S.from !== "away"); $("awayNote").classList.toggle("hidden", S.from !== "away");
   $("awayMi").value = String(S.awayMi ?? 3); $("awayDir").value = S.awayDir || "north";
+  $("awayPick").classList.toggle("hidden", S.from !== "away" || !S.business);
+  if (S.from === "away" && !$("btnAwayPick").disabled) $("awayPickMsg").textContent = awaySpotText();
 }
 function gps() {
   return new Promise((res, rej) => {
@@ -1091,11 +1122,20 @@ $("btnPrint").addEventListener("click", async () => {
   if (!S.business || !S.results.some(r => r.top3)) return show("sheetMsg", "err", "Run the comparison first.");
   if (S.results.some(r => r.top3) && Object.values(S.details).some(d => d && d.loading)) return show("sheetMsg", "warn", "Still loading some numbers. Try again in a moment.");
   const P0 = planData(); if (P0.link) await ensureQr(P0.link.url);
-  buildPrintSheet(); fitPlanPage();
+  buildPrintSheet(); fitPlanPage(); lastPrintBuild = Date.now();
   show("sheetMsg", "info", (S.printPlan !== false ? "Prints 3 pages: front, the filled-in back, then the free action plan." : "Prints 2 pages: front, then the filled-in back.") + " Print double-sided (flip on long edge), or choose Save as PDF on a phone to text or email it.");
   try { window.print(); } catch { show("sheetMsg", "err", "This browser blocked printing. Try Chrome or Safari."); }
 });
 
+// Printing from the browser menu or share sheet (not the Print button) gets the same 3 pages, built fresh.
+let lastPrintBuild = 0;
+function buildForPrint() {
+  if (Date.now() - lastPrintBuild < 1500) return; // the Print button just built it
+  if (!S.business || !S.results.some(r => r.top3)) return;
+  buildPrintSheet(); fitPlanPage(); lastPrintBuild = Date.now();
+}
+window.addEventListener("beforeprint", buildForPrint);
+try { matchMedia("print").addEventListener("change", e => { if (e.matches) buildForPrint(); }); } catch { }
 /* ---------- copy / save / new ---------- */
 function summaryText() {
   const L = [`OnCall Local | Google Visibility Snapshot`, `Business: ${S.business?.title || ""}`, `Date: ${S.date}   Searched from: ${S.at?.label || ""}`, ``];
@@ -1132,7 +1172,7 @@ $("btnSave").addEventListener("click", async () => {
 function newId() { return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); }
 function fmtWhen(iso) { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) + " " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); }
 function pullSnapshot() {
-  const keep = ["pullId", "ranAt", "business", "keywords", "from", "awayMi", "awayDir", "customAddr", "at", "date", "results", "details", "scans", "scan"];
+  const keep = ["pullId", "ranAt", "business", "keywords", "from", "awayMi", "awayDir", "awaySpot", "customAddr", "at", "date", "results", "details", "scans", "scan"];
   const o = {}; for (const k of keep) if (S[k] !== undefined) o[k] = S[k];
   return JSON.parse(JSON.stringify(o)); // detached copy
 }
