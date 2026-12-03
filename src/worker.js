@@ -139,7 +139,7 @@ async function apiKeyword(body, ctx) {
     term, at, zoom,
     rank: hit.rank, matched: dropUnknown(withDist(hit.result)),
     top3: organic.slice(0, 3).map(withDist),
-    checked: organic.length, depth,
+    checked: organic.length, depth, widenedZoom: places.widened || null,
     list: body.full ? places.slice(0, depth + 5).map(withDist) : undefined, // + room for ads, which don't count
   };
 }
@@ -161,7 +161,25 @@ async function mapsSerpApi(ctx, { q, ll }, depth) {
   return keepDepth(parseLocal({ local_results: all }), depth);
 }
 // Serper pages hold up to 20 places; ask for the next page only when it's needed.
+// In small towns a tight map view can hold only a handful of businesses, while Google on a phone widens the map
+// to show a full list. So when the first view comes back short, widen it (13z, 12z, 11z) and use the widest one.
+const MIN_FULL = 10;
 async function mapsSerper(ctx, { q, ll }, depth) {
+  const m = /^@(-?[\d.]+),(-?[\d.]+),(\d+(?:\.\d+)?)z$/.exec(String(ll || ""));
+  const zooms = m ? [+m[3], 13, 12, 11].filter((z, i, a) => i === 0 || (z < a[0] && a.indexOf(z) === i)) : [null];
+  let best = null;
+  for (const z of zooms) {
+    const view = z === null ? ll : `@${m[1]},${m[2]},${z}z`;
+    const got = await mapsSerperView(ctx, { q, ll: view }, depth);
+    const organic = got.filter(p => !p.sponsored).length;
+    if (!best || organic > best.organic) best = { got, organic, zoom: z };
+    if (organic >= Math.min(depth, MIN_FULL)) break;
+  }
+  const out = best.got;
+  if (best.zoom !== null && m && best.zoom !== +m[3]) out.widened = best.zoom; // the map view had to be widened to find enough businesses
+  return out;
+}
+async function mapsSerperView(ctx, { q, ll }, depth) {
   const all = [];
   for (let page = 1; page <= 4; page++) {
     const j = await serper(ctx, "maps", { q, ll, gl: "us", hl: "en", page });

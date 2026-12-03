@@ -78,7 +78,9 @@ http.createServer(async (req, res) => {
         openingHours: p.hours ? { Monday: "9 AM-7 PM" } : undefined, cid: cidOf(p), fid: p.title === "Shear Magic" ? undefined : p.data_id, placeId: p.place_id });
       if (body.cid && !q) { const hit = [ME, ...comps].find(x => cidOf(x) === String(body.cid)); stats.serperCid = (stats.serperCid || 0) + 1; return send(res, 200, { places: hit ? [toPlace(hit, 0)] : [] }); }
       if (!body.ll) return send(res, 200, { places: [ME, comps[0]].map(toPlace) }); // name search
-      const list = mapsList(q, body.ll) || [];
+      let list = mapsList(q, body.ll) || [];
+      const zoom = +((String(body.ll).match(/,(\d+(?:\.\d+)?)z$/) || [])[1] || 14);
+      if (q.includes("sparse")) { stats.sparseZooms = [...(stats.sparseZooms || []), zoom]; if (zoom > 12) list = list.slice(0, 5); } // small town: a tight view holds only 5
       const page = Math.max(1, +body.page || 1), items = list.slice((page - 1) * 20, page * 20);
       return send(res, 200, { searchParameters: { q, type: "maps", page }, ll: body.ll, places: items.map((p, i) => ({
         position: i + 1, title: p.title, address: p.address, latitude: p.gps_coordinates.latitude, longitude: p.gps_coordinates.longitude,

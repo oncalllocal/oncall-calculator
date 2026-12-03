@@ -706,7 +706,7 @@ $("btnRun").addEventListener("click", async () => {
     await Promise.all(kws.map(async (term, i) => {
       try {
         const j = await api("/api/keyword", { term, lat: S.at.lat, lng: S.at.lng, zoom: settings.zoom, target: S.business, full: true, depth: 30 });
-        S.results[i] = { term, rank: j.rank, matched: j.matched, top3: j.top3, list: j.list || [], checked: j.checked, depth: j.depth || 30 };
+        S.results[i] = { term, rank: j.rank, matched: j.matched, top3: j.top3, list: j.list || [], checked: j.checked, depth: j.depth || 30, widenedZoom: j.widenedZoom || null };
       } catch (err) { S.results[i] = { term, error: err.message }; if (["noquota", "serpauth", "pin", "nokey"].includes(err.code)) run.stop = true; }
       renderResults();
     }));
@@ -881,6 +881,8 @@ function renderResults() {
     const deep = r.depth || 20, youRank = r.rank ? "#" + r.rank : (r.checked >= deep ? deep + "+" : `Not in top ${r.checked}`);
     const list = (r.list || []).filter(p => !p.sponsored);
     return `<section class="card kwcard"><div class="kwhead"><b>Keyword ${i + 1}</b><span>${esc(r.term)}</span><small>from ${esc(S.at?.label || "")} · ${esc(S.date)}</small></div>
+      ${r.widenedZoom ? `<p class="note" style="margin:8px 16px 0">Few businesses show up close to this spot for &ldquo;${esc(r.term)}&rdquo;, so this uses a wider map view, like Google does on a phone.</p>` : ""}
+      ${r.checked && r.checked < 10 ? `<p class="note" style="margin:8px 16px 0">Google only lists ${r.checked} businesses for this search here.</p>` : ""}
       ${planBlock(r, i, you)}
       <div class="tblwrap"><table class="tbl"><thead><tr><th>Rank</th><th>Business</th><th>Rating</th><th>Reviews</th><th>New reviews<br>90 days</th><th>Photos</th><th>Posts<br>90 days</th><th>Miles<br>away</th></tr></thead>
       <tbody>${row(youRank, you, true, "you")}${(r.top3 || []).map((p, k) => row(String(k + 1), p, false)).join("")}</tbody></table></div>
