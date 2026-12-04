@@ -168,4 +168,6 @@ python3 tests/e2e.py             # phone-size browser test (needs: pip install p
 
 **Final check before printing:** the Print button builds the pages, then checks them: right page count, nothing cut off, no gap that contradicts the facts (website, claimed, hours, replies, category), same ranks on every page, to-dos match the gaps, no broken values ("undefined"), no long dashes or dollar figures, phone and name on every page, QR loaded, score backed by enough data. Problems stop the print (with a Print anyway button); heads-ups (old data, a keyword that failed, gaps left off page 4) are listed but print.
 
-**Visibility score:** map pack rank on the keywords checked (25 points: top 3 full, 4 to 10 part, 11 to 20 a little) plus reviews, new reviews, posts, photos, replies, rating and basics vs the top 3. Unknown parts show n/a; if under 70% of the points are measured, no number is shown.
+**Visibility score:** map pack rank on the keywords checked (40 of 140 points, the biggest part: top 3 full, 4 to 10 part, 11 to 20 a little) plus reviews, new reviews, posts, photos, replies, rating and basics vs the top 3. Unknown parts show n/a; if under 70% of the points are measured, no number is shown.
+
+**Old tabs:** the page carries its build; if a newer one is live, a banner offers Reload now, and the final check stops printing from the old tab.

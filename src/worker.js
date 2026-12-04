@@ -15,6 +15,9 @@ import qrcode from "qrcode-generator";
 import { parseLocal, findTarget, matchScore, normalizeUrl, parseMapsUrl, LINK_HOSTS, haversineMi,
   countRecent, replyRate, WINDOW_DAYS, PHOTO_CAP, cleanSuggestions, whenToIso, keywordCore, extractPage, siteRelevance, sameSite, hostOf, hasAllStems, bestCustomerSpot } from "./core.js";
 import PAGE_HTML from "./page.html";
+const BUILD = typeof __BUILD__ === "string" ? __BUILD__ : "dev";
+// The page knows which build it is, so an open tab can tell when a newer version is live.
+const PAGE_SERVED = PAGE_HTML.split("__PAGE_BUILD__").join(BUILD.split(" ")[0]);
 import CORE_SRC from "./core.js.txt";
 
 const SERP_BASE = "https://serpapi.com";
@@ -27,7 +30,7 @@ export default {
     const url = new URL(request.url);
     try {
       if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) {
-        return new Response(PAGE_HTML, { headers: {
+        return new Response(PAGE_SERVED, { headers: {
           "content-type": "text/html; charset=utf-8", "cache-control": "no-cache",
           "x-frame-options": "DENY", "referrer-policy": "no-referrer",
           "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'",

@@ -291,7 +291,7 @@ test("action plan: profile score vs the top 3", () => {
   // rank counts: a strong profile that ranks nowhere scores well below one that's in the top 3
   const strong = { reviews: 400, newReviews: 20, posts: 12, photos: 30, photosCapped: true, replyPct: 100, rating: 4.9, unclaimed: false, website: true, hoursListed: true };
   const nowhere = profileScore({ ...strong, visibility: 0 }, comps), top = profileScore({ ...strong, visibility: 1 }, comps);
-  assert.ok(nowhere.score <= 80 && top.score >= 95, `${nowhere.score} vs ${top.score}`);
+  assert.ok(nowhere.score <= 72 && top.score >= 95, `${nowhere.score} vs ${top.score}`);
   assert.equal(rankCredit(2), 1); assert.equal(rankCredit(7), 0.4); assert.equal(rankCredit(15), 0.15); assert.equal(rankCredit(26), 0); assert.equal(rankCredit(null), 0);
   assert.equal(profileScore({}, comps), null); assert.equal(profileScore(null, comps), null);
 });

@@ -892,7 +892,7 @@ export function profileScore(p, comps) {
   const rRating = ref("rating");
   const known = ["unclaimed", "website", "hoursListed"].filter(k => typeof p[k] === "boolean");
   const parts = [
-    ...(p.visibility !== undefined ? [{ key: "rank", label: "Map pack rank", max: 25, v: p.visibility, ref: null, f: typeof p.visibility === "number" ? Math.max(0, Math.min(1, p.visibility)) : null }] : []),
+    ...(p.visibility !== undefined ? [{ key: "rank", label: "Map pack rank", max: 40, v: p.visibility, ref: null, f: typeof p.visibility === "number" ? Math.max(0, Math.min(1, p.visibility)) : null }] : []),
     { key: "reviews", label: "Reviews", max: 25, v: p.reviews, ref: ref("reviews"), f: ratio(p.reviews, ref("reviews")) },
     { key: "pace", label: "New reviews, 90 days", max: 20, v: p.newReviews, ref: ref("newReviews"), f: ratio(p.newReviews, ref("newReviews")) },
     { key: "posts", label: "Posts, 90 days", max: 15, v: p.posts, ref: ref("posts"), f: ratio(p.posts, ref("posts")) },

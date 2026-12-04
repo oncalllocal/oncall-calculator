@@ -499,7 +499,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 </div></dialog>
 
 <script type="module">
-import { haversineMi, fmtMiles, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, mapPackIntro, isRealCategory, rankCredit, MAP_PACK, reviewGoalLine } from "/core.js";
+import { haversineMi, fmtMiles, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, mapPackIntro, isRealCategory, rankCredit, MAP_PACK, reviewGoalLine } from "/core.js?v=__PAGE_BUILD__";
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -515,6 +515,9 @@ const blank = () => ({ id: null, business: null, keywords: ["", "", ""], from: "
 let S = Object.assign(blank(), store.get("draft", {}));
 let settings = Object.assign({ pin: "", city: "Allen, TX", zoom: 14 }, store.get("settings", {}));
 let health = { hasKV: false, pinRequired: false, hasKey: true };
+const PAGE_BUILD = "__PAGE_BUILD__";
+// True when this open tab is older than the live app (a tab left open across an update).
+const outdated = () => Boolean(health.build) && !PAGE_BUILD.startsWith("__") && String(health.build).split(" ")[0] !== PAGE_BUILD;
 let usedSerper = 0, usedOs = 0, serperWarned = false;
 let used = 0, runCtl = null, scanCtl = null;
 const saveDraft = () => store.set("draft", S);
@@ -1209,6 +1212,7 @@ function buildPrintSheet() {
 }
 $("btnPrint").addEventListener("click", async () => {
   $("btnPrintAnyway").classList.add("hidden");
+  await checkHealth();
   if (!S.business || !S.results.some(r => r.top3)) return show("sheetMsg", "err", "Run the comparison first.");
   if (gapsLoading()) return show("sheetMsg", "warn", "Still loading some numbers. Try again in a moment.");
   const P0 = planData(); if (P0.link) await ensureQr(P0.link.url);
@@ -1234,6 +1238,7 @@ function finalCheck() {
   const sheet = $("printSheet"), pages = [...sheet.querySelectorAll(".pp")], want = S.printPlan !== false ? 4 : 2;
   const g = gapInputs(), rep = gapReport(g.keywords, { you: g.you, comps: g.comps }, { city: bizCity() }), you = g.you || {};
   const keys = new Set(rep.fixes.map(f => f.key)), items = Object.fromEntries(checklistItems().map(([l, v]) => [l, v]));
+  ok(!outdated(), "This tab is an older version of the app. Tap Reload now at the top, then print.");
   // 1. Pages: all there, nothing cut off.
   ok(pages.length === want, `Expected ${want} pages but built ${pages.length}.`);
   sheet.classList.add("measure");
@@ -1510,11 +1515,14 @@ $("btnTest").addEventListener("click", async () => {
   } catch (e) { out.textContent = "FAILED: " + e.message; }
 });
 
+// Coming back to a tab that was left open: check for a newer version.
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkHealth(); });
 /* ---------- boot ---------- */
 async function checkHealth() {
   try { health = Object.assign(health, await (await fetch("/api/health")).json());
     const b = $("banner");
-    if (!health.hasKey) { b.textContent = "Setup needed: add SERPER_KEY (or SERPAPI_KEY) in the Cloudflare Worker settings."; b.classList.remove("hidden"); }
+    if (outdated()) { b.innerHTML = `A newer version of the app is live. <button class="btn or" type="button" id="btnReload" style="width:auto;padding:6px 12px;margin-left:8px">Reload now</button>`; b.classList.remove("hidden"); $("btnReload").onclick = () => location.reload(); }
+    else if (!health.hasKey) { b.textContent = "Setup needed: add SERPER_KEY (or SERPAPI_KEY) in the Cloudflare Worker settings."; b.classList.remove("hidden"); }
     else if (health.pinRequired && !settings.pin) { b.textContent = "Enter your access PIN in Settings to start."; b.classList.remove("hidden"); }
     else b.classList.add("hidden");
     updateCost(); renderResults();
