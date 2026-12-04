@@ -182,7 +182,9 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .plan.good{background:#ecfdf5;border-color:#a7f3d0}
 .plan>b{font:800 14.5px "Plus Jakarta Sans";color:var(--navy)}
 .plan ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.45}.plan li{margin:3px 0}
-.area{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}.atbl{width:100%;border-collapse:collapse;margin-top:6px}.atbl th,.atbl td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}.atbl .num{text-align:right}.atbl tr.you{background:#fff4ea}.tag{font-size:11px;font-weight:700;color:#15803d;background:#e8f7ee;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.hms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:6px}.hmf{margin:0}.hmf figcaption{font-size:12.5px;line-height:1.3;margin-top:4px}.hmf figcaption b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hmf figcaption span{color:var(--muted)}
+.hm{display:grid;gap:3px;max-width:190px}.hm span{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:5px;color:#fff;font:700 11px Inter,sans-serif}
+.area{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}.atbl{width:100%;border-collapse:collapse;margin-top:6px}.atbl th,.atbl td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}.atbl .rv{text-align:right;white-space:nowrap}.atbl tr.you{background:#fff4ea}.tag{font-size:11px;font-weight:700;color:#15803d;background:#e8f7ee;border-radius:6px;padding:1px 6px;white-space:nowrap}
 .covrow{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;margin-top:6px;font-size:13px;color:var(--muted)}
 .lnk{background:none;border:0;color:var(--blue);font:700 13px "Plus Jakarta Sans";padding:6px 0;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .lnk:disabled{color:var(--muted);cursor:default}
@@ -305,6 +307,9 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .ps .ft svg{width:.75in;height:.75in;flex:none}
 .ps .ft .tx{flex:1}.ps .ft h2{font-size:14pt;line-height:1.15}.ps .ft h2 em{font-style:normal;color:#c9540c;display:block}.ps .ft p{margin:.02in 0 0;font-size:9pt;color:#33445e}
 #printSheet .pplan,#printSheet .pgap{padding:0.3in 0.32in}
+.ps .area4{margin-top:.1in;border:1.5px solid #c9d6ea;border-radius:.12in;padding:.08in .14in}.ps .area4 h3{margin:0;font:800 11pt "Plus Jakarta Sans";color:#122349}.ps .area4 p.src{margin:.02in 0 0;font-size:7.5pt;color:#55657c}
+.ps .a4{display:flex;gap:.18in;align-items:center;margin-top:.04in}.ps .a4 table{flex:1;border-collapse:collapse;font-size:9pt}.ps .a4 th,.ps .a4 td{padding:.025in .05in;border-bottom:1px solid #e2e8f0;text-align:left}.ps .a4 .rv{text-align:right;white-space:nowrap}.ps .a4 tr.you{background:#fff4ea}.ps .a4 td i{color:#15803d;font-style:normal;font-size:8pt}
+.ps .hm4{display:flex;gap:.12in}.ps .hm4 figure{margin:0;width:1.05in}.ps .hm4 .mini{width:1.05in}.ps .hm4 figcaption{font-size:7.5pt;text-align:center;margin-top:.02in;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .ps .clk{margin-top:.1in;border:1.5px solid #c9d6ea;border-radius:.12in;padding:.08in .14in}.ps .clk h3{margin:0 0 .04in;font:800 11pt "Plus Jakarta Sans";color:#122349}
 .ps .cbars{display:grid;gap:.03in}.ps .cbars div{display:grid;grid-template-columns:1.7in 1fr .45in;gap:.1in;align-items:center;font-size:9pt}
 .ps .cbars i{height:.13in;background:#eef2f7;border-radius:.03in;overflow:hidden}.ps .cbars em{display:block;height:100%;background:#9fb0c8}.ps .cbars .hi em{background:#e8721c}.ps .cbars .hi span,.ps .cbars .hi b{font-weight:800;color:#122349}.ps .cbars b{text-align:right}
@@ -910,20 +915,41 @@ function planBlock(r, i, you) {
     ${loading ? `<p class="note" style="margin:4px 0 0"><span class="spin"></span>Still gathering reviews and websites...</p>` : `<ul>${items.map(x => `<li data-k="${esc(x.key)}">${esc(x.text)}</li>`).join("")}</ul>`}
     <div class="covrow">${covLine ? `<span>${esc(covLine)}</span>` : ""}<button type="button" class="lnk cov" data-r="${i}" ${scanCtl ? "disabled" : ""}>${cov ? "Re-check map coverage" : "Check map coverage"} (${(+$("gridN").value) ** 2} searches, about ${Math.round((+$("gridN").value - 1) / 2 * +$("gridS").value * 10) / 10} mi around)</button></div>${areaTable(r)}</div>`;
 }
+// One business's rank at every spot of a scan: a number, null (not in the first 20) or "err" (spot failed).
+function heatRanks(sc, row) {
+  return sc.ranks.map((yr, k) => {
+    if (yr === "err") return "err";
+    if (row.you) return yr ?? null;
+    const hit = (sc.lists[k] || []).find(p => (row.data_id && p.data_id === row.data_id) || p.k === row.k || String(p.title || "").toLowerCase() === String(row.title || "").toLowerCase());
+    return hit ? hit.rank : null;
+  });
+}
+const HEAT = { good: "#16a34a", mid: "#d97706", low: "#dc2626", none: "#94a3b8" };
+function heatGrid(ranks, n, cls = "hm") {
+  return `<div class="${cls}" style="grid-template-columns:repeat(${n},1fr)">${ranks.map((r, i) => `<span style="background:${HEAT[rankColor(r === "err" || r === undefined ? null : r)]}${i === (n * n - 1) / 2 ? ";outline:2px solid #122349;outline-offset:1px" : ""}">${r && r !== "err" ? r : "-"}</span>`).join("")}</div>`;
+}
+// The scanned area for one keyword: average rank of the business and the best others, plus their heat maps.
+function areaData(r) {
+  const sc = S.scans?.[r.term];
+  if (!sc || !Array.isArray(sc.lists) || sc.ranks.some(x => x === undefined)) return null;
+  const a = areaRanks(sc.lists.map((l, k) => (sc.ranks[k] === "err" ? null : l || [])), { youKey: S.business.title });
+  if (!a) return null;
+  const pack = new Set((r.top3 || []).flatMap(p => [p.data_id, p.place_id, String(p.title || "").toLowerCase()].filter(Boolean)));
+  const inPack = x => [x.data_id, x.k, String(x.title || "").toLowerCase()].some(v => v && pack.has(v));
+  return { sc, a, you: a.rows.find(x => x.you), others: a.rows.filter(x => !x.you), inPack, radius: Math.round((sc.n - 1) / 2 * sc.sp * 10) / 10 };
+}
+const fmtAvg = v => (v >= NOT_IN_LIST - 0.05 ? "20+" : v.toFixed(1));
 // Average rank across the scanned area: the business vs everyone else that shows up there.
 function areaTable(r) {
-  const sc = S.scans?.[r.term];
-  if (!sc || !Array.isArray(sc.lists) || sc.ranks.some(x => x === undefined)) return "";
-  const a = areaRanks(sc.lists.map((l, k) => (sc.ranks[k] === "err" ? null : l || [])), { youKey: S.business.title });
-  if (!a) return "";
-  const you = a.rows.find(x => x.you), others = a.rows.filter(x => !x.you).slice(0, 5);
-  const pack = new Set((r.top3 || []).flatMap(p => [p.data_id, p.place_id, String(p.title || "").toLowerCase()].filter(Boolean)));
-  const radius = Math.round((sc.n - 1) / 2 * sc.sp * 10) / 10;
-  const fmt = v => (v >= NOT_IN_LIST - 0.05 ? "20+" : v.toFixed(1));
-  const line = (x, i) => `<tr class="${x.you ? "you" : ""}"><td>${x.you ? "You" : i}</td><td>${x.you ? esc(S.business.title) : gbpLink(x)}${!x.you && [x.data_id, x.k, String(x.title || "").toLowerCase()].some(v => v && pack.has(v)) ? ` <span class="tag">top 3 here</span>` : ""}</td><td class="num"><b>${fmt(x.avg)}</b></td><td class="num">${x.top3} of ${a.spots}</td></tr>`;
-  return `<div class="area"><b>Average rank within about ${radius} mi (${a.spots} spots)</b>
-    <table class="atbl"><thead><tr><th></th><th>Business</th><th class="num">Avg rank</th><th class="num">In the top 3 at</th></tr></thead><tbody>${line(you, 0)}${others.map((x, i) => line(x, i + 1)).join("")}</tbody></table>
-    <p class="note" style="margin:4px 0 0">Each spot is one Google Maps search. Not in the first 20 counts as 21. Lower is better.</p></div>`;
+  const d = areaData(r); if (!d) return "";
+  const { sc, a, you } = d, others = d.others.slice(0, 5);
+  const line = (x, i) => `<tr class="${x.you ? "you" : ""}"><td>${x.you ? "You" : i}</td><td>${x.you ? esc(S.business.title) : gbpLink(x)}${!x.you && d.inPack(x) ? ` <span class="tag">top 3 here</span>` : ""}</td><td class="rv"><b>${fmtAvg(x.avg)}</b></td><td class="rv">${x.top3} of ${a.spots}</td></tr>`;
+  const maps = [you, ...d.others.slice(0, 3)].map(x => `<figure class="hmf">${heatGrid(heatRanks(sc, x), sc.n)}<figcaption><b>${x.you ? "You" : esc(x.title)}</b><span>Avg ${fmtAvg(x.avg)} &middot; top 3 at ${x.top3} of ${a.spots}</span></figcaption></figure>`).join("");
+  return `<div class="area"><b>Average rank within about ${d.radius} mi (${a.spots} spots)</b>
+    <table class="atbl"><thead><tr><th></th><th>Business</th><th class="rv">Avg rank</th><th class="rv">In the top 3 at</th></tr></thead><tbody>${line(you, 0)}${others.map((x, i) => line(x, i + 1)).join("")}</tbody></table>
+    <p class="note" style="margin:4px 0 0">Each spot is one Google Maps search. Not in the first 20 counts as 21. Lower is better.</p>
+    <b style="display:block;margin-top:10px">Heat maps: rank at each spot (business outlined in the middle)</b><div class="hms">${maps}</div>
+    <p class="note" style="margin:4px 0 0">Green: top 3. Orange: 4 to 10. Red: 11 to 20. Gray: not in the first 20.</p></div>`;
 }
 function profRow(label, p, isYou, cls) {
   const v = profVals(p, isYou), name = isYou ? gbpLink(Object.assign({}, S.business, p || {}), S.business.title) : (p ? gbpLink(p) : "");
@@ -1219,9 +1245,15 @@ function gapPage(P) {
   const fixHtml = (fixes.length ? fixes : info).map(f => `<li><b class="t">${esc(f.title)}</b><span class="why">${esc(f.problem)}</span><span class="fx"><em>What it takes:</em> ${esc(f.fix)}</span>${f.keywords.length && f.keywords.length < rep.status.length ? `<small>Affects: ${esc(f.keywords.join(", "))}</small>` : ""}</li>`).join("");
   const none = !fixes.length && !info.length ? `<p class="note">${rep.status.length && rep.status.every(x => x.inTop3) ? "In the top 3 for every keyword checked. Keep the review pace and weekly posts going to hold it." : "No single visible gap. The difference is likely in what this check can't see: links to the website, directory listings or profile age."}</p>` : "";
   const items = checklistItems();
+  const ar = (() => { const r = S.results.find(x => x.top3 && areaData(x)); if (!r) return ""; const d = areaData(r), top = d.others.slice(0, 3);
+    const tr = x => `<tr class="${x.you ? "you" : ""}"><td>${x.you ? esc(S.business.title) : esc(x.title)}${!x.you && d.inPack(x) ? " <i>(top 3 here)</i>" : ""}</td><td class="rv"><b>${fmtAvg(x.avg)}</b></td><td class="rv">${x.top3} of ${d.a.spots}</td></tr>`;
+    return `<div class="area4"><h3>Your average rank around the business: &ldquo;${esc(r.term)}&rdquo;</h3><p class="src">${d.a.spots} Google Maps searches, about ${d.radius} mi in every direction. Not in the first 20 counts as 21. Lower is better.</p>
+      <div class="a4"><table><thead><tr><th>Business</th><th class="rv">Avg rank</th><th class="rv">Top 3 at</th></tr></thead><tbody>${tr(d.you)}${top.map(tr).join("")}</tbody></table>
+      <div class="hm4">${[d.you, top[0]].filter(Boolean).map(x => `<figure>${heatGrid(heatRanks(d.sc, x), d.sc.n, "mini")}<figcaption>${x.you ? "You" : esc(x.title)}</figcaption></figure>`).join("")}</div></div>
+      <p class="src">Heat maps: rank at each spot, business outlined. Green: top 3. Orange: 4 to 10. Red: 11 to 20. Gray: not in the first 20.</p></div>`; })();
   return `<div class="pp pgap"><div class="ps">
     <div class="hd"><img src="${logo}" alt="OnCall Local"><div class="t"><b>Your Full Gap Report</b><span>For ${esc(S.business.title)} &middot; ${esc(S.date)}</span></div></div>
-    <div class="clk"><h3>Where people click on a local Google search</h3><div class="cbars">${CLICK_SPLIT.map(([l, v], i) => `<div class="${i ? "" : "hi"}"><span>${esc(l)}</span><i><em style="width:${v / 44 * 100}%"></em></i><b>${v}%</b></div>`).join("")}</div><p class="src">${esc(CLICK_SOURCE)} The websites below the map are the next biggest share, so a good website matters too.</p></div>
+    ${ar || `<div class="clk"><h3>Where people click on a local Google search</h3><div class="cbars">${CLICK_SPLIT.map(([l, v], i) => `<div class="${i ? "" : "hi"}"><span>${esc(l)}</span><i><em style="width:${v / 44 * 100}%"></em></i><b>${v}%</b></div>`).join("")}</div><p class="src">${esc(CLICK_SOURCE)} The websites below the map are the next biggest share, so a good website matters too.</p></div>`}
     <div class="sh"><div class="n">1</div><h2>Where You Stand on Each Keyword</h2></div>
     <ul class="kst">${status}</ul>
     <div class="sh"><div class="n">2</div><h2>What&rsquo;s Keeping You Out of the Top 3</h2></div>
@@ -1240,6 +1272,10 @@ function trimGap(page) {
   const ol = page.querySelector("ol.fixes");
   while (over() && ol && ol.children.length > 3) ol.lastElementChild.remove();
   if (over()) page.querySelectorAll(".pchk li b").forEach(b => { if (b.textContent.length > 60) b.textContent = b.textContent.slice(0, 57).replace(/,?\s*\S*$/, "") + ", and more"; });
+  if (over()) page.querySelector(".ps > p.sub")?.remove();
+  if (over()) page.querySelectorAll("ol.fixes small").forEach(x => x.remove()); // "Affects:" lines
+  if (over()) page.querySelector(".area4 .hm4")?.remove();
+  if (over()) page.querySelector(".area4")?.remove();
   while (over() && ol && ol.children.length > 1) ol.lastElementChild.remove();
 }
 // If page 3 runs long (long names, long fixes), drop the least important parts until it fits.

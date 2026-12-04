@@ -146,6 +146,10 @@ with sync_playwright() as p:
     ar = pg.locator(".kwcard").nth(1).locator(".area")
     ok(ar.count() == 1 and "Average rank within about 1.5 mi (9 spots)" in ar.inner_text() and ar.locator("tr.you").count() == 1 and ar.locator("tbody tr").count() >= 3 and ar.inner_text().count("top 3 here") == 3,
        "average rank in the scanned area for them and the competitors: " + ar.inner_text().replace("\n", " | ")[:300])
+    pv4 = pg.locator("#pv .pgap"); pg.set_viewport_size({"width": 1400, "height": 1000}); pg.evaluate("document.getElementById('pvwrap').click()"); pg.wait_for_timeout(400); pv4.screenshot(path="/tmp/pv4.png"); pg.evaluate("document.getElementById('pvwrap').click()"); pg.set_viewport_size({"width": 390, "height": 844})
+    ok(pv4.locator(".area4").count() == 1 and "Your average rank around the business" in pv4.inner_text() and pv4.locator(".area4 .hm4 figure").count() == 2 and pv4.locator(".clk").count() == 0,
+       "page 4 swaps the click chart for the average rank around the business, with 2 heat maps: " + str([pv4.locator(".area4").count(), pv4.locator(".area4 .hm4 figure").count(), pv4.locator(".clk").count(), pv4.locator("ol.fixes li").count()]))
+    ok(ar.locator(".hmf").count() == 4 and ar.locator(".hmf").first.locator(".hm span").count() == 9 and "You" in ar.locator(".hmf").first.inner_text(), "heat maps for them and the top 3 others")
     ok(pg.locator(".kwcard").nth(0).locator(".covrow").inner_text().count("top 3 in") == 0, "coverage only on the keyword that was scanned")
     pg.screenshot(path="/tmp/e2e2_2.png", full_page=True)
     # rank between 21 and 30 only shows because we fetch the second page
