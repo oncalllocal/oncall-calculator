@@ -849,6 +849,20 @@ export function gapReport(keywords, profile, { city = "" } = {}) {
       problem: `${n0(you.photos)} photos. The top 3 have about ${n0(ph)}${compCapped ? "+" : ""}.`,
       fix: "Add a few real photos every week: the work, the team, the place, before and after. No stock photos.",
       short: `Photos: ${n0(you.photos)} vs ${n0(ph)}${compCapped ? "+" : ""} for the top 3. Add job photos weekly.` }, behind.map(k => k.term));
+  // Directory listings: a wrong phone or ZIP on a big directory confuses customers and Google.
+  const nap = you.nap;
+  if (nap && nap.wrong && nap.wrong.length) {
+    const what = nap.wrong.map(d => d.phone === "differs" ? `${d.name} shows ${fmtPhone(d.shownPhone)}` : `${d.name} shows ZIP ${d.shownZip}`);
+    add({ key: "nap", score: 58, data: { dirs: nap.wrong.map(d => d.name) }, title: `Fix the listing on ${listJoin(nap.wrong.map(d => d.name))}`,
+      problem: `${listJoin(what)}, which doesn't match the Google profile${you.phone ? ` (${fmtPhone(phoneDigits(you.phone).slice(-10))})` : ""}. Mixed details make Google less sure about the business.`,
+      fix: "Log in to each directory and make the name, address and phone match the Google profile exactly.",
+      short: `${listJoin(nap.wrong.map(d => d.name))}: phone or address doesn't match Google. Fix it.` }, behind.map(k => k.term));
+  }
+  if (nap && nap.checked && nap.listed <= 2) add({ key: "citations", score: 22, data: { missing: nap.missing }, title: "Get listed on the big directories",
+    problem: `Found on ${nap.listed} of ${nap.checked} major directories we checked. Not found: ${listJoin(nap.missing)}.`,
+    fix: "Create free listings with the exact same name, address and phone as the Google profile, starting with Yelp, BBB and Facebook.",
+    short: `Listed on ${nap.listed} of ${nap.checked} big directories. Add the rest with matching details.` }, behind.map(k => k.term));
+
   // Owner replies: always a to-do when they answer fewer than half of recent reviews, whatever the top 3 do.
   const rp = med(comps.map(c => c.replyPct));
   if (typeof you.replyPct === "number" && (you.replyPct < REPLY_MIN || (rp !== null && you.replyPct < 80 && rp >= you.replyPct + 20))) {
@@ -971,6 +985,8 @@ export function quickWins(report, { reviewUrl = null } = {}) {
     mentions: f => ({ title: f.data.city ? `Ask customers to mention "${f.data.label}" and "${f.data.city}"` : `Ask customers to mention "${f.data.label}"`,
       how: `Add one line to the review request: "If you can, include the words ${f.data.city ? `'${f.data.label}' and '${f.data.city}'` : `'${f.data.label}'`} in your review." Google reads review text for the job and the place.` }),
     replies: f => ({ title: f.data && f.data.notResponding ? "Start replying to reviews" : "Reply to every review", how: "Start with the newest. Thank them by name and mention the service and city. Then reply to each new one within a day or two." }),
+    nap: f => ({ title: `Fix the listing on ${listJoin(f.data.dirs)}`, how: "Log in and make the name, address and phone match the Google profile exactly. Wrong details send calls to the wrong place." }),
+    citations: () => ({ title: "Get listed on Yelp, BBB and Facebook", how: "Free listings with the exact same name, address and phone as the Google profile." }),
     hours: () => ({ title: "Add opening hours", how: "Edit profile, then Hours. Add holiday hours too, so the profile never shows the wrong hours." }),
     posts: () => ({ title: "Post one update this week", how: "A real job photo, what was done and the city. It takes about 5 minutes in the Google Maps app." }),
     photos: () => ({ title: "Add 10 real photos", how: "The work, the team and the place, uploaded from your phone in the Google Maps app. No stock photos." }),
@@ -1079,4 +1095,52 @@ export function whenToIso(v) {
   if (rel) { const n = /^\d+$/.test(rel[1]) ? +rel[1] : 1, d = { minute: 1 / 1440, hour: 1 / 24, day: 1, week: 7, month: 30.44, year: 365.25 }[rel[2].toLowerCase()]; return new Date(Date.now() - n * d * 86400000).toISOString(); }
   const t = Date.parse(s.replace(/ UTC$/, "Z").replace(" ", "T")); if (!isNaN(t)) return new Date(t).toISOString();
   const t2 = Date.parse(s); return isNaN(t2) ? null : new Date(t2).toISOString();
+}
+
+
+/* ---------------- directory check (name, address, phone) ---------------- */
+export const DIRECTORIES = [
+  { key: "yelp", name: "Yelp", host: "yelp.com" }, { key: "facebook", name: "Facebook", host: "facebook.com" },
+  { key: "bbb", name: "BBB", host: "bbb.org" }, { key: "yp", name: "Yellow Pages", host: "yellowpages.com" },
+  { key: "angi", name: "Angi", host: "angi.com" }, { key: "nextdoor", name: "Nextdoor", host: "nextdoor.com" },
+  { key: "mapquest", name: "MapQuest", host: "mapquest.com" },
+];
+const phoneDigits = v => String(v || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+/** US phone numbers in a piece of text, as 10 digits. */
+export function phonesIn(text) {
+  const out = new Set(), re = /(?:\+?1[\s.-]?)?\(?(\d{3})\)?[\s.-]?(\d{3})[\s.-](\d{4})\b/g; let m;
+  while ((m = re.exec(String(text || "")))) out.add(m[1] + m[2] + m[3]);
+  return [...out];
+}
+const nameWords = n => String(n || "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9 ]/g, " ").split(/\s+/)
+  .filter(w => w && !["llc", "inc", "co", "the", "and", "of", "company", "corp", "ltd", "services", "service"].includes(w));
+/** Does a directory result's title name this business? Most of the name's words must be there. */
+export function namesBusiness(title, name) {
+  const want = nameWords(name), have = new Set(nameWords(title));
+  if (!want.length) return false;
+  return want.filter(w => have.has(w)).length / want.length >= 0.6;
+}
+/**
+ * One directory, from its search results: listed or not, and whether the phone and ZIP it shows match Google's.
+ * Only what the result text shows is judged: a phone or ZIP that isn't shown is "unknown", never a match or a miss.
+ */
+export function napFromResults(dir, results, biz) {
+  const hit = (results || []).find(r => r && r.link && hostOf(r.link).endsWith(dir.host) && namesBusiness(r.title, biz.name)
+    && !/\/(search|find|c\/|categories)\b/i.test(new URL(r.link).pathname));
+  if (!hit) return { key: dir.key, name: dir.name, listed: false };
+  const text = `${hit.title || ""} ${hit.snippet || ""} ${(hit.attributes && Object.values(hit.attributes).join(" ")) || ""}`;
+  const want = phoneDigits(biz.phone).slice(-10), phones = phonesIn(text);
+  const phone = !phones.length || !want ? "unknown" : phones.includes(want) ? "match" : "differs";
+  const zipWant = (/\b(\d{5})(?:-\d{4})?\s*(?:,\s*(?:USA|United States))?\s*$/.exec(String(biz.address || "")) || [])[1];
+  const zips = [...String(text).matchAll(/\b[A-Z]{2}\s+(\d{5})\b/g)].map(m => m[1]);
+  const zip = !zips.length || !zipWant ? "unknown" : zips.includes(zipWant) ? "match" : "differs";
+  return { key: dir.key, name: dir.name, listed: true, url: hit.link, phone, shownPhone: phone === "differs" ? phones[0] : null, zip, shownZip: zip === "differs" ? zips[0] : null };
+}
+export const fmtPhone = d => (/^\d{10}$/.test(d) ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : d);
+/** Summary of the directory check for the gaps and the checklist. */
+export function napSummary(nap) {
+  if (!nap || !Array.isArray(nap.dirs)) return null;
+  const done = nap.dirs.filter(d => d.listed !== null && d.listed !== undefined), listed = done.filter(d => d.listed), wrong = listed.filter(d => d.phone === "differs" || d.zip === "differs");
+  if (!done.length) return null;
+  return { checked: done.length, listed: listed.length, wrong, missing: done.filter(d => !d.listed).map(d => d.name), failed: nap.dirs.length - done.length };
 }

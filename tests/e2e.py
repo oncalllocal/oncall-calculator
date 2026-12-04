@@ -227,6 +227,9 @@ with sync_playwright() as p:
     rp2 = pg.context.new_page(); rp2.set_viewport_size({"width": 390, "height": 844}); rp2.goto(BASE + "r/" + rid); rp2.wait_for_timeout(500)
     ok(rp2.evaluate("document.documentElement.scrollWidth") <= 392, "online report fits a phone screen")
     rp2.close()
+    nb = pg.inner_text("#napBox")
+    ok("Phone shows (972) 555-9999" in nb and "Listed, phone matches" in nb and "Not found" in nb and nb.count("Not found") == 4, "directory check: Yelp phone wrong, BBB matches, Facebook listed, 4 not found: " + nb.replace("\n", " | ")[:300])
+    ok("Fix the listing on Yelp" in pg.inner_text("#gaps") and "(972) 555-9999" in pg.inner_text("#gaps") and "Directory listings" in pg.inner_text("#checklist"), "directory problems show up as a gap and in the checklist")
     fc = pg.inner_text("#finalCheck")
     # a tab left open across an update: banner with Reload, and printing is stopped
     pg.route("**/api/health", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "build": "abc1234 2099-01-01", "hasKey": True, "pinRequired": True, "hasKV": True})))

@@ -87,6 +87,14 @@ http.createServer(async (req, res) => {
         rating: p.rating, ratingCount: p.reviews, type: p.type, types: p.types, website: p.website, phoneNumber: p.phone,
         openingHours: p.hours ? { Monday: "9 AM-7 PM" } : undefined, cid: cidOf(p), fid: p.title === "Shear Magic" ? undefined : p.data_id, placeId: p.place_id })) });
     }
+    if (path === "search" && /^site:/.test(q)) { // directory check: Yelp has an old phone, BBB matches, Facebook shows no phone, the rest have nothing
+      stats.nap = (stats.nap || 0) + 1;
+      const host = q.slice(5).split(" ")[0], name = (q.match(/"([^"]+)"/) || [])[1] || "";
+      const r = { "yelp.com": [{ link: "https://www.yelp.com/search?find_desc=" + encodeURIComponent(name), title: "Top 10 Best " + name }, { link: "https://www.yelp.com/biz/allen-hair-studio-allen", title: name + " - Allen, TX - Yelp", snippet: "100 Main St, Allen, TX 75013 (972) 555-9999 Hair Salons" }],
+        "bbb.org": [{ link: "https://www.bbb.org/us/tx/allen/profile/hair-salon/allen-hair-studio-1234", title: name + " | BBB Business Profile", snippet: "100 Main St Allen, TX 75013. (972) 555-1234" }],
+        "facebook.com": [{ link: "https://www.facebook.com/allenhairstudio", title: name + " | Allen TX", snippet: "Hair salon in Allen. 1,200 likes." }] }[host] || [];
+      return send(res, 200, { organic: r });
+    }
     if (path === "search") {
       if (!body.location) return send(res, 400, { message: "mock: expected location", statusCode: 400 });
       return send(res, 200, { searchParameters: { q }, organic: [

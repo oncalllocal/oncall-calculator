@@ -1,7 +1,7 @@
 // Unit tests for src/core.js.  Run: node --test tests/core.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { localSuggestions, stateFromAddress, relevanceShares, isRealCategory, bestCustomerSpot, whenToIso, REPLY_MIN, toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
+import { napFromResults, napSummary, phonesIn, namesBusiness, DIRECTORIES, localSuggestions, stateFromAddress, relevanceShares, isRealCategory, bestCustomerSpot, whenToIso, REPLY_MIN, toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
   daysAgo, countRecent, replyRate, findGaps, parseMapsUrl, looksLikeUrl, normalizeUrl, gridPoints, scanSummary,
   rankColor, suggestKeywords, cidFromDataId, gbpUrl, cleanSuggestions, NICHE_KEYWORDS, stem, keywordCore, cityFromAddress, reviewMentions, extractPage, siteRelevance, sameSite, hostOf, keywordPlan, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, REVIEW_GOAL, reviewGoalLine } from "../src/core.js";
 
@@ -431,4 +431,19 @@ test("reviews that name the job and the city", () => {
   assert.match(f.fix, /mention the service and the city \("plumber" and "Allen"\)/);
   const w = quickWins(r).find(x => x.key === "mentions");
   assert.equal(w.title, 'Ask customers to mention "plumber" and "Allen"'); assert.match(w.how, /include the words 'plumber' and 'Allen'/);
+});
+
+test("directory check reads only what each result shows", () => {
+  assert.deepEqual(phonesIn("Call (972) 555-1234 or 972.555.9999, +1 214-555-0000"), ["9725551234", "9725559999", "2145550000"]);
+  assert.ok(namesBusiness("Landry Plumbing - Allen, TX - Yelp", "Landry Plumbing LLC")); assert.ok(!namesBusiness("Top 10 Best Plumbers in Allen", "Landry Plumbing LLC"));
+  const yelp = DIRECTORIES[0], biz = { name: "Landry Plumbing LLC", phone: "(972) 555-1234", address: "1 Elm St, Allen, TX 75013" };
+  assert.deepEqual(napFromResults(yelp, [{ link: "https://www.yelp.com/search?find_desc=landry", title: "Landry Plumbing near Allen" }], biz), { key: "yelp", name: "Yelp", listed: false }, "a search page isn't a listing");
+  const bad = napFromResults(yelp, [{ link: "https://www.yelp.com/biz/landry-plumbing-allen", title: "Landry Plumbing - Allen, TX", snippet: "Allen, TX 75002 (972) 555-0000" }], biz);
+  assert.equal(bad.phone, "differs"); assert.equal(bad.shownPhone, "9725550000"); assert.equal(bad.zip, "differs");
+  const quiet = napFromResults(yelp, [{ link: "https://www.yelp.com/biz/landry-plumbing-allen", title: "Landry Plumbing" }], biz);
+  assert.equal(quiet.phone, "unknown"); assert.equal(quiet.zip, "unknown");
+  const sm = napSummary({ dirs: [bad, quiet, { key: "bbb", name: "BBB", listed: false }, { key: "x", name: "X", listed: null }] });
+  assert.equal(sm.checked, 3); assert.equal(sm.listed, 2); assert.equal(sm.wrong.length, 1); assert.deepEqual(sm.missing, ["BBB"]);
+  const r = gapReport([{ term: "plumber", label: "plumber", you: { rank: 12 }, comps: [{ reviews: 1 }] }], { you: { nap: sm, phone: biz.phone, website: true }, comps: [{}] });
+  const f = r.fixes.find(x => x.key === "nap"); assert.ok(f && /Yelp shows \(972\) 555-0000/.test(f.problem), f && f.problem);
 });

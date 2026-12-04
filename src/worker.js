@@ -13,7 +13,7 @@
 
 import qrcode from "qrcode-generator";
 import { parseLocal, findTarget, matchScore, normalizeUrl, parseMapsUrl, LINK_HOSTS, haversineMi,
-  countRecent, replyRate, WINDOW_DAYS, PHOTO_CAP, cleanSuggestions, localSuggestions, US_STATES, whenToIso, keywordCore, extractPage, siteRelevance, sameSite, hostOf, hasAllStems, bestCustomerSpot } from "./core.js";
+  countRecent, replyRate, WINDOW_DAYS, PHOTO_CAP, cleanSuggestions, localSuggestions, US_STATES, DIRECTORIES, napFromResults, whenToIso, keywordCore, extractPage, siteRelevance, sameSite, hostOf, hasAllStems, bestCustomerSpot } from "./core.js";
 import PAGE_HTML from "./page.html";
 const BUILD = typeof __BUILD__ === "string" ? __BUILD__ : "dev";
 // The page knows which build it is, so an open tab can tell when a newer version is live.
@@ -67,6 +67,7 @@ export default {
         case "/api/pulls": out = await apiPulls(request, body, env, url); break;
         case "/api/qr": out = apiQr(body, url.host); break;
         case "/api/report": out = await apiReport(body, env); break;
+        case "/api/nap": out = await apiNap(body, ctx); break;
         default: return json({ error: "Unknown endpoint." }, 404);
       }
       if (out && typeof out === "object" && !Array.isArray(out)) {
@@ -482,6 +483,27 @@ body{background:#e9eef5;margin:0}.rbar{background:#122349;color:#fff;padding:10p
 <div class="rwrap"><div id="rpages">${sanitizeReportHtml(doc.html)}</div></div>
 <script nonce="${nonce}">(function(){var p=document.getElementById("rpages");function fit(){var w=Math.min(1,(document.documentElement.clientWidth-16)/816);p.style.transform="scale("+w+")";p.style.marginLeft=w<1?"8px":"auto";p.parentNode.style.height=w<1?(p.scrollHeight*w+40)+"px":"auto";}addEventListener("resize",fit);fit();})();</script></body></html>`;
   return new Response(head(doc.title || "Your Google report") + body, { headers });
+}
+
+// Directory check: one Google search per major directory (Serper, 1 credit each), cached 7 days.
+async function apiNap(body, ctx) {
+  const name = clean(body.name, 120), phone = clean(body.phone, 30), address = clean(body.address, 200), city = clean(body.city, 60);
+  const state = clean(body.state, 2).toLowerCase(), stName = US_STATES[state] || "";
+  if (!name) throw userErr("Pick the business first.", 400, "input");
+  if (!ctx.env.SERPER_KEY) throw userErr("The directory check needs SERPER_KEY.", 500, "nokey");
+  const kv = ctx.env.PROSPECTS, key = "nap1:" + [name, phone, city, state].join("|").toLowerCase();
+  if (kv && !body.fresh) { const hit = await kv.get(key, "json").catch(() => null); if (hit) return { ...hit, cached: true }; }
+  const location = city && stName ? `${city}, ${stName.replace(/\b\w/g, c => c.toUpperCase())}, United States` : undefined;
+  const biz = { name, phone, address };
+  const dirs = await Promise.all(DIRECTORIES.map(async d => {
+    try {
+      const j = await serper(ctx, "search", { q: `site:${d.host} "${name.replace(/"/g, "")}"${city ? " " + city : ""}`, gl: "us", hl: "en", num: 10, ...(location ? { location } : {}) });
+      return napFromResults(d, j.organic || [], biz);
+    } catch (e) { return { key: d.key, name: d.name, listed: null, error: e.publicMessage || "Search failed." }; }
+  }));
+  const out = { dirs, checkedAt: new Date().toISOString() };
+  if (kv && dirs.every(d => d.listed !== null)) await kv.put(key, JSON.stringify(out), { expirationTtl: 7 * 86400 }).catch(() => {});
+  return out;
 }
 
 // SerpApi account status (free; doesn't use a search).

@@ -429,6 +429,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
     <ol class="gaps" id="gaps"></ol>
     <h3 style="font-size:16px;margin-top:14px">Their profile checklist</h3>
     <ul class="check" id="checklist"></ul>
+    <div id="napBox"></div>
     <div class="acts">
       <button class="btn or" id="btnSave" type="button">Save prospect</button>
       <button class="btn" id="btnPrint" type="button">Print full flyer</button>
@@ -500,7 +501,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 </div></dialog>
 
 <script type="module">
-import { localSuggestions, stateFromAddress, haversineMi, fmtMiles, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, mapPackIntro, isRealCategory, relevanceShares, MAP_PACK, reviewGoalLine } from "/core.js?v=__PAGE_BUILD__";
+import { napSummary, fmtPhone, localSuggestions, stateFromAddress, haversineMi, fmtMiles, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, mapPackIntro, isRealCategory, relevanceShares, MAP_PACK, reviewGoalLine } from "/core.js?v=__PAGE_BUILD__";
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -749,7 +750,9 @@ $("btnRun").addEventListener("click", async () => {
       }
     };
     await Promise.all([worker(), worker(), worker()]);
-    // 3) websites: Google web rank and service pages for each keyword (1 search each, cached 7 days)
+    // 3) websites: Google web rank and service pages for each keyword (1 search each, cached 7 days),
+    //    plus the directory check for the prospect (7 searches, cached 7 days)
+    const napP = !run.stop && health.hasSerper ? loadNap() : Promise.resolve();
     if (!run.stop) {
       let wd = 0; const live = S.results.filter(r => r.top3);
       await Promise.all(live.map(async r => {
@@ -760,6 +763,7 @@ $("btnRun").addEventListener("click", async () => {
         delete r.webPending; wd++; setProg(85 + 15 * wd / live.length); renderResults(); saveDraft();
       }));
     }
+    await napP;
     if (run.stop && todo.some(id => S.details[id]?.loading)) { todo.forEach(id => { if (S.details[id]?.loading) delete S.details[id]; }); show("runMsg", "warn", "Stopped early. Run again to fill in the rest (finished parts aren't charged again)."); }
     const errs = S.results.filter(r => r.error);
     if (errs.length) show("runMsg", "err", errs[0].error);
@@ -812,6 +816,28 @@ function unclaimedOf(b) {
   if (!b) return null;
   if (b.unclaimed === true || b.unclaimed === false) return b.unclaimed;
   const d = det(b.data_id); return d && typeof d.claimed === "boolean" ? !d.claimed : null;
+}
+// Directory check: is the business on Yelp, Facebook, BBB and the rest, with the same phone and ZIP as Google?
+async function loadNap(fresh) {
+  const b = S.business; if (!b) return;
+  S.nap = { for: bizKey(b), loading: true }; renderGaps();
+  try { const j = await api("/api/nap", { name: b.title, phone: b.phone || "", address: b.address || "", city: cityFromAddress(b.address || ""), state: stateFromAddress(b.address || ""), ...(fresh ? { fresh: true } : {}) });
+    S.nap = { for: bizKey(b), dirs: j.dirs, checkedAt: j.checkedAt }; }
+  catch (e) { S.nap = { for: bizKey(b), error: e.message }; }
+  saveDraft(); renderGaps(); renderPlan();
+}
+const napNow = () => (S.nap && S.business && S.nap.for === bizKey(S.business) && S.nap.dirs ? S.nap : null);
+function renderNap() {
+  const box = $("napBox"); if (!box) return;
+  if (!S.business || !S.results.some(r => r.top3)) { box.innerHTML = ""; return; }
+  const n = S.nap && S.nap.for === bizKey(S.business) ? S.nap : null;
+  const row = d => `<li><span>${d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">${esc(d.name)}</a>` : esc(d.name)}</span><b class="${d.listed === false ? "bad" : d.phone === "differs" || d.zip === "differs" ? "bad" : d.listed ? "good" : ""}">${
+    d.listed === null || d.listed === undefined ? "n/a" : !d.listed ? "Not found" : d.phone === "differs" ? `Phone shows ${esc(fmtPhone(d.shownPhone))}` : d.zip === "differs" ? `ZIP shows ${esc(d.shownZip)}` : d.phone === "match" ? "Listed, phone matches" : "Listed"}</b></li>`;
+  box.innerHTML = `<h3 style="font-size:16px;margin-top:14px">Directory check: name, address, phone</h3>${!n ? `<p class="note">Not checked yet. <button type="button" class="lnk" id="napRun">Check 7 directories (7 searches)</button></p>`
+    : n.loading ? `<p class="note">${WAIT} Checking Yelp, Facebook, BBB, Yellow Pages, Angi, Nextdoor and MapQuest</p>`
+    : n.error ? `<p class="note">Couldn't check: ${esc(n.error)} <button type="button" class="lnk" id="napRun">Try again</button></p>`
+    : `<ul class="check">${n.dirs.map(row).join("")}</ul><p class="note">From what Google shows for each directory. "Listed" means the phone isn't shown there, so it couldn't be compared. <button type="button" class="lnk" id="napRun" data-fresh="1">Check again</button></p>`}`;
+  $("napRun")?.addEventListener("click", e => loadNap(Boolean(e.target.dataset.fresh)));
 }
 /* ---------- why they rank: relevance for one keyword ---------- */
 // "McKinney, Texas, United States" from the business address, for web results by place name.
@@ -933,7 +959,7 @@ function detVals(p) {
 }
 /* Biggest gaps: every keyword's facts in, one ranked list of problems and fixes out. */
 const HOLD_LABEL = { claim: "unclaimed profile", website: "no website", category: "category", page: "no service page", reviews: "review count",
-  pace: "review pace", mentions: "reviews don't name the job or city", web: "website not in Google's top 10", posts: "posts", photos: "photos",
+  nap: "directory listings", citations: "few directory listings", pace: "review pace", mentions: "reviews don't name the job or city", web: "website not in Google's top 10", posts: "posts", photos: "photos",
   replies: "review replies", rating: "rating", hours: "no hours", distance: "distance" };
 function profFacts(b) {
   if (!b) return null;
@@ -959,10 +985,12 @@ function gapInputs() {
   const seen = new Set(), comps = [], compBiz = [];
   live.forEach(r => r.top3.forEach(p => { const k = p.data_id || p.title; if (!isMeRow(p) && !seen.has(k)) { seen.add(k); comps.push(profFacts(p)); compBiz.push(p); } }));
   const youBiz = Object.assign({}, S.business, ...live.map(r => r.matched || {}).reverse(), { data_id: S.business.data_id || live.map(r => r.matched?.data_id).find(Boolean), unclaimed: S.business.unclaimed, website: S.business.website, hoursListed: S.business.hoursListed ?? live.map(r => r.matched?.hoursListed).find(x => x !== undefined && x !== null) });
-  return { keywords, you: profFacts(youBiz), comps, youBiz, compBiz };
+  const you = profFacts(youBiz); you.nap = napSummary(napNow()); you.phone = S.business.phone || youBiz.phone || "";
+  return { keywords, you, comps, youBiz, compBiz };
 }
-const gapsLoading = () => S.results.some(r => r.webPending) || [S.business, ...S.results.flatMap(r => r.top3 || [])].some(b => b && b.data_id && (!det(b.data_id) || det(b.data_id).loading));
+const gapsLoading = () => Boolean(S.nap && S.nap.loading) || S.results.some(r => r.webPending) || [S.business, ...S.results.flatMap(r => r.top3 || [])].some(b => b && b.data_id && (!det(b.data_id) || det(b.data_id).loading));
 function renderGaps() {
+  renderNap();
   const rep = gapData(), loading = gapsLoading();
   $("kwStatus").innerHTML = rep.status.map(st => st.inTop3
     ? `<div class="in3"><b>${esc(st.term)}</b>: #${st.rank}, in the top 3.</div>`
@@ -1088,6 +1116,7 @@ function checklistItems() {
     ["Categories Google shows for them", cats.length ? cats.join(", ") : null, ""],
     ["Top 3 categories they don't show", compCats.length ? compCats.join(", ") : "None", compCats.length ? "bad" : "good"],
     ["Website linked", b.website ? "Yes" : "No", b.website ? "good" : "bad"],
+    ...(sm => sm ? [["Directory listings", `On ${sm.listed} of ${sm.checked}${sm.wrong.length ? `. Wrong details on ${sm.wrong.map(d => d.name).join(", ")}` : ""}`, sm.wrong.length || sm.listed <= 2 ? "bad" : "good"]] : [])(napSummary(napNow())),
   ];
   return items;
 }
