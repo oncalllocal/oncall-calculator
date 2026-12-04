@@ -93,7 +93,7 @@ with sync_playwright() as p:
     pg.wait_for_selector("#pv .pplan svg", timeout=20000)
     pl = pg.inner_text("#plan")
     ok(pg.locator("#pv .pplan").count() == 1 and "Your Free Action Plan" in pl and "out of 100" in pl and "the top 3 average" in pl.lower(), "action plan: the page 3 layout itself is shown")
-    ok(pg.locator("#pv .pb .v").count() == 8 and "Map pack rank" in pg.inner_text("#pv .pb"), "action plan: score broken into 8 parts, map pack rank first")
+    ok(pg.locator("#pv .pb .v").count() == 10 and "Keyword in reviews" in pg.inner_text("#pv .pb") and "Map pack rank" not in pg.inner_text("#pv .pb") and re.search(r"In the map pack for \d of 3 keywords", pg.inner_text("#pv .pplan")), "action plan: score has 10 cause parts, no rank part; rank shown beside it")
     ok(pg.locator("#plan a[href='" + REVIEW + "']").count() == 1, "action plan: direct review link to copy")
     ok(pg.locator("#pv ol.qw li").count() == 3 and "Text the review link after every job" in pl and "Start replying to reviews" in pl, "action plan: 3 quick wins; owner answers 33% of reviews, so replying is a to-do")
     ok('include the words "hair salon" in your review' in pg.input_value("#smsText"), "action plan: review request text names the job")
@@ -266,7 +266,7 @@ with sync_playwright() as p:
     t3 = " ".join(d[2].get_text().split())
     ok(all(x in t3 for x in ["Your Free Action Plan", "Allen Hair Studio", "out of 100", "Do These 3 This Week", "Text this after every job", "972-608-3131"]), "page 3 has score, quick wins, review text, contact")
     ok("Want us to handle all of this for you?" in t3 and "Review goal: at least 15 new Google reviews every month. Aim for 30." in t3, "page 3: review goal line and the big call to action")
-    ok("n/a" not in t3 and "[first name]" in t3, "page 3 text is clean")
+    t3rest = re.sub(r"Your Google score.*?Your Google review link", "", t3, flags=re.S); ok("n/a" not in t3rest and "[first name]" in t3, "page 3 text is clean (n/a only for unknown score parts)")
     ok("What the top 3 is worth" in t3 and "44% of the clicks" in t3 and "93% more calls" in t3 and "Sources: seoClarity" in t3 and "SOCi" in t3 and "$" not in t3, "page 3 shows the map-pack statement, no dollars")
     d[2].get_pixmap(dpi=90).save("/tmp/print_plan.png")
 

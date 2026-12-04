@@ -1,7 +1,7 @@
 // Unit tests for src/core.js.  Run: node --test tests/core.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { rankCredit, isRealCategory, bestCustomerSpot, whenToIso, REPLY_MIN, toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
+import { relevanceShares, isRealCategory, bestCustomerSpot, whenToIso, REPLY_MIN, toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
   daysAgo, countRecent, replyRate, findGaps, parseMapsUrl, looksLikeUrl, normalizeUrl, gridPoints, scanSummary,
   rankColor, suggestKeywords, cidFromDataId, gbpUrl, cleanSuggestions, NICHE_KEYWORDS, stem, keywordCore, cityFromAddress, reviewMentions, extractPage, siteRelevance, sameSite, hostOf, keywordPlan, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, REVIEW_GOAL, reviewGoalLine } from "../src/core.js";
 
@@ -277,24 +277,35 @@ test("action plan: review link", () => {
   assert.equal(reviewLink({ place_id: "short" }), null); assert.equal(reviewLink(null), null);
 });
 
-test("action plan: profile score vs the top 3", () => {
+test("action plan: score measures the causes vs the top 3, not the rank", () => {
   const comps = [{ reviews: 400, newReviews: 20, posts: 12, photos: 30, photosCapped: true, replyPct: 100, rating: 4.9, unclaimed: false, website: true, hoursListed: true },
                  { reviews: 200, newReviews: 10, posts: 6, photos: 30, photosCapped: true, replyPct: 90, rating: 4.8, website: true }];
   const s1 = profileScore({ reviews: 150, newReviews: 3, posts: 0, photos: 7, photosCapped: false, replyPct: 33, rating: 4.5, unclaimed: false, website: false, hoursListed: true }, comps);
   const pts = Object.fromEntries(s1.parts.map(x => [x.key, x.points]));
-  assert.deepEqual(pts, { reviews: 13, pace: 4, posts: 0, photos: 2, replies: 3, rating: 7, basics: 7 });
-  assert.equal(s1.score, 36); assert.equal(s1.measured, 7);
+  assert.deepEqual(pts, { reviews: 10, pace: 3, posts: 0, photos: 2, replies: 2, rating: 4, basics: 7 });
+  assert.equal(s1.measured, 7); assert.ok(!s1.parts.some(x => x.key === "rank"), "rank is not part of the score");
   const full = profileScore(comps[0], comps); assert.ok(full.score >= 95, String(full.score));
-  // too few parts known: no number, so 3 good parts can't pass for a high score
+  // too few parts known: no number
   const part = profileScore({ reviews: 300, rating: 5, unclaimed: false, website: true, hoursListed: true }, comps);
   assert.equal(part.score, null); assert.equal(part.enough, false); assert.equal(part.parts.find(x => x.key === "posts").points, null);
-  // rank counts: a strong profile that ranks nowhere scores well below one that's in the top 3
+  // a strong profile that doesn't match the searches (no keyword in reviews, wrong category, no page) scores well below one that does
   const strong = { reviews: 400, newReviews: 20, posts: 12, photos: 30, photosCapped: true, replyPct: 100, rating: 4.9, unclaimed: false, website: true, hoursListed: true };
-  const nowhere = profileScore({ ...strong, visibility: 0 }, comps), top = profileScore({ ...strong, visibility: 1 }, comps);
-  assert.ok(nowhere.score <= 72 && top.score >= 95, `${nowhere.score} vs ${top.score}`);
-  assert.equal(rankCredit(2), 1); assert.equal(rankCredit(7), 0.4); assert.equal(rankCredit(15), 0.15); assert.equal(rankCredit(26), 0); assert.equal(rankCredit(null), 0);
-  assert.equal(profileScore({}, comps), null); assert.equal(profileScore(null, comps), null);
+  const off = profileScore({ ...strong, rel: { mentions: 0, category: 0, site: 0 } }, comps), on = profileScore({ ...strong, rel: { mentions: 1, category: 1, site: 1 } }, comps);
+  assert.ok(off.score <= 65 && on.score >= 95, `${off.score} vs ${on.score}`);
+  assert.deepEqual(off.parts.slice(2, 5).map(x => x.key), ["mentions", "category", "site"]);
 });
+
+test("relevanceShares: keyword mentions, category match and website page vs the top 3", () => {
+  const C = o => ({ mentions: 6, category: "Plumber", page: true, ...o });
+  const r = relevanceShares([
+    { term: "plumber", you: { mentions: 3, category: "Plumber", page: false }, comps: [C(), C({ mentions: 4 }), C({ mentions: 8 })] },
+    { term: "water heater repair", you: { mentions: 0, category: "Contractor", categories: ["Contractor"], page: true }, comps: [C({ category: "Water heater installation service" }), C({ category: "Water heater installation service" }), C({ page: false })] },
+  ]);
+  assert.equal(r.you.mentions, (0.5 + 0) / 2); assert.equal(r.you.category, (1 + 0) / 2); assert.equal(r.you.site, (0 + 1) / 2);
+  assert.ok(r.top3.mentions > 0.8 && r.top3.category > 0.8 && r.top3.site > 0.8, JSON.stringify(r.top3));
+  assert.deepEqual(relevanceShares([]).you, { mentions: null, category: null, site: null });
+});
+
 
 test("action plan: quick wins, texts, topics, posts", () => {
   const rep = { fixes: [{ key: "page" }, { key: "category", data: { category: "Junk removal service" } }, { key: "pace", data: { perMonth: "6.7" } }, { key: "reviews" }, { key: "mentions", data: { label: "hot tub removal" } }, { key: "distance", info: true }] };

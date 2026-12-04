@@ -878,10 +878,33 @@ export function reviewLink(b) {
  * Profile strength out of 100, measured against the top 3 (benchmark = their median).
  * Parts with no data are left out and the rest scaled to 100, so a missing number never costs points.
  */
-/** Map pack rank for one keyword, as a share of full credit: top 3 = 1, 4 to 10 = 0.4, 11 to 20 = 0.15, lower or not found = 0. */
-export const rankCredit = r => (typeof r !== "number" || r < 1 ? 0 : r <= 3 ? 1 : r <= 10 ? 0.4 : r <= 20 ? 0.15 : 0);
 /**
- * Visibility score out of 100: where they rank (when known) plus the profile parts, each against the top 3.
+ * Keyword relevance for the score, from the per-keyword facts: do reviews name the service, does the category match
+ * the top 3's, is there a website page for it. Returns { you: {mentions, category, site}, top3: {...} } as 0..1 shares
+ * (null when unknown), averaged over the keywords checked. Rank itself is left out: it's the result, not a cause.
+ */
+export function relevanceShares(keywords) {
+  const kws = (keywords || []).filter(k => k && k.you && Array.isArray(k.comps) && k.comps.length);
+  const avg = a => { const v = a.filter(x => typeof x === "number"); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+  const lc = x => String(x || "").trim().toLowerCase();
+  const per = kws.map(k => {
+    const ms = med(k.comps.map(c => c.mentions));
+    const ment = c => (typeof c.mentions !== "number" ? null : ms === null || ms <= 0 ? 1 : Math.min(1, c.mentions / ms));
+    const counts = new Map(); k.comps.forEach(c => { if (c.category) counts.set(lc(c.category), (counts.get(lc(c.category)) || 0) + 1); });
+    const top = [...counts].sort((a, b) => b[1] - a[1])[0];
+    const common = top && top[1] >= 2 ? top[0] : null;
+    const catOf = c => (!common ? null : [c.category, ...(c.categories || [])].filter(Boolean).map(lc).includes(common) ? 1 : 0);
+    const anyPage = k.comps.some(c => c.page === true);
+    const siteOf = c => (typeof c.page !== "boolean" ? null : c.page || !anyPage ? 1 : 0);
+    return { you: { mentions: ment(k.you), category: k.you.category ? catOf(k.you) : null, site: siteOf(k.you) },
+      top3: { mentions: avg(k.comps.map(ment)), category: avg(k.comps.map(catOf)), site: avg(k.comps.map(siteOf)) } };
+  });
+  const pick = (who, key) => avg(per.map(x => x[who][key]));
+  return { you: { mentions: pick("you", "mentions"), category: pick("you", "category"), site: pick("you", "site") },
+    top3: { mentions: pick("top3", "mentions"), category: pick("top3", "category"), site: pick("top3", "site") } };
+}
+/**
+ * Google score out of 100: the things that get a business into the map pack, each measured against the top 3.
  * Unknown parts aren't scored as zero, but a score needs at least 70% of the points measured; below that it's
  * shown as not enough data instead of a number that only reflects a few parts.
  */
@@ -892,13 +915,17 @@ export function profileScore(p, comps) {
   const rRating = ref("rating");
   const known = ["unclaimed", "website", "hoursListed"].filter(k => typeof p[k] === "boolean");
   const parts = [
-    ...(p.visibility !== undefined ? [{ key: "rank", label: "Map pack rank", max: 40, v: p.visibility, ref: null, f: typeof p.visibility === "number" ? Math.max(0, Math.min(1, p.visibility)) : null }] : []),
-    { key: "reviews", label: "Reviews", max: 25, v: p.reviews, ref: ref("reviews"), f: ratio(p.reviews, ref("reviews")) },
-    { key: "pace", label: "New reviews, 90 days", max: 20, v: p.newReviews, ref: ref("newReviews"), f: ratio(p.newReviews, ref("newReviews")) },
-    { key: "posts", label: "Posts, 90 days", max: 15, v: p.posts, ref: ref("posts"), f: ratio(p.posts, ref("posts")) },
+    { key: "reviews", label: "Reviews", max: 20, v: p.reviews, ref: ref("reviews"), f: ratio(p.reviews, ref("reviews")) },
+    { key: "pace", label: "New reviews, 90 days", max: 15, v: p.newReviews, ref: ref("newReviews"), f: ratio(p.newReviews, ref("newReviews")) },
+    ...(p.rel ? [
+      { key: "mentions", label: "Keyword in reviews", max: 15, v: p.rel.mentions, ref: null, f: p.rel.mentions },
+      { key: "category", label: "Category match", max: 15, v: p.rel.category, ref: null, f: p.rel.category },
+      { key: "site", label: "Web page for the service", max: 10, v: p.rel.site, ref: null, f: p.rel.site },
+    ] : []),
+    { key: "posts", label: "Posts, 90 days", max: 10, v: p.posts, ref: ref("posts"), f: ratio(p.posts, ref("posts")) },
     { key: "photos", label: "Photos", max: 10, v: p.photos, ref: ref("photos"), f: p.photosCapped ? 1 : ratio(p.photos, ref("photos")) },
-    { key: "replies", label: "Replies to reviews", max: 10, v: p.replyPct, ref: ref("replyPct"), f: typeof p.replyPct === "number" ? Math.max(0, Math.min(1, p.replyPct / 100)) : null },
-    { key: "rating", label: "Rating", max: 10, v: p.rating, ref: rRating,
+    { key: "replies", label: "Replies to reviews", max: 5, v: p.replyPct, ref: ref("replyPct"), f: typeof p.replyPct === "number" ? Math.max(0, Math.min(1, p.replyPct / 100)) : null },
+    { key: "rating", label: "Rating", max: 5, v: p.rating, ref: rRating,
       f: typeof p.rating !== "number" ? null : Math.max(0, Math.min(1, (p.rating - 3.5) / Math.max(0.1, (rRating !== null ? Math.max(rRating, p.rating) : 5) - 3.5))) },
     { key: "basics", label: "Profile basics", max: 10, v: null, ref: null,
       f: known.length ? known.filter(k => (k === "unclaimed" ? !p[k] : p[k])).length / known.length : null },

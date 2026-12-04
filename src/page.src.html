@@ -330,8 +330,8 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .ps .card{border:1.5px solid #c9d6ea;border-radius:.12in;padding:.08in .14in}
 .ps .card h3{margin:0 0 .04in;font:800 11.5pt "Plus Jakarta Sans";color:#122349}
 .ps .scb{display:flex;align-items:baseline;gap:.12in}.ps .scb>b{font:800 30pt "Plus Jakarta Sans";color:#122349;line-height:1}.ps .scb>span{font-size:9.5pt;color:#55657c;line-height:1.35}.ps .scb strong{font:800 12pt "Plus Jakarta Sans";color:#122349}
-.ps .pb{display:grid;grid-template-columns:1.35in 1fr .42in;gap:0 .08in;align-items:center;font-size:8.5pt;line-height:1.12;margin-top:.03in}
-.ps .pb i{height:.08in;background:#e2e8f0;border-radius:.04in;overflow:hidden}.ps .pb i em{display:block;height:100%;background:#e8721c}.ps .pb .v{text-align:right;color:#55657c}.ps .scb .nos{font:700 10.5pt "Plus Jakarta Sans";color:#122349;line-height:1.3}
+.ps .pb{display:grid;grid-template-columns:1.35in 1fr .42in;gap:0 .08in;align-items:center;font-size:8pt;line-height:1;margin-top:.03in}
+.ps .pb i{height:.08in;background:#e2e8f0;border-radius:.04in;overflow:hidden}.ps .pb i em{display:block;height:100%;background:#e8721c}.ps .pb .v{text-align:right;color:#55657c}.ps p.inpk{margin:.01in 0 0;font:800 9.5pt "Plus Jakarta Sans"}.ps p.inpk.r{color:#b91c1c}.ps p.inpk.g{color:#15803d}.ps .scb .nos{font:700 10.5pt "Plus Jakarta Sans";color:#122349;line-height:1.3}
 .ps .qrbox{display:flex;flex-direction:column;align-items:center;text-align:center}.ps .qrbox svg{width:1.4in;height:1.4in}
 .ps .qrbox p{margin:.04in 0 0;font-size:8.5pt;color:#33445e;line-height:1.3}
 .ps ol.qw{margin:.04in 0 0;padding-left:.22in;font-size:10pt}.ps ol.qw li{margin:0 0 .03in}.ps ol.qw b{display:block;font:800 10.5pt "Plus Jakarta Sans";color:#122349}
@@ -499,7 +499,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 </div></dialog>
 
 <script type="module">
-import { haversineMi, fmtMiles, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, mapPackIntro, isRealCategory, rankCredit, MAP_PACK, reviewGoalLine } from "/core.js?v=__PAGE_BUILD__";
+import { haversineMi, fmtMiles, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, mapPackIntro, isRealCategory, relevanceShares, MAP_PACK, reviewGoalLine } from "/core.js?v=__PAGE_BUILD__";
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -976,18 +976,16 @@ function renderGaps() {
 function planData() {
   const g = gapInputs(), rep = gapReport(g.keywords, { you: g.you, comps: g.comps }, { city: bizCity() });
   const link = reviewLink(Object.assign({}, g.youBiz, { place_id: S.business.place_id || g.youBiz.place_id }));
-  // Map pack rank across the keywords checked: the prospect's own ranks, and each top-3 business's rank in the same lists.
-  const live = S.results.filter(r => r.top3 && r.top3.length);
-  const rankOf = (b, r) => { if (!b) return null; const k = b.data_id || b.title;
-    const list = r.list && r.list.length ? r.list.filter(x => !x.sponsored) : r.top3 || []; const i = list.findIndex(x => (x.data_id || x.title) === k); return i < 0 ? null : i + 1; };
-  const vis = ranks => live.length ? ranks.reduce((a, x) => a + rankCredit(x), 0) / live.length : undefined;
-  const score = profileScore({ ...g.you, visibility: vis(live.map(r => r.rank || null)) }, g.comps);
-  const compScores = g.comps.map((c, i) => profileScore({ ...c, visibility: vis(live.map(r => rankOf(g.compBiz[i], r))) }, g.comps)).filter(x => x && x.score !== null).map(x => x.score);
+  // The score measures the causes (profile and keyword relevance vs the top 3), not the rank itself; rank is shown beside it.
+  const rel = relevanceShares(g.keywords);
+  const score = profileScore({ ...g.you, rel: rel.you }, g.comps);
+  const compScores = g.comps.map(c => profileScore({ ...c, rel: rel.top3 }, g.comps)).filter(x => x && x.score !== null).map(x => x.score);
   const avg = compScores.length ? Math.round(compScores.reduce((a, b) => a + b, 0) / compScores.length) : null;
   const labels = S.results.filter(r => r.top3).map(r => coreOf(r).label).filter(Boolean);
   const mainLabel = (rep.fixes.find(f => f.key === "mentions")?.data?.label) || labels[0] || (S.business.category || "").toLowerCase();
   const rv = d => { const x = det(d?.data_id); return x && x.reviews && !x.reviews.error ? x.reviews : null; };
-  return { rep, link, score, avg, goal: reviewGoalLine(g.you.newReviews), wins: quickWins(rep, { reviewUrl: link && link.url }),
+  const live = S.results.filter(r => r.top3 && r.top3.length);
+  return { rep, link, score, avg, inPack: live.filter(r => r.rank && r.rank <= 3).length, kwN: live.length, goal: reviewGoalLine(g.you.newReviews), wins: quickWins(rep, { reviewUrl: link && link.url }),
     sms: reviewRequestText({ name: S.business.title, label: mainLabel }),
     topics: topicsCompare(rv(g.youBiz), g.compBiz.map(rv)),
     posts: postIdeas({ name: S.business.title, city: bizCity(), phone: S.business.phone || "", services: labels.length ? labels : [mainLabel] }),
@@ -1113,7 +1111,7 @@ function planPage(P) {
   return `<div class="pp pplan"><div class="ps">
     <div class="hd"><img src="${logo}" alt="OnCall Local"><div class="t"><b>Your Free Action Plan</b><span>For ${esc(S.business.title)} &middot; ${esc(S.date)}</span></div></div>
     <div class="row1">
-      <div class="card"><h3>Your Google visibility score</h3>${sc ? `<div class="scb">${sc.score !== null ? `<b>${sc.score}</b><span>out of 100${P.avg !== null ? `<br>The top 3 average <strong>${P.avg}</strong>` : ""}</span>` : `<span class="nos">Not enough data for a fair score yet: ${sc.measured} of ${sc.of} parts measured.</span>`}</div>
+      <div class="card"><h3>Your Google score</h3><p class="inpk ${P.inPack ? "g" : "r"}">In the map pack for ${P.inPack} of ${P.kwN} keyword${P.kwN === 1 ? "" : "s"}.</p>${sc ? `<div class="scb">${sc.score !== null ? `<b>${sc.score}</b><span>out of 100${P.avg !== null ? `<br>The top 3 average <strong>${P.avg}</strong>` : ""}</span>` : `<span class="nos">Not enough data for a fair score yet: ${sc.measured} of ${sc.of} parts measured.</span>`}</div>
         <div class="pb">${sc.parts.map(x => `<span>${esc(x.label)}</span><i>${x.points !== null ? `<em style="width:${Math.round(x.points / x.max * 100)}%"></em>` : ""}</i><span class="v">${x.points !== null ? `${x.points}/${x.max}` : "n/a"}</span>`).join("")}</div>
 ` : `<p class="note">Not enough data for a score.</p>`}</div>
       <div class="card qrbox">${P.link && qrSvg(P.link.url) ? `<h3>Your Google review link</h3>${qrSvg(P.link.url)}<p>Put this by the register, on invoices and in your follow-up texts. Customers scan it and ${P.link.direct ? "the review box opens" : "tap Write a review"}.</p>` : `<h3>Your Google review link</h3><p>Open your profile on Google and tap Ask for reviews to get your link.</p>`}</div>
