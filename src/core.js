@@ -285,6 +285,27 @@ export function scanSummary(ranks) {
   return { checked: done.length, top3, pct: done.length ? (top3 / done.length) * 100 : null,
     avgFound: found.length ? found.reduce((s, r) => s + r, 0) / found.length : null, notFound: done.length - found.length };
 }
+/**
+ * Average map rank for every business across a scan (like a "share of the map"): each spot counts,
+ * and a spot where a business isn't in the first 20 counts as 21. Also how often each is in the top 3.
+ * lists: per spot, [{k, title, rank, you}] or null for a spot that failed (left out).
+ */
+export const NOT_IN_LIST = 21;
+export function areaRanks(lists, { youKey = null } = {}) {
+  const spots = (lists || []).filter(Array.isArray);
+  if (!spots.length) return null;
+  const by = new Map();
+  spots.forEach((list, si) => list.forEach(p => {
+    const k = p.you ? "__you" : p.k;
+    if (!by.has(k)) by.set(k, { k, title: p.title, data_id: p.data_id, cid: p.cid, you: Boolean(p.you), ranks: new Array(spots.length).fill(NOT_IN_LIST) });
+    const b = by.get(k); b.ranks[si] = Math.min(b.ranks[si], p.rank);
+  }));
+  if (!by.has("__you") && youKey) by.set("__you", { k: "__you", title: youKey, you: true, ranks: new Array(spots.length).fill(NOT_IN_LIST) });
+  const rows = [...by.values()].map(b => ({ k: b.k, title: b.title, data_id: b.data_id, cid: b.cid, you: b.you,
+    avg: b.ranks.reduce((x, y) => x + y, 0) / spots.length, top3: b.ranks.filter(r => r <= 3).length, found: b.ranks.filter(r => r < NOT_IN_LIST).length }));
+  rows.sort((a, b) => a.avg - b.avg || b.top3 - a.top3);
+  return { spots: spots.length, rows };
+}
 export function rankColor(r) { return r === null ? "none" : r <= 3 ? "good" : r <= 10 ? "mid" : "low"; }
 
 /* ---------------- keyword suggestions ----------------

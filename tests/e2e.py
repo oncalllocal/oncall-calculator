@@ -143,6 +143,9 @@ with sync_playwright() as p:
     cov = pg.locator(".kwcard").nth(1).locator(".covrow").inner_text()
     ok(stats()["total"] - s0 == 9 and "of 9 spots" in cov, f"map coverage for keyword 2: 9 searches, shown on its card: {cov!r}")
     ok('"hair salon near me"' in pg.inner_text("#scanStats"), "grid labelled with its keyword")
+    ar = pg.locator(".kwcard").nth(1).locator(".area")
+    ok(ar.count() == 1 and "Average rank within about 1.5 mi (9 spots)" in ar.inner_text() and ar.locator("tr.you").count() == 1 and ar.locator("tbody tr").count() >= 3 and ar.inner_text().count("top 3 here") == 3,
+       "average rank in the scanned area for them and the competitors: " + ar.inner_text().replace("\n", " | ")[:300])
     ok(pg.locator(".kwcard").nth(0).locator(".covrow").inner_text().count("top 3 in") == 0, "coverage only on the keyword that was scanned")
     pg.screenshot(path="/tmp/e2e2_2.png", full_page=True)
     # rank between 21 and 30 only shows because we fetch the second page

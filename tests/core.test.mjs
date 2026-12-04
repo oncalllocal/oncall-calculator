@@ -1,7 +1,7 @@
 // Unit tests for src/core.js.  Run: node --test tests/core.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { napFromResults, napSummary, phonesIn, namesBusiness, DIRECTORIES, localSuggestions, stateFromAddress, relevanceShares, isRealCategory, bestCustomerSpot, whenToIso, REPLY_MIN, toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
+import { areaRanks, napFromResults, napSummary, phonesIn, namesBusiness, DIRECTORIES, localSuggestions, stateFromAddress, relevanceShares, isRealCategory, bestCustomerSpot, whenToIso, REPLY_MIN, toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
   daysAgo, countRecent, replyRate, findGaps, parseMapsUrl, looksLikeUrl, normalizeUrl, gridPoints, scanSummary,
   rankColor, suggestKeywords, cidFromDataId, gbpUrl, cleanSuggestions, NICHE_KEYWORDS, stem, keywordCore, cityFromAddress, reviewMentions, extractPage, siteRelevance, sameSite, hostOf, keywordPlan, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, REVIEW_GOAL, reviewGoalLine } from "../src/core.js";
 
@@ -446,4 +446,14 @@ test("directory check reads only what each result shows", () => {
   assert.equal(sm.checked, 3); assert.equal(sm.listed, 2); assert.equal(sm.wrong.length, 1); assert.deepEqual(sm.missing, ["BBB"]);
   const r = gapReport([{ term: "plumber", label: "plumber", you: { rank: 12 }, comps: [{ reviews: 1 }] }], { you: { nap: sm, phone: biz.phone, website: true }, comps: [{}] });
   const f = r.fixes.find(x => x.key === "nap"); assert.ok(f && /Yelp shows \(972\) 555-0000/.test(f.problem), f && f.problem);
+});
+
+test("areaRanks: average rank across a scan, missing counts as 21", () => {
+  const A = { k: "a", title: "A" }, B = { k: "b", title: "B" }, Y = { k: "y", title: "You Co", you: true };
+  const r = areaRanks([[{ ...A, rank: 1 }, { ...B, rank: 2 }, { ...Y, rank: 5 }], [{ ...B, rank: 1 }, { ...A, rank: 3 }], null]);
+  assert.equal(r.spots, 2, "a failed spot is left out");
+  const by = Object.fromEntries(r.rows.map(x => [x.title, x]));
+  assert.equal(by.A.avg, 2); assert.equal(by.B.avg, 1.5); assert.equal(by["You Co"].avg, 13); assert.equal(by["You Co"].top3, 0); assert.equal(by.A.top3, 2);
+  assert.deepEqual(r.rows.map(x => x.title), ["B", "A", "You Co"]);
+  const none = areaRanks([[{ ...A, rank: 1 }]], { youKey: "Me" }); assert.equal(none.rows.find(x => x.you).avg, 21);
 });

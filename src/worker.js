@@ -407,7 +407,9 @@ async function apiRank(body, ctx) {
   if (!term || !target) throw userErr("Missing keyword or business.", 400, "input");
   const places = await mapsResults(ctx, { q: term, ll: `@${at.lat},${at.lng},14z` }, 20);
   const hit = findTarget(target, places);
-  return { rank: hit.rank, checked: places.filter(p => !p.sponsored).length };
+  const organic = places.filter(p => !p.sponsored);
+  // Every business at this spot, so the scan can give each one an average rank across the area.
+  return { rank: hit.rank, checked: organic.length, top: organic.slice(0, 20).map(p => ({ k: p.data_id || p.place_id || p.title, title: p.title, data_id: p.data_id || undefined, cid: p.cid || undefined, rank: p.rank, you: p === hit.result || undefined })) };
 }
 
 // Address -> coordinates. US Census first (free, no key), OpenStreetMap as fallback.
