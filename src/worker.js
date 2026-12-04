@@ -17,6 +17,7 @@ import { parseLocal, findTarget, matchScore, normalizeUrl, parseMapsUrl, LINK_HO
 import PAGE_HTML from "./page.html";
 const BUILD = typeof __BUILD__ === "string" ? __BUILD__ : "dev";
 // The page knows which build it is, so an open tab can tell when a newer version is live.
+const PAGE_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'";
 const PAGE_SERVED = PAGE_HTML.split("__PAGE_BUILD__").join(BUILD.split(" ")[0]);
 import CORE_SRC from "./core.js.txt";
 
@@ -33,7 +34,7 @@ export default {
         return new Response(PAGE_SERVED, { headers: {
           "content-type": "text/html; charset=utf-8", "cache-control": "no-cache",
           "x-frame-options": "DENY", "referrer-policy": "no-referrer",
-          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'",
+          "content-security-policy": PAGE_CSP,
         } });
       }
       if (request.method === "GET" && url.pathname === "/core.js") {
@@ -43,7 +44,11 @@ export default {
         return json({ ok: true, build: typeof __BUILD__ === "string" ? __BUILD__ : "dev", hasKey: Boolean(env.SERPAPI_KEY || env.SERPER_KEY), hasSerpApi: Boolean(env.SERPAPI_KEY), hasSerper: Boolean(env.SERPER_KEY), hasOutscraper: Boolean(env.OUTSCRAPER_KEY), pinRequired: Boolean(env.ACCESS_PIN), hasKV: Boolean(env.PROSPECTS),
           windowDays: WINDOW_DAYS, photoCap: PHOTO_CAP });
       }
-      if (request.method === "GET" && /^\/r\/[a-z0-9]{10}$/.test(url.pathname)) return servedReport(url.pathname.slice(3), env);
+      // Saved report: the same app page in read-only mode; its data comes from /api/view (no PIN).
+      if (request.method === "GET" && /^\/r\/[a-z0-9]{10}$/.test(url.pathname)) return new Response(PAGE_SERVED, { headers: {
+        "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", "x-frame-options": "DENY", "referrer-policy": "no-referrer", "x-robots-tag": "noindex, nofollow",
+        "content-security-policy": PAGE_CSP } });
+      if (request.method === "GET" && url.pathname === "/api/view") return json(await apiView(url.searchParams.get("id"), env));
       if (!url.pathname.startsWith("/api/")) return new Response("Not found", { status: 404 });
       if (env.ACCESS_PIN && !safeEqual(request.headers.get("x-access-pin") || "", env.ACCESS_PIN)) {
         return json({ error: "Wrong or missing PIN.", code: "pin" }, 401);
@@ -443,46 +448,25 @@ async function apiSpot(body, env) {
   return { ...out, cached: false };
 }
 
-// Online report: a read-only copy of the printed pages, saved when the flyer is printed, at /r/<10-letter id>.
-// The id is random (50 bits), so the page can only be found from the printed link or QR code.
-const REPORT_STYLE = (/<style>([\s\S]*?)<\/style>/.exec(PAGE_HTML) || [, ""])[1];
-const REPORT_DAYS = 365;
-const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-export function sanitizeReportHtml(html) {
-  return String(html || "")
-    .replace(/<\s*(script|iframe|object|textarea|select|noscript|template|title)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
-    .replace(/<\s*\/?\s*(script|iframe|object|embed|link|meta|base|form|input|button|textarea|select|noscript|template|title)\b[^>]*>/gi, "")
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/(href|src|xlink:href)\s*=\s*("|')\s*(javascript|vbscript|data:text\/html)[^"']*\2/gi, "$1=$2#$2")
-    .replace(/<\s*flyer-front[\s\S]*?<\/\s*flyer-front\s*>/gi, "");
-}
+// Online report: the whole report as seen in the app (every keyword, table, gap, checklist and the action plan),
+// saved as data and opened read-only at /r/<10 random letters>. The link can't be guessed; kept 365 days.
+const REPORT_DAYS = 365, REPORT_MAX = 4_000_000;
 async function apiReport(body, env) {
   const id = String(body.id || ""), kv = env.PROSPECTS;
   if (!/^[a-z0-9]{10}$/.test(id)) throw userErr("Bad report ID.", 400, "input");
   if (!kv) throw userErr("Online reports need the PROSPECTS storage.", 500, "nokv");
-  const html = String(body.html || "");
-  if (!html || html.length > 600000) throw userErr("The report is empty or too big to save.", 400, "input");
-  const doc = { html: sanitizeReportHtml(html), title: clean(body.title, 120), savedAt: new Date().toISOString() };
-  await kv.put("r:" + id, JSON.stringify(doc), { expirationTtl: REPORT_DAYS * 86400 });
+  const st = body.state;
+  if (!st || typeof st !== "object" || !st.business || !Array.isArray(st.results)) throw userErr("Nothing to save yet.", 400, "input");
+  const txt = JSON.stringify({ state: st, savedAt: new Date().toISOString() });
+  if (txt.length > REPORT_MAX) throw userErr("The report is too big to save.", 400, "input");
+  await kv.put("rv:" + id, txt, { expirationTtl: REPORT_DAYS * 86400 });
   return { ok: true, id, days: REPORT_DAYS };
 }
-async function servedReport(id, env) {
-  const doc = env.PROSPECTS ? await env.PROSPECTS.get("r:" + id, "json").catch(() => null) : null;
-  const nonce = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, "0")).join("");
-  const head = (title) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${esc(title)}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-<style>${REPORT_STYLE}
-body{background:#e9eef5;margin:0}.rbar{background:#122349;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font:600 14px/1.3 Inter,sans-serif;position:sticky;top:0;z-index:2}.rbar span{min-width:0}
-.rbar a{background:#e8721c;color:#fff;text-decoration:none;border-radius:10px;padding:9px 14px;font-weight:800;white-space:nowrap}.rwrap{padding:14px 0 30px}
-#rpages{width:8.5in;margin:0 auto;transform-origin:top left}#rpages .pp{display:block!important;width:8.5in;height:11in;padding:0.3in 0.32in;box-sizing:border-box;background:#fff;margin:0 0 14px;box-shadow:0 2px 10px rgba(18,35,73,.15);overflow:hidden}
-#rpages .pfront{display:none!important}@media print{.rbar{display:none}body{background:#fff}#rpages{transform:none!important;width:auto}#rpages .pp{margin:0;box-shadow:none;break-after:page}}</style></head>`;
-  const csp = `default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
-  const headers = { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", "content-security-policy": csp, "referrer-policy": "no-referrer", "x-robots-tag": "noindex" };
-  if (!doc) return new Response(`${head("Report not found")}<body><div class="rbar"><span>OnCall Local</span><a href="tel:+19726083131">Call 972-608-3131</a></div><p style="font:16px Inter,sans-serif;padding:24px;max-width:520px">This report link has expired or is wrong. Call or text 972-608-3131 and we'll send a fresh one.</p></body></html>`, { status: 404, headers });
-  const body = `<body><div class="rbar"><span>Your Google report from OnCall Local</span><a href="tel:+19726083131">Call us</a></div>
-<div class="rwrap"><div id="rpages">${sanitizeReportHtml(doc.html)}</div></div>
-<script nonce="${nonce}">(function(){var p=document.getElementById("rpages");function fit(){var w=Math.min(1,(document.documentElement.clientWidth-16)/816);p.style.transform="scale("+w+")";p.style.marginLeft=w<1?"8px":"auto";p.parentNode.style.height=w<1?(p.scrollHeight*w+40)+"px":"auto";}addEventListener("resize",fit);fit();})();</script></body></html>`;
-  return new Response(head(doc.title || "Your Google report") + body, { headers });
+async function apiView(id, env) {
+  if (!/^[a-z0-9]{10}$/.test(String(id || ""))) throw userErr("This report link is wrong.", 404, "input");
+  const doc = env.PROSPECTS ? await env.PROSPECTS.get("rv:" + id, "json").catch(() => null) : null;
+  if (!doc) throw userErr("This report link has expired or is wrong.", 404, "input");
+  return doc;
 }
 
 // Directory check: one Google search per major directory (Serper, 1 credit each), cached 7 days.

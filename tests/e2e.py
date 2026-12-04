@@ -215,18 +215,22 @@ with sync_playwright() as p:
     p4 = pg.locator("#printSheet .pgap")
     rid = pg.evaluate("JSON.parse(localStorage.getItem('ocl2.draft')).reportId")
     ok(rid and len(rid) == 10 and p4.locator(".onl svg").count() == 1 and ("/r/" + rid) in p4.inner_text(), f"page 4 has the online report link and QR: {rid}")
-    rp = urllib.request.urlopen(BASE + "r/" + rid); rhtml = rp.read().decode()
-    ok(rp.status == 200 and "Your Full Gap Report" in rhtml and "Your Free Action Plan" in rhtml and "Who Shows Up When Customers Search?" in rhtml and "<flyer-front" not in rhtml and "script-src 'nonce-" in rp.headers.get("content-security-policy", ""), "online report opens without a PIN, pages 2 to 4, locked-down page")
-    try: urllib.request.urlopen(BASE + "r/zzzzzzzzzz"); miss = 200
+    vw = json.loads(urllib.request.urlopen(BASE + "api/view?id=" + rid).read())
+    ok(vw["state"]["business"]["title"] and len(vw["state"]["results"]) == 3 and vw["state"]["details"], "online report data opens without a PIN")
+    try: urllib.request.urlopen(BASE + "api/view?id=zzzzzzzzzz"); miss = 200
     except urllib.error.HTTPError as he: miss = he.code
     ok(miss == 404, "unknown report link is a 404")
-    call("/api/report", {"id": "testxss234", "html": '<div class="pp"><b onclick="x()">hi</b><script>alert(1)</script><img src="javascript:alert(1)" onerror="alert(1)"><iframe src="https://x.test"></iframe></div>'})
-    xh = urllib.request.urlopen(BASE + "r/testxss234").read().decode()
-    body = xh.split('<div id="rpages">', 1)[1].split("</div></div>", 1)[0]
-    ok("<b>hi</b>" in body and "alert" not in body and "onclick" not in body and "<iframe" not in body, "stored report HTML is stripped of scripts and handlers: " + body[:120])
-    rp2 = pg.context.new_page(); rp2.set_viewport_size({"width": 390, "height": 844}); rp2.goto(BASE + "r/" + rid); rp2.wait_for_timeout(500)
+    vctx = pg.context.browser.new_context(viewport={"width": 390, "height": 844}); rp2 = vctx.new_page(); verr = []
+    rp2.on("pageerror", lambda x: verr.append(str(x))); rp2.on("request", lambda rq: verr.append("api " + rq.url) if "/api/" in rq.url and "/api/view" not in rq.url and "/api/health" not in rq.url else None)
+    rp2.goto(BASE + "r/" + rid); rp2.wait_for_selector(".kwcard", timeout=15000); rp2.wait_for_timeout(800)
+    vt = rp2.inner_text("body")
+    ok(rp2.locator(".kwcard").count() == 3 and rp2.locator("#gaps li").count() >= 3 and rp2.locator("#checklist li").count() >= 9 and rp2.locator("#pv .pplan").count() == 1 and "Google report for" in vt,
+       "online report is the full app report: keyword cards, gaps, checklist, action plan")
+    ok(rp2.locator("#s1").is_hidden() and rp2.locator("#s2").is_hidden() and rp2.locator("#btnPrint").is_hidden() and rp2.locator("#btnSettings").is_hidden() and rp2.locator(".them:visible").count() == 0, "online report is read-only: no search, keyword, print or settings controls")
+    ok(not verr, "online report makes no searches and has no errors: " + str(verr[:3]))
     ok(rp2.evaluate("document.documentElement.scrollWidth") <= 392, "online report fits a phone screen")
-    rp2.close()
+    ok(rp2.evaluate("localStorage.getItem('ocl2.draft')") is None, "opening the report saves nothing on the viewer's device")
+    rp2.screenshot(path="/tmp/view_phone.png", full_page=True); vctx.close()
     nb = pg.inner_text("#napBox")
     ok("Phone shows (972) 555-9999" in nb and "Listed, phone matches" in nb and "Not found" in nb and nb.count("Not found") == 4, "directory check: Yelp phone wrong, BBB matches, Facebook listed, 4 not found: " + nb.replace("\n", " | ")[:300])
     ok("Fix the listing on Yelp" in pg.inner_text("#gaps") and "(972) 555-9999" in pg.inner_text("#gaps") and "Directory listings" in pg.inner_text("#checklist"), "directory problems show up as a gap and in the checklist")

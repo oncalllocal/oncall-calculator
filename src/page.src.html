@@ -186,6 +186,9 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .lnk{background:none;border:0;color:var(--blue);font:700 13px "Plus Jakarta Sans";padding:6px 0;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .lnk:disabled{color:var(--muted);cursor:default}
 .prof{padding-top:4px}
+/* read-only report: no inputs, no searches, no saving or printing tools */
+.viewer #s1,.viewer #s2,.viewer #s4,.viewer #credits,.viewer #btnSaved,.viewer #btnHist,.viewer #btnSettings,.viewer #s3 .acts,.viewer #sheetMsg,.viewer label.chk,
+.viewer .them,.viewer .cov,.viewer #kwMore,.viewer #napRun,.viewer #btnRepSave,.viewer #repMsg,.viewer #banner,.viewer .covrow button{display:none!important}
 .fcl{margin:6px 0 0;padding-left:18px}.fcl li{margin:2px 0}.fcl li.w{color:#8a5a00}
 .mpintro{background:#eef3fb;border:1px solid #c9d6ea;border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.45;color:#122349}.prof .tblwrap{margin-top:6px}
 @media(max-width:640px){
@@ -369,6 +372,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 
 <main class="wrap" style="grid-template-columns:minmax(0,1fr);max-width:980px">
   <div id="banner" class="msg warn hidden" role="status"></div>
+  <section class="card hidden" id="viewHead"><h1 id="viewTitle" style="font:800 22px 'Plus Jakarta Sans';color:var(--navy);margin:0">Loading your report</h1><p class="hint" id="viewSub" style="margin:6px 0 10px"></p><a class="btn or" href="tel:+19726083131" style="display:inline-block;width:auto;text-decoration:none;padding:10px 16px">Questions? Call or text 972-608-3131</a></section>
 
   <!-- 1. business -->
   <section class="card" id="s1">
@@ -514,7 +518,9 @@ const fmtN = n => (typeof n === "number" ? n.toLocaleString("en-US") : "");
 
 /* ---------- state ---------- */
 const blank = () => ({ id: null, business: null, keywords: ["", "", ""], from: "gps", customAddr: "", awayMi: 3, awayDir: "north", at: null, date: today(), results: [], details: {}, scan: null, kwAuto: true, ideas: null, scans: {} });
-let S = Object.assign(blank(), store.get("draft", {}));
+// Viewer mode: /r/<id> shows a saved report read-only, to anyone with the link. No PIN, no searches, nothing saved on the device.
+const VIEW = (/^\/r\/([a-z0-9]{10})$/.exec(location.pathname) || [])[1] || null;
+let S = Object.assign(blank(), VIEW ? {} : store.get("draft", {}));
 let settings = Object.assign({ pin: "", city: "Allen, TX", zoom: 14 }, store.get("settings", {}));
 let health = { hasKV: false, pinRequired: false, hasKey: true };
 const PAGE_BUILD = "__PAGE_BUILD__";
@@ -522,10 +528,11 @@ const PAGE_BUILD = "__PAGE_BUILD__";
 const outdated = () => Boolean(health.build) && !PAGE_BUILD.startsWith("__") && String(health.build).split(" ")[0] !== PAGE_BUILD;
 let usedSerper = 0, usedOs = 0, serperWarned = false;
 let used = 0, runCtl = null, scanCtl = null;
-const saveDraft = () => store.set("draft", S);
+const saveDraft = () => { if (!VIEW) store.set("draft", S); };
 
 /* ---------- API ---------- */
 async function api(path, body, method) {
+  if (VIEW) throw Object.assign(new Error("This is a saved report. Nothing new can be looked up here."), { code: "view" });
   const r = await fetch(path, { method: method || (body ? "POST" : "GET"), headers: { "content-type": "application/json", "x-access-pin": settings.pin || "" }, body: body ? JSON.stringify(body) : undefined });
   let j = null; try { j = await r.json(); } catch {}
   if (j && (j.searches || j.serper || j.outscraper)) { used += j.searches || 0; usedSerper += j.serper || 0; usedOs += j.outscraper || 0;
@@ -1038,10 +1045,12 @@ const qrSvg = url => (S.qr && S.qr.url === url ? S.qr.svg : S.qrReport && S.qrRe
 // The online copy of this pull's report: one random link per pull, saved each time the flyer is printed.
 const reportUrl = () => (S.reportId ? location.origin + "/r/" + S.reportId : "");
 function ensureReportId() { if (!S.reportId) { const a = "abcdefghijkmnpqrstuvwxyz23456789", r = crypto.getRandomValues(new Uint8Array(10)); S.reportId = [...r].map(x => a[x % a.length]).join(""); saveDraft(); } return S.reportId; }
+// Saves the whole report as data (what you see in the app), so the link opens the same report read-only.
 async function saveOnlineReport() {
-  const pages = [...$("printSheet").querySelectorAll(".pp:not(.pfront)")];
-  if (!pages.length || !S.reportId) return false;
-  try { await api("/api/report", { id: S.reportId, title: `Google report for ${S.business.title}`, html: pages.map(p => p.outerHTML).join("") }); S.reportSaved = S.reportId; saveDraft(); return true; }
+  if (!S.reportId || !S.business || !S.results.some(r => r.top3)) return false;
+  const keepIds = new Set([S.business.data_id, ...S.results.flatMap(r => (r.top3 || []).map(p => p.data_id))].filter(Boolean));
+  const state = { ...S, reportSaved: S.reportId, viewingPull: false, ideas: null, details: Object.fromEntries(Object.entries(S.details || {}).filter(([k, v]) => keepIds.has(k) && v && !v.loading)) };
+  try { await api("/api/report", { id: S.reportId, state }); S.reportSaved = S.reportId; saveDraft(); return true; }
   catch { return false; }
 }
 function renderPlan() {
@@ -1056,7 +1065,7 @@ function renderPlan() {
   $("plan").innerHTML = `<div class="pvwrap${pvZoom ? " zoom" : ""}" id="pvwrap" title="Tap to zoom"><div class="pv" id="pv">${planPage(P)}<div class="pvgap"></div>${gapPage(P)}</div></div><p class="pvhint">${pvZoom ? "Tap the page to fit it back" : "Tap the page to read it full size"}</p>
     <details class="more" open><summary>Copy and share</summary><div class="ap">
     <div class="box"><h3>Their Google review link</h3>${P.link ? `<p style="margin:0 0 6px">${P.link.direct ? "Opens the review box." : "Opens their Google profile, where customers tap Write a review."}</p><a href="${esc(P.link.url)}" target="_blank" rel="noopener noreferrer">${esc(P.link.url)}</a><div class="row"><button class="btn alt" type="button" data-copy="${esc(P.link.url)}">Copy link</button></div>` : `<p class="note">No Google ID for this listing, so no review link. Open their profile and use Ask for reviews.</p>`}</div>
-    ${health.hasKV ? `<div class="box"><h3>Their full report online</h3>${S.reportSaved && S.reportSaved === S.reportId ? `<p style="margin:0 0 6px">The same pages, on their phone or computer. Printed on page 4 as a QR code too.</p><a href="${esc(reportUrl())}" target="_blank" rel="noopener noreferrer" id="repLink">${esc(reportUrl())}</a><div class="row"><button class="btn alt" type="button" data-copy="${esc(reportUrl())}">Copy link</button><button class="btn ghost" type="button" id="btnRepSave">Update it</button></div>` : `<p style="margin:0 0 6px">Saves pages 2 to 4 as a private web page they can open any time. It's also saved when you print.</p><div class="row"><button class="btn alt" type="button" id="btnRepSave">Save and get the link</button></div>`}<div id="repMsg"></div></div>` : ""}
+    ${health.hasKV ? `<div class="box"><h3>Their full report online</h3>${S.reportSaved && S.reportSaved === S.reportId ? `<p style="margin:0 0 6px">This whole report, read-only, on their phone or computer: every keyword, table, gap and the action plan. Printed on page 4 as a QR code too. Tap Update it after changes.</p><a href="${esc(reportUrl())}" target="_blank" rel="noopener noreferrer" id="repLink">${esc(reportUrl())}</a><div class="row"><button class="btn alt" type="button" data-copy="${esc(reportUrl())}">Copy link</button><button class="btn ghost" type="button" id="btnRepSave">Update it</button></div>` : `<p style="margin:0 0 6px">Saves this whole report as a private, read-only web page they can open any time. It's also saved when you print.</p><div class="row"><button class="btn alt" type="button" id="btnRepSave">Save and get the link</button></div>`}<div id="repMsg"></div></div>` : ""}
     <div class="box"><h3>Text this after every job</h3><textarea readonly id="smsText">${esc(P.sms)}</textarea><div class="row"><button class="btn alt" type="button" data-copy-el="smsText">Copy text</button></div></div>
     <div class="box"><h3>4 ready-to-post Google updates</h3><div class="posts">${P.posts.map((x, i) => `<div class="post"><b>${esc(x.title)}</b><div id="post${i}">${esc(x.text)}</div><small>Photo: ${esc(x.photo)}. Fill in the [brackets].</small><div class="row"><button class="btn ghost" type="button" data-copy-el="post${i}">Copy</button></div></div>`).join("")}</div></div>
     </div></details>`;
@@ -1069,7 +1078,6 @@ function renderPlan() {
     const btn = $("btnRepSave"); btn.disabled = true; btn.textContent = "Saving";
     if (gapsLoading()) { btn.disabled = false; btn.textContent = "Save and get the link"; return show("repMsg", "warn", "Still loading some numbers. Try again in a moment."); }
     ensureReportId(); await ensureQr(reportUrl()); const P1 = planData(); if (P1.link) await ensureQr(P1.link.url);
-    const was = S.printPlan; S.printPlan = true; buildPrintSheet(); fitPlanPage(); S.printPlan = was;
     const okSave = await saveOnlineReport(); renderPlan();
     if (!okSave) show("repMsg", "err", "Couldn't save the report. Check the connection and try again.");
   });
@@ -1588,7 +1596,20 @@ function renderAll() {
   renderBiz(); [0, 1, 2].forEach(i => { $("k" + i).value = S.keywords[i] || ""; }); renderKwSuggest(); renderFrom(); updateCost();
   renderResults(); renderSummary(); renderScan();
 }
-renderAll(); checkHealth();
+if (VIEW) openView(); else { renderAll(); checkHealth(); }
+async function openView() {
+  document.body.classList.add("viewer");
+  $("viewHead").classList.remove("hidden");
+  try {
+    const r = await fetch("/api/view?id=" + VIEW), j = await r.json().catch(() => null);
+    if (!r.ok || !j || !j.state) throw new Error((j && j.error) || "This report link has expired or is wrong.");
+    S = Object.assign(blank(), j.state);
+    $("viewTitle").textContent = `Google report for ${S.business ? S.business.title : "your business"}`;
+    $("viewSub").textContent = `Prepared by OnCall Local on ${S.date}. These are the numbers Google showed that day.`;
+    document.title = $("viewTitle").textContent;
+    renderAll();
+  } catch (e) { $("viewTitle").textContent = "Report not found"; $("viewSub").textContent = e.message + " Call or text 972-608-3131 and we'll send a fresh one."; }
+}
 }
 </script>
 </body>
