@@ -541,6 +541,28 @@ export function stem(w) {
 }
 const words = s => String(s || "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
 /** City from a US address: "100 Main St, McKinney, TX 75069" -> "McKinney". */
+export const US_STATES = { al: "alabama", ak: "alaska", az: "arizona", ar: "arkansas", ca: "california", co: "colorado", ct: "connecticut", de: "delaware", fl: "florida", ga: "georgia", hi: "hawaii", id: "idaho", il: "illinois", in: "indiana", ia: "iowa", ks: "kansas", ky: "kentucky", la: "louisiana", me: "maine", md: "maryland", ma: "massachusetts", mi: "michigan", mn: "minnesota", ms: "mississippi", mo: "missouri", mt: "montana", ne: "nebraska", nv: "nevada", nh: "new hampshire", nj: "new jersey", nm: "new mexico", ny: "new york", nc: "north carolina", nd: "north dakota", oh: "ohio", ok: "oklahoma", or: "oregon", pa: "pennsylvania", ri: "rhode island", sc: "south carolina", sd: "south dakota", tn: "tennessee", tx: "texas", ut: "utah", vt: "vermont", va: "virginia", wa: "washington", wv: "west virginia", wi: "wisconsin", wy: "wyoming", dc: "district of columbia" };
+/** "450 Century Blvd, Allen, TX 75013" -> "tx" (lowercase 2-letter code), or "". */
+export function stateFromAddress(addr) {
+  const m = /,\s*([A-Z]{2})(?:\s+\d{5}(?:-\d{4})?)?\s*(?:,|$)/.exec(String(addr || ""));
+  return m && US_STATES[m[1].toLowerCase()] ? m[1].toLowerCase() : "";
+}
+/**
+ * Keep only suggestions a customer near this business would type: drop ones that name another state
+ * ("plumber chester va" for a business in Texas) and ones with a business-name or distance tail ("llc", "within 5 mi").
+ */
+export function localSuggestions(list, { state = "" } = {}) {
+  const st = String(state || "").toLowerCase(), stName = US_STATES[st] || "";
+  const names = Object.values(US_STATES);
+  return (list || []).filter(v => {
+    const t = String(v || "").toLowerCase().trim(), w = t.split(/\s+/);
+    if (/\b(llc|inc|co|company|corp|on the way|within \d+\s*(mi|mile|miles)|\d+\s*(mi|mile|miles))\b/.test(t)) return false;
+    const last = w[w.length - 1], prev = w[w.length - 2];
+    if (w.length >= 2 && US_STATES[last] && prev !== "near" && last !== st) return false; // "... va"
+    for (const n of names) if (n !== stName && new RegExp("\\b" + n + "\\b").test(t)) return false; // "... virginia"
+    return true;
+  });
+}
 export function cityFromAddress(addr) {
   const parts = String(addr || "").split(",").map(x => x.trim()).filter(Boolean);
   const i = parts.findIndex(p => /^[A-Z]{2}(\s+\d{5}(-\d{4})?)?$/.test(p));

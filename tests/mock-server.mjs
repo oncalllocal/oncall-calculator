@@ -97,7 +97,8 @@ http.createServer(async (req, res) => {
     }
     if (path === "autocomplete") {
       const base = q.trim();
-      const vals = [base, base + " near me", base + " jobs", "how much does a " + base + " cost", base + " for men", base + " open now", "best " + base + " near me", base + " salary", base + " that do balayage"];
+      stats.acLocation = body.location || null;
+      const vals = [base, base + " near me", base + " jobs", "how much does a " + base + " cost", base + " for men", base + " open now", "best " + base + " near me", base + " salary", base + " that do balayage", base + " chester va", base + " richmond virginia", base + " near me llc"];
       return send(res, 200, { suggestions: vals.map(value => ({ value })) });
     }
     if (path === "reviews") {

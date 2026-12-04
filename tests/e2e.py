@@ -32,6 +32,7 @@ with sync_playwright() as p:
     ideas = pg.eval_on_selector_all("#kwSuggest .chip", "els => els.map(e => e.dataset.kw)")
     pg.locator("#s2").screenshot(path="/tmp/s2.png")
     ok(stats()["total"] - s0 <= 1 and "hair salon for men" in ideas and "hair salon near me" not in ideas and not any(("jobs" in i or "salary" in i or "cost" in i) for i in ideas) and len(ideas) == len(set(ideas)), f"Google ideas: at most 1 search (cached 30 days), junk filtered {ideas}")
+    ok(not any(x in ideas for x in ["hair salon chester va", "hair salon richmond virginia", "hair salon near me llc"]) and stats().get("acLocation") == "Allen, Texas, United States", f"Google ideas asked from the business's town, other states dropped: {stats().get('acLocation')} {ideas}")
     pg.click("#k1"); pg.click('#kwSuggest .chip[data-kw="hair salon for men"]')
     ok(kv() == ["hair salon", "hair salon for men", "balayage"], f"tapped idea goes into the focused box: {kv()}")
     pg.click('#kwSuggest .chip[data-kw="balayage"]'); ok(kv()[2] == "", "tapping a picked keyword takes it out")

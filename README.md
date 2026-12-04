@@ -171,3 +171,5 @@ python3 tests/e2e.py             # phone-size browser test (needs: pip install p
 **Visibility score:** map pack rank on the keywords checked (40 of 140 points, the biggest part: top 3 full, 4 to 10 part, 11 to 20 a little) plus reviews, new reviews, posts, photos, replies, rating and basics vs the top 3. Unknown parts show n/a; if under 70% of the points are measured, no number is shown.
 
 **Old tabs:** the page carries its build; if a newer one is live, a banner offers Reload now, and the final check stops printing from the old tab.
+
+**Keyword ideas from Google:** asked from the business's own town (Serper autocomplete with location "City, State, United States"), then anything naming another state ("plumber chester va" for a Texas business), a business name ("llc") or a distance ("within 5 mi") is dropped. Ideas saved earlier are filtered the same way.

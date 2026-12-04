@@ -1,7 +1,7 @@
 // Unit tests for src/core.js.  Run: node --test tests/core.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { relevanceShares, isRealCategory, bestCustomerSpot, whenToIso, REPLY_MIN, toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
+import { localSuggestions, stateFromAddress, relevanceShares, isRealCategory, bestCustomerSpot, whenToIso, REPLY_MIN, toNum, haversineMi, fmtMiles, normName, matchScore, isAdLike, normPlace, parseLocal, findTarget,
   daysAgo, countRecent, replyRate, findGaps, parseMapsUrl, looksLikeUrl, normalizeUrl, gridPoints, scanSummary,
   rankColor, suggestKeywords, cidFromDataId, gbpUrl, cleanSuggestions, NICHE_KEYWORDS, stem, keywordCore, cityFromAddress, reviewMentions, extractPage, siteRelevance, sameSite, hostOf, keywordPlan, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, REVIEW_GOAL, reviewGoalLine } from "../src/core.js";
 
@@ -409,4 +409,14 @@ test("category gap: generic types like Area are ignored; a category they already
   assert.equal(sec.length, 1); assert.match(sec[0].title, /Make "Plumber" the primary category/);
   const miss = keys({ category: "Contractor", categories: ["Contractor"] });
   assert.equal(miss.length, 1); assert.match(miss[0].title, /Use the category "Plumber"/);
+});
+
+test("keyword ideas stay local: other states and business-name tails are dropped", () => {
+  assert.equal(stateFromAddress("450 Century Blvd #250, Allen, TX 75013"), "tx");
+  assert.equal(stateFromAddress("Allen, TX 75013, United States"), "tx");
+  assert.equal(stateFromAddress("somewhere"), "");
+  const raw = ["plumber chester va", "plumber richmond va", "plumber on the way", "plumber midlothian virginia", "plumber near me llc", "plumber near me within 5 mi",
+    "plumber allen tx", "plumber near me", "emergency plumber", "plumber near me open now", "plumber mckinney texas"];
+  assert.deepEqual(localSuggestions(raw, { state: "tx" }), ["plumber allen tx", "plumber near me", "emergency plumber", "plumber near me open now", "plumber mckinney texas"]);
+  assert.deepEqual(localSuggestions(["plumber chester va", "plumber near me"], { state: "va" }), ["plumber chester va", "plumber near me"]);
 });

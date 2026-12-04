@@ -13,7 +13,7 @@
 
 import qrcode from "qrcode-generator";
 import { parseLocal, findTarget, matchScore, normalizeUrl, parseMapsUrl, LINK_HOSTS, haversineMi,
-  countRecent, replyRate, WINDOW_DAYS, PHOTO_CAP, cleanSuggestions, whenToIso, keywordCore, extractPage, siteRelevance, sameSite, hostOf, hasAllStems, bestCustomerSpot } from "./core.js";
+  countRecent, replyRate, WINDOW_DAYS, PHOTO_CAP, cleanSuggestions, localSuggestions, US_STATES, whenToIso, keywordCore, extractPage, siteRelevance, sameSite, hostOf, hasAllStems, bestCustomerSpot } from "./core.js";
 import PAGE_HTML from "./page.html";
 const BUILD = typeof __BUILD__ === "string" ? __BUILD__ : "dev";
 // The page knows which build it is, so an open tab can tell when a newer version is live.
@@ -453,17 +453,21 @@ async function apiAccount(ctx) {
 async function apiSuggest(body, ctx) {
   const seeds = (Array.isArray(body.seeds) ? body.seeds : [body.seed]).map(x => clean(x, 60).toLowerCase()).filter(Boolean).slice(0, 2);
   if (!seeds.length) throw userErr("Pick the business first, so I know the niche.", 400, "input");
-  const kv = ctx.env.PROSPECTS, key = "s:" + seeds.join("|");
-  if (kv && !body.fresh) { const hit = await kv.get(key, "json").catch(() => null); if (hit) return { ideas: cleanSuggestions(hit, body.exclude), cached: true }; }
+  // Ask Google as if from the business's town, then drop anything that names another state.
+  const city = clean(body.city, 60), state = clean(body.state, 2).toLowerCase(), stName = US_STATES[state] || "";
+  const location = city && stName ? `${city}, ${stName.replace(/\b\w/g, c => c.toUpperCase())}, United States` : "";
+  const kv = ctx.env.PROSPECTS, key = "s2:" + seeds.join("|") + "|" + (location || "us").toLowerCase();
+  const finish = list => localSuggestions(cleanSuggestions(list, body.exclude), { state });
+  if (kv && !body.fresh) { const hit = await kv.get(key, "json").catch(() => null); if (hit) return { ideas: finish(hit), cached: true }; }
   const raw = [];
   for (const q of seeds) {
-    const j = await viaSerper(ctx, () => serper(ctx, "autocomplete", { q: q + " ", gl: "us", hl: "en" }),
+    const j = await viaSerper(ctx, () => serper(ctx, "autocomplete", { q: q + " ", gl: "us", hl: "en", ...(location ? { location } : {}) }),
       () => serp(ctx, { engine: "google_autocomplete", q: q + " ", gl: "us", hl: "en" }, true));
     for (const x of Array.isArray(j.suggestions) ? j.suggestions : []) if (x && x.value) raw.push(String(x.value));
   }
   const all = cleanSuggestions(raw);
   if (kv && all.length) await kv.put(key, JSON.stringify(all), { expirationTtl: 30 * 86400 }).catch(() => {});
-  return { ideas: cleanSuggestions(all, body.exclude) };
+  return { ideas: finish(all), location: location || null };
 }
 
 // Website check for one keyword: Google web rank (1 search, cached 7 days) and whether each

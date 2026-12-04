@@ -499,7 +499,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 </div></dialog>
 
 <script type="module">
-import { haversineMi, fmtMiles, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, mapPackIntro, isRealCategory, relevanceShares, MAP_PACK, reviewGoalLine } from "/core.js?v=__PAGE_BUILD__";
+import { localSuggestions, stateFromAddress, haversineMi, fmtMiles, looksLikeUrl, suggestKeywords, gridPoints, scanSummary, rankColor, offsetPoint, DIRECTIONS, WINDOW_DAYS, PHOTO_CAP, gbpUrl, keywordCore, reviewMentions, keywordPlan, cityFromAddress, gapReport, reviewLink, profileScore, quickWins, reviewRequestText, topicsCompare, postIdeas, valueEstimate, mapPackIntro, isRealCategory, relevanceShares, MAP_PACK, reviewGoalLine } from "/core.js?v=__PAGE_BUILD__";
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -612,7 +612,7 @@ function renderKwSuggest() {
   box.classList.remove("hidden");
   const top = suggestKeywords(bizCats(b)).filter(Boolean), cur = S.keywords.map(kwNorm);
   const same = top.length === 3 && top.every((k, i) => cur[i] === kwNorm(k));
-  const extra = (S.ideas || []).filter(k => !top.some(t => kwNorm(t) === kwNorm(k)));
+  const extra = localSuggestions(S.ideas || [], { state: stateFromAddress(b.address || "") }).filter(k => !top.some(t => kwNorm(t) === kwNorm(k)));
   const chip = k => `<button type="button" class="chip" data-kw="${esc(k)}" aria-pressed="${cur.includes(kwNorm(k))}">${esc(k)}</button>`;
   box.innerHTML = `<div class="h"><span>Top 3 for <b>${esc(b.category || "this business")}</b></span>
       ${same ? "" : `<button type="button" class="lnk" id="kwUseTop">Use these 3</button>`}</div>
@@ -626,7 +626,7 @@ function renderKwSuggest() {
   $("kwMore")?.addEventListener("click", async () => {
     const btn = $("kwMore"); btn.disabled = true; btn.textContent = "Asking Google";
     try {
-      const j = await api("/api/suggest", { seeds: [top[0] || kwNorm(b.category)], exclude: top });
+      const j = await api("/api/suggest", { seeds: [top[0] || kwNorm(b.category)], exclude: top, city: cityFromAddress(b.address || ""), state: stateFromAddress(b.address || "") });
       S.ideas = (j.ideas || []).slice(0, 12); saveDraft(); renderKwSuggest();
     } catch (e) { btn.disabled = false; btn.textContent = "More ideas from Google (1 search)"; show("kwMsg", "err", e.message); }
   });
