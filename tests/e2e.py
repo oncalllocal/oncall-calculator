@@ -55,7 +55,7 @@ with sync_playwright() as p:
     call = lambda path, body: pg.evaluate("""async ([p, b]) => { const r = await fetch(p, { method: "POST", headers: { "content-type": "application/json", "x-access-pin": "2468" }, body: JSON.stringify(b) }); return { status: r.status, j: await r.json() }; }""", [path, body])
     sp5 = call("/api/keyword", {"term": "sparse plumber", "lat": 33.1031, "lng": -96.6706, "target": {"title": "Allen Hair Studio", "data_id": "0xa:0x100"}, "depth": 30})
     zs = stats().get("sparseZooms", [])
-    ok(sp5["status"] == 200 and sp5["j"]["checked"] >= 10 and sp5["j"]["widenedZoom"] == 12 and zs[:3] == [14, 13, 12], f"small town: a short map view gets widened until there's a full list: checked={sp5['j'].get('checked')} zooms={zs}")
+    ok(sp5["status"] == 200 and sp5["j"]["checked"] == 30 and sp5["j"]["closeCount"] == 5 and sp5["j"]["widenedZoom"] == 12 and zs[:3] == [14, 13, 12], f"short map view: the close list is kept and more come from wider views up to 30: checked={sp5['j'].get('checked')} close={sp5['j'].get('closeCount')} zooms={zs}")
     ok("are the Google map pack, the top 3" in pg.inner_text("#results .mpintro") and "44%" in pg.inner_text("#results .mpintro"), "results explain the top 3 (map pack)")
     ok("Serper" in pg.inner_text("#credits") and "object" not in pg.inner_text("#credits") and "Outscraper" in pg.inner_text("#credits"), "header counts Serper separately: " + pg.inner_text("#credits"))
     res = pg.inner_text("#results")
