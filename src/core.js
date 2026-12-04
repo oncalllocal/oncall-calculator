@@ -690,7 +690,7 @@ export function keywordPlan(you, top3, { label = "", coverage = null } = {}) {
   // Review mentions of the subject
   const mm = median(comp.map(c => c.mentions));
   if (mm !== null && mm >= 2 && typeof you.mentions === "number" && you.mentions < mm * 0.5)
-    out.push({ key: "mentions", text: `Reviews mentioning ${q} in the last 90 days: you ${fmt(you.mentions)}, the top 3 ${fmt(mm)} (median). Ask customers to name the job in their review.` });
+    out.push({ key: "mentions", text: `Reviews mentioning ${q} in the last 90 days: you ${fmt(you.mentions)}, the top 3 ${fmt(mm)} (median). Ask customers to name the job and the city in their review.` });
   // Review count and pace
   const rm = median(comp.map(c => c.reviews));
   if (rm !== null && typeof you.reviews === "number" && rm > you.reviews * 1.5)
@@ -820,10 +820,11 @@ export function gapReport(keywords, profile, { city = "" } = {}) {
     .filter(x => typeof x.mine === "number" && x.theirs.length && median(x.theirs) >= 2 && x.mine < median(x.theirs) * 0.5);
   if (menTerms.length) {
     const parts = menTerms.map(x => `${q(x.k.subject || x.k.label || x.k.term)} (${n0(x.mine)} vs ${range(x.theirs)})`);
-    add({ key: "mentions", data: { label: menTerms[0].k.label || menTerms[0].k.term }, score: 60 + 5 * menTerms.length, title: "Get reviews that name the job",
+    const svc = menTerms[0].k.label || menTerms[0].k.term, both = city ? `the service and the city ("${svc}" and "${city}")` : `the service by name ("${svc}")`;
+    add({ key: "mentions", data: { label: svc, city: city || "" }, score: 60 + 5 * menTerms.length, title: city ? "Get reviews that name the job and location" : "Get reviews that name the job",
       problem: `In the last 90 days, few of their reviews mention ${listJoin(parts)} compared with the top 3. Google reads review text to match a business to a search.`,
-      fix: `When asking for a review, ask the customer to mention the service by name ("${menTerms[0].k.label || menTerms[0].k.term}"). Aim for about ${n0(Math.min(...menTerms[0].theirs))} reviews that mention it.`,
-      short: `Reviews rarely mention ${listJoin(menTerms.map(x => q(x.k.subject || x.k.label || x.k.term)))}. Ask customers to name the job.` }, menTerms.map(x => x.k.term));
+      fix: `When asking for a review, ask the customer to mention ${both}. Aim for about ${n0(Math.min(...menTerms[0].theirs))} reviews that mention it.`,
+      short: `Reviews rarely mention ${listJoin(menTerms.map(x => q(x.k.subject || x.k.label || x.k.term)))}. Ask customers to name the job${city ? " and the city" : ""}.` }, menTerms.map(x => x.k.term));
   }
 
   // 5. Website showing in Google's regular results
@@ -967,7 +968,8 @@ export function quickWins(report, { reviewUrl = null } = {}) {
     claim: () => ({ title: "Claim the Google profile", how: "Go to business.google.com, search the business name and follow the steps to verify it." }),
     category: f => ({ title: `Make "${f.data.category}" a category`, how: `On Google, search the business name, tap Edit profile, then Business category. Make "${f.data.category}" the primary category if it fits, or add it.` }),
     pace: () => ({ title: "Text the review link after every job", how: `${reviewUrl ? "Use the review QR code and link in this plan. " : ""}Send it the same day. At least ${REVIEW_GOAL.min} new reviews every month, goal ${REVIEW_GOAL.goal}.` }),
-    mentions: f => ({ title: `Ask customers to mention "${f.data.label}"`, how: `Add one line to the review request: "If you can, include the words '${f.data.label}' in your review." Google reads review text.` }),
+    mentions: f => ({ title: f.data.city ? `Ask customers to mention "${f.data.label}" and "${f.data.city}"` : `Ask customers to mention "${f.data.label}"`,
+      how: `Add one line to the review request: "If you can, include the words ${f.data.city ? `'${f.data.label}' and '${f.data.city}'` : `'${f.data.label}'`} in your review." Google reads review text for the job and the place.` }),
     replies: f => ({ title: f.data && f.data.notResponding ? "Start replying to reviews" : "Reply to every review", how: "Start with the newest. Thank them by name and mention the service and city. Then reply to each new one within a day or two." }),
     hours: () => ({ title: "Add opening hours", how: "Edit profile, then Hours. Add holiday hours too, so the profile never shows the wrong hours." }),
     posts: () => ({ title: "Post one update this week", how: "A real job photo, what was done and the city. It takes about 5 minutes in the Google Maps app." }),
@@ -991,8 +993,9 @@ export function quickWins(report, { reviewUrl = null } = {}) {
 }
 
 /** A review request text that asks for the job by name. */
-export function reviewRequestText({ name = "", label = "" } = {}) {
-  return `Hi [first name], thanks for choosing ${name || "us"}! Would you leave us a quick Google review? It really helps.${label ? ` If you can, include the words "${label}" in your review. It helps other people find us.` : ""} Here's the link: [review link]`;
+export function reviewRequestText({ name = "", label = "", city = "" } = {}) {
+  const words = label && city ? `"${label}" and "${city}"` : label ? `"${label}"` : "";
+  return `Hi [first name], thanks for choosing ${name || "us"}! Would you leave us a quick Google review?${words ? ` If you can, include the words ${words} in your review. It helps other people find us.` : ""} Here's the link: [review link]`;
 }
 
 /** What reviews talk about: their Google review topics next to the top 3's (summed). */

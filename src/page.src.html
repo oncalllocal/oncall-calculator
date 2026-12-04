@@ -348,7 +348,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .ps .goalp{margin-top:.1in;background:#122349;color:#fff;border-radius:.1in;padding:.07in .14in;font-size:10pt}.ps .goalp b{font:800 11pt "Plus Jakarta Sans"}
 .ps .worthp{margin-top:.1in;border-color:#e8721c}.ps .worthp p.bold{font:800 10.5pt "Plus Jakarta Sans";color:#122349;line-height:1.35}.ps .worthp p{margin:.03in 0 0;font-size:9.5pt;line-height:1.3}.ps .worthp p.intro{margin:0;font-size:9.5pt;color:#122349}.ps .worthp p.src{font-size:7.5pt;color:#55657c}
 .ps .wrow{display:flex;gap:.16in;align-items:center}.ps .wamt{flex:none;font:800 24pt "Plus Jakarta Sans";color:#122349;white-space:nowrap;line-height:1}.ps .wamt span{display:block;font:600 8.5pt Inter;color:#55657c;margin-top:.03in;line-height:1.2}
-.ps .cta3{display:flex;align-items:center;gap:.2in;margin-top:.12in;background:#e8721c;color:#fff;border-radius:.14in;padding:.14in .22in}
+.ps .cta3{display:flex;align-items:center;gap:.2in;margin-top:.1in;background:#e8721c;color:#fff;border-radius:.14in;padding:.1in .22in}
 .ps .cta3 .tx{flex:1}.ps .cta3 h2{margin:0;font:800 17pt/1.1 "Plus Jakarta Sans";color:#fff}.ps .cta3 p{margin:.04in 0 0;font-size:9.5pt;color:#fff}
 .ps .cta3 .ct{text-align:right;font-size:9pt;line-height:1.35;white-space:nowrap}.ps .cta3 .ct span{display:block;font-weight:700}.ps .cta3 .ct b{display:block;font:800 18pt "Plus Jakarta Sans";color:#fff;line-height:1.1}
 .ps .ft2{margin-top:.12in;text-align:center;font-size:9.5pt;color:#33445e;border-top:1.5px solid #122349;padding-top:.06in}.ps .ft2 b{color:#122349}
@@ -932,7 +932,7 @@ function detVals(p) {
 }
 /* Biggest gaps: every keyword's facts in, one ranked list of problems and fixes out. */
 const HOLD_LABEL = { claim: "unclaimed profile", website: "no website", category: "category", page: "no service page", reviews: "review count",
-  pace: "review pace", mentions: "reviews don't name the job", web: "website not in Google's top 10", posts: "posts", photos: "photos",
+  pace: "review pace", mentions: "reviews don't name the job or city", web: "website not in Google's top 10", posts: "posts", photos: "photos",
   replies: "review replies", rating: "rating", hours: "no hours", distance: "distance" };
 function profFacts(b) {
   if (!b) return null;
@@ -986,7 +986,7 @@ function planData() {
   const rv = d => { const x = det(d?.data_id); return x && x.reviews && !x.reviews.error ? x.reviews : null; };
   const live = S.results.filter(r => r.top3 && r.top3.length);
   return { rep, link, score, avg, inPack: live.filter(r => r.rank && r.rank <= 3).length, kwN: live.length, goal: reviewGoalLine(g.you.newReviews), wins: quickWins(rep, { reviewUrl: link && link.url }),
-    sms: reviewRequestText({ name: S.business.title, label: mainLabel }),
+    sms: reviewRequestText({ name: S.business.title, label: mainLabel, city: bizCity() }),
     topics: topicsCompare(rv(g.youBiz), g.compBiz.map(rv)),
     posts: postIdeas({ name: S.business.title, city: bizCity(), phone: S.business.phone || "", services: labels.length ? labels : [mainLabel] }),
     scan: Object.values(S.scans || {}).find(sc => sc && sc.ranks && sc.ranks.every(x => x !== undefined)) || null };
