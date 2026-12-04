@@ -1,6 +1,6 @@
 import re
 # End-to-end test against wrangler dev + mock SerpApi. Phone-size screen, real browser.
-import sys, json, urllib.request
+import sys, json, urllib.request, urllib.error
 from playwright.sync_api import sync_playwright, expect
 BASE = "http://127.0.0.1:8787/"
 errors = []
@@ -211,6 +211,22 @@ with sync_playwright() as p:
     pg.click("#btnPrint")
     pg.wait_for_timeout(300); ok(pg.evaluate("window.__printed") == 1, "Print button builds the sheet and opens print: " + pg.inner_text("#sheetMsg") + " printed=" + str(pg.evaluate("window.__printed")))
     ok(pg.locator("#banner").is_hidden() and pg.evaluate("document.documentElement.outerHTML").count("__PAGE_BUILD__") == 0, "page carries its build and isn't flagged as outdated")
+    # online report: link + QR on page 4, saved, opens without the PIN, no scripts from the stored pages
+    p4 = pg.locator("#printSheet .pgap")
+    rid = pg.evaluate("JSON.parse(localStorage.getItem('ocl2.draft')).reportId")
+    ok(rid and len(rid) == 10 and p4.locator(".onl svg").count() == 1 and ("/r/" + rid) in p4.inner_text(), f"page 4 has the online report link and QR: {rid}")
+    rp = urllib.request.urlopen(BASE + "r/" + rid); rhtml = rp.read().decode()
+    ok(rp.status == 200 and "Your Full Gap Report" in rhtml and "Your Free Action Plan" in rhtml and "Who Shows Up When Customers Search?" in rhtml and "<flyer-front" not in rhtml and "script-src 'nonce-" in rp.headers.get("content-security-policy", ""), "online report opens without a PIN, pages 2 to 4, locked-down page")
+    try: urllib.request.urlopen(BASE + "r/zzzzzzzzzz"); miss = 200
+    except urllib.error.HTTPError as he: miss = he.code
+    ok(miss == 404, "unknown report link is a 404")
+    call("/api/report", {"id": "testxss234", "html": '<div class="pp"><b onclick="x()">hi</b><script>alert(1)</script><img src="javascript:alert(1)" onerror="alert(1)"><iframe src="https://x.test"></iframe></div>'})
+    xh = urllib.request.urlopen(BASE + "r/testxss234").read().decode()
+    body = xh.split('<div id="rpages">', 1)[1].split("</div></div>", 1)[0]
+    ok("<b>hi</b>" in body and "alert" not in body and "onclick" not in body and "<iframe" not in body, "stored report HTML is stripped of scripts and handlers: " + body[:120])
+    rp2 = pg.context.new_page(); rp2.set_viewport_size({"width": 390, "height": 844}); rp2.goto(BASE + "r/" + rid); rp2.wait_for_timeout(500)
+    ok(rp2.evaluate("document.documentElement.scrollWidth") <= 392, "online report fits a phone screen")
+    rp2.close()
     fc = pg.inner_text("#finalCheck")
     # a tab left open across an update: banner with Reload, and printing is stopped
     pg.route("**/api/health", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "build": "abc1234 2099-01-01", "hasKey": True, "pinRequired": True, "hasKV": True})))

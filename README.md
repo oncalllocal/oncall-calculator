@@ -173,3 +173,5 @@ python3 tests/e2e.py             # phone-size browser test (needs: pip install p
 **Old tabs:** the page carries its build; if a newer one is live, a banner offers Reload now, and the final check stops printing from the old tab.
 
 **Keyword ideas from Google:** asked from the business's own town (Serper autocomplete with location "City, State, United States"), then anything naming another state ("plumber chester va" for a Texas business), a business name ("llc") or a distance ("within 5 mi") is dropped. Ideas saved earlier are filtered the same way.
+
+**Online report:** printing (or "Save and get the link" under Copy and share) saves pages 2 to 4 as a read-only web page at /r/<10 random letters>, kept 365 days, open without the PIN. Page 4 prints its link and a QR code. The stored HTML is stripped of scripts and handlers and served with a script-blocking CSP. A new comparison gets a new link; reprinting the same pull updates it.

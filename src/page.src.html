@@ -311,6 +311,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .ps ol.fixes span{display:block}.ps ol.fixes .fx em{font-style:normal;font-weight:700;color:#c9540c}.ps ol.fixes small{display:block;color:#55657c;font-size:8.5pt}
 .ps ul.pchk{list-style:none;margin:.05in 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 .2in;font-size:9pt}.ps ul.pchk li{display:flex;justify-content:space-between;gap:.12in;border-bottom:1px dashed #c9d6ea;padding:.03in 0}
 .ps ul.pchk li span{color:#33445e;flex:none;max-width:1.6in}.ps ul.pchk li b{text-align:right;color:#122349}.ps ul.pchk b.good{color:#15803d}.ps ul.pchk b.bad{color:#b91c1c}
+.ps .onl{display:flex;align-items:center;gap:.14in;margin-top:.1in;border:1.5px solid #c9d6ea;border-radius:.1in;padding:.06in .12in}.ps .onl svg{width:.85in;height:.85in;flex:none}.ps .onl b{display:block;font:800 11pt "Plus Jakarta Sans";color:#122349}.ps .onl span{display:block;font-size:9pt;color:#33445e}.ps .onl span.u{font-weight:700;color:#122349;word-break:break-all}
 .ps .ft3{margin-top:.12in;display:flex;justify-content:space-between;align-items:center;gap:.2in;background:#122349;color:#fff;border-radius:.1in;padding:.09in .16in;font-size:9.5pt}.ps .ft3 b{font:800 12pt "Plus Jakarta Sans"}.ps .ft3 strong{font:800 11pt "Plus Jakarta Sans"}
 /* Off-screen copy with print sizes, used to check page 3 fits before printing. */
 .pvwrap{position:relative;overflow:hidden;margin-top:10px;border-radius:8px;box-shadow:0 2px 14px rgba(15,23,41,.18);background:#fff;cursor:zoom-in}
@@ -715,7 +716,7 @@ $("btnRun").addEventListener("click", async () => {
   const run = runCtl = { stop: false }; const bar = $("prog"); bar.classList.remove("hidden"); setProg(2);
   try {
     S.at = await resolveSpot(); S.date = today();
-    S.pullId = newId(); S.ranAt = new Date().toISOString(); S.viewingPull = false;
+    S.pullId = newId(); S.ranAt = new Date().toISOString(); S.viewingPull = false; S.reportId = null; S.reportSaved = null; S.qrReport = null;
     if (!S.business.pin && S.from !== "biz") { try { await geocodeBiz(); } catch {} } // for the business's own distance
     S.results = kws.map(term => ({ term, pending: true }));
     renderResults();
@@ -999,11 +1000,22 @@ const firstTerm = () => ((S.results || []).find(r => r && r.top3) || {}).term ||
 const WORTH_SOURCES = `Sources: ${MAP_PACK.splitSource} (click split); SOCi (top 3 vs ranks 4 to 10); ${MAP_PACK.perSpotSource} (clicks per spot).`;
 let qrBusy = null;
 async function ensureQr(url) {
-  if (!url || (S.qr && S.qr.url === url)) return;
+  if (!url || qrSvg(url)) return;
   if (qrBusy === url) return; qrBusy = url;
-  try { const j = await api("/api/qr", { text: url }); S.qr = { url, svg: j.svg }; saveDraft(); renderPlan(); } catch { } finally { qrBusy = null; }
+  try { const j = await api("/api/qr", { text: url });
+    if (/\/r\/[a-z0-9]{10}$/.test(url)) S.qrReport = { url, svg: j.svg }; else S.qr = { url, svg: j.svg };
+    saveDraft(); renderPlan(); } catch { } finally { qrBusy = null; }
 }
-const qrSvg = url => (S.qr && S.qr.url === url ? S.qr.svg : "");
+const qrSvg = url => (S.qr && S.qr.url === url ? S.qr.svg : S.qrReport && S.qrReport.url === url ? S.qrReport.svg : "");
+// The online copy of this pull's report: one random link per pull, saved each time the flyer is printed.
+const reportUrl = () => (S.reportId ? location.origin + "/r/" + S.reportId : "");
+function ensureReportId() { if (!S.reportId) { const a = "abcdefghijkmnpqrstuvwxyz23456789", r = crypto.getRandomValues(new Uint8Array(10)); S.reportId = [...r].map(x => a[x % a.length]).join(""); saveDraft(); } return S.reportId; }
+async function saveOnlineReport() {
+  const pages = [...$("printSheet").querySelectorAll(".pp:not(.pfront)")];
+  if (!pages.length || !S.reportId) return false;
+  try { await api("/api/report", { id: S.reportId, title: `Google report for ${S.business.title}`, html: pages.map(p => p.outerHTML).join("") }); S.reportSaved = S.reportId; saveDraft(); return true; }
+  catch { return false; }
+}
 function renderPlan() {
   const sec = $("s5");
   if (!S.business || !S.results.some(r => r.top3)) { sec.classList.add("hidden"); return; }
@@ -1016,6 +1028,7 @@ function renderPlan() {
   $("plan").innerHTML = `<div class="pvwrap${pvZoom ? " zoom" : ""}" id="pvwrap" title="Tap to zoom"><div class="pv" id="pv">${planPage(P)}<div class="pvgap"></div>${gapPage(P)}</div></div><p class="pvhint">${pvZoom ? "Tap the page to fit it back" : "Tap the page to read it full size"}</p>
     <details class="more" open><summary>Copy and share</summary><div class="ap">
     <div class="box"><h3>Their Google review link</h3>${P.link ? `<p style="margin:0 0 6px">${P.link.direct ? "Opens the review box." : "Opens their Google profile, where customers tap Write a review."}</p><a href="${esc(P.link.url)}" target="_blank" rel="noopener noreferrer">${esc(P.link.url)}</a><div class="row"><button class="btn alt" type="button" data-copy="${esc(P.link.url)}">Copy link</button></div>` : `<p class="note">No Google ID for this listing, so no review link. Open their profile and use Ask for reviews.</p>`}</div>
+    ${health.hasKV ? `<div class="box"><h3>Their full report online</h3>${S.reportSaved && S.reportSaved === S.reportId ? `<p style="margin:0 0 6px">The same pages, on their phone or computer. Printed on page 4 as a QR code too.</p><a href="${esc(reportUrl())}" target="_blank" rel="noopener noreferrer" id="repLink">${esc(reportUrl())}</a><div class="row"><button class="btn alt" type="button" data-copy="${esc(reportUrl())}">Copy link</button><button class="btn ghost" type="button" id="btnRepSave">Update it</button></div>` : `<p style="margin:0 0 6px">Saves pages 2 to 4 as a private web page they can open any time. It's also saved when you print.</p><div class="row"><button class="btn alt" type="button" id="btnRepSave">Save and get the link</button></div>`}<div id="repMsg"></div></div>` : ""}
     <div class="box"><h3>Text this after every job</h3><textarea readonly id="smsText">${esc(P.sms)}</textarea><div class="row"><button class="btn alt" type="button" data-copy-el="smsText">Copy text</button></div></div>
     <div class="box"><h3>4 ready-to-post Google updates</h3><div class="posts">${P.posts.map((x, i) => `<div class="post"><b>${esc(x.title)}</b><div id="post${i}">${esc(x.text)}</div><small>Photo: ${esc(x.photo)}. Fill in the [brackets].</small><div class="row"><button class="btn ghost" type="button" data-copy-el="post${i}">Copy</button></div></div>`).join("")}</div></div>
     </div></details>`;
@@ -1024,6 +1037,14 @@ function renderPlan() {
   const gp = $("pv").querySelector(".pgap"); if (gp) trimGap(gp);
   scalePreview();
   $("pvwrap").addEventListener("click", () => { pvZoom = !pvZoom; renderPlan(); });
+  $("btnRepSave")?.addEventListener("click", async () => {
+    const btn = $("btnRepSave"); btn.disabled = true; btn.textContent = "Saving";
+    if (gapsLoading()) { btn.disabled = false; btn.textContent = "Save and get the link"; return show("repMsg", "warn", "Still loading some numbers. Try again in a moment."); }
+    ensureReportId(); await ensureQr(reportUrl()); const P1 = planData(); if (P1.link) await ensureQr(P1.link.url);
+    const was = S.printPlan; S.printPlan = true; buildPrintSheet(); fitPlanPage(); S.printPlan = was;
+    const okSave = await saveOnlineReport(); renderPlan();
+    if (!okSave) show("repMsg", "err", "Couldn't save the report. Check the connection and try again.");
+  });
   $("plan").querySelectorAll("[data-copy],[data-copy-el]").forEach(b => b.addEventListener("click", async () => {
     const t = b.dataset.copy || ($(b.dataset.copyEl).value ?? $(b.dataset.copyEl).textContent);
     try { await navigator.clipboard.writeText(t); const o = b.textContent; b.textContent = "Copied"; setTimeout(() => (b.textContent = o), 1500); } catch { b.textContent = "Copy blocked"; }
@@ -1155,6 +1176,7 @@ function gapPage(P) {
     ${fixHtml ? `<ol class="fixes">${fixHtml}</ol>` : ""}${none}
     <div class="sh chk"><div class="n">3</div><h2>Your Profile Checklist</h2></div>
     <ul class="pchk">${items.map(([l, v, c]) => `<li><span>${esc(l)}</span><b class="${v === null ? "" : c}">${v === null ? "n/a" : esc(v)}</b></li>`).join("")}</ul>
+    ${reportUrl() && qrSvg(reportUrl()) ? `<div class="onl">${qrSvg(reportUrl())}<div><b>See this full report online</b><span>Scan the code, or go to</span><span class="u">${esc(reportUrl().replace(/^https?:\/\//, ""))}</span></div></div>` : ""}
     <div class="ft3"><b>Want us to close these gaps for you?</b><span>Call or text <strong>972-608-3131</strong> &middot; info@oncalllocal.com &middot; oncalllocal.com</span></div>
   </div></div>`;
 }
@@ -1214,13 +1236,19 @@ $("btnPrint").addEventListener("click", async () => {
   if (!S.business || !S.results.some(r => r.top3)) return show("sheetMsg", "err", "Run the comparison first.");
   if (gapsLoading()) return show("sheetMsg", "warn", "Still loading some numbers. Try again in a moment.");
   const P0 = planData(); if (P0.link) await ensureQr(P0.link.url);
+  if (S.printPlan !== false && health.hasKV) { ensureReportId(); await ensureQr(reportUrl()); }
   buildPrintSheet(); fitPlanPage(); lastPrintBuild = Date.now();
   const chk = finalCheck();
+  if (S.printPlan !== false && health.hasKV && !chk.errors.length) {
+    if (!(await saveOnlineReport())) { S.qrReport = null; buildPrintSheet(); fitPlanPage(); chk.warnings.push("Couldn't save the online report, so its link is left off this printout."); }
+  }
   showCheck(chk);
   if (chk.errors.length) { $("btnPrintAnyway").classList.remove("hidden"); return; } // fix first, or print anyway on purpose
   doPrint();
 });
-$("btnPrintAnyway").addEventListener("click", () => { $("btnPrintAnyway").classList.add("hidden"); buildPrintSheet(); fitPlanPage(); lastPrintBuild = Date.now(); doPrint(); });
+$("btnPrintAnyway").addEventListener("click", async () => { $("btnPrintAnyway").classList.add("hidden"); buildPrintSheet(); fitPlanPage(); lastPrintBuild = Date.now();
+  if (reportUrl() && qrSvg(reportUrl()) && !(await saveOnlineReport())) { S.qrReport = null; buildPrintSheet(); fitPlanPage(); }
+  doPrint(); });
 function doPrint() { try { window.print(); } catch { show("sheetMsg", "err", "This browser blocked printing. Try Chrome or Safari."); } }
 function showCheck(c) {
   const n = S.printPlan !== false ? 4 : 2;
@@ -1280,6 +1308,7 @@ function finalCheck() {
     ok(!/n\/a/.test(t4.replace(/Your Profile Checklist[\s\S]*/, "")), "Page 4 shows n/a outside the checklist.");
   }
   if (P.link) ok(Boolean(qrSvg(P.link.url)), "The review QR code didn't load. Check the connection and try again.");
+  if (want === 4 && health.hasKV) ok(Boolean(pages[3]?.querySelector(".onl svg")) && (pages[3]?.innerText || "").includes("/r/" + S.reportId), "The online report link or its QR code is missing from page 4.", true);
   if (P.score) {
     ok(P.score.score === null || P.score.enough, "The score shows a number without enough data behind it.");
     const ranked = S.results.filter(r => r.top3).some(r => r.rank && r.rank <= 10);
@@ -1337,7 +1366,7 @@ $("btnSave").addEventListener("click", async () => {
 function newId() { return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); }
 function fmtWhen(iso) { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) + " " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); }
 function pullSnapshot() {
-  const keep = ["pullId", "ranAt", "business", "keywords", "from", "awayMi", "awayDir", "awaySpot", "customAddr", "at", "date", "results", "details", "scans", "scan"];
+  const keep = ["pullId", "ranAt", "business", "keywords", "from", "awayMi", "awayDir", "awaySpot", "reportId", "customAddr", "at", "date", "results", "details", "scans", "scan"];
   const o = {}; for (const k of keep) if (S[k] !== undefined) o[k] = S[k];
   return JSON.parse(JSON.stringify(o)); // detached copy
 }
