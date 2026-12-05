@@ -139,7 +139,7 @@ async function apiKeyword(body, ctx) {
   const target = targetFrom(body.target);
   if (!term) throw userErr("Enter a keyword.", 400, "input");
   if (!target) throw userErr("Pick the business first.", 400, "input");
-  const zoom = Math.max(11, Math.min(17, Math.round(num(body.zoom) ?? 14)));
+  const zoom = Math.max(11, Math.min(17, Math.round(num(body.zoom) ?? 15)));
   const depth = Math.max(20, Math.min(40, Math.round(num(body.depth) ?? 30)));
   const places = await mapsResults(ctx, { q: term, ll: `@${at.lat},${at.lng},${zoom}z` }, depth);
   const withDist = p => p && ({ ...p, miles: haversineMi(at, { lat: p.lat, lng: p.lng }) });

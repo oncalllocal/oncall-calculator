@@ -489,7 +489,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
   <label class="f" for="defCity">Default city (for name searches)</label>
   <input class="in" id="defCity" placeholder="Allen, TX">
   <label class="f" for="zoom">Search area around the spot</label>
-  <select class="in" id="zoom"><option value="16">Tight (about 1 mi)</option><option value="15">Close (about 2 mi)</option><option value="14" selected>Neighborhood (about 4 mi)</option><option value="13">Town (about 8 mi)</option></select>
+  <select class="in" id="zoom"><option value="16">Tight (about 1 mi across)</option><option value="15" selected>Phone view (about 1.5 mi across), like a customer searching on their phone</option><option value="14">Wider (about 3 mi across)</option><option value="13">Town (about 6 mi across)</option></select>
   <details class="adv"><summary>SerpApi account and connection test</summary>
     <p class="note">The account check is free. The test runs one keyword plus one listing's details (about 5 searches).</p>
     <div class="row"><button class="btn alt" type="button" id="btnAcct">SerpApi searches left</button><button class="btn alt" type="button" id="btnTest">Run test</button></div>
@@ -531,7 +531,9 @@ const blank = () => ({ id: null, business: null, keywords: ["", "", ""], from: "
 // Viewer mode: /r/<id> shows a saved report read-only, to anyone with the link. No PIN, no searches, nothing saved on the device.
 const VIEW = (/^\/r\/([a-z0-9]{10})$/.exec(location.pathname) || [])[1] || null;
 let S = Object.assign(blank(), VIEW ? {} : store.get("draft", {}));
-let settings = Object.assign({ pin: "", city: "Allen, TX", zoom: 14 }, store.get("settings", {}));
+let settings = Object.assign({ pin: "", city: "Allen, TX", zoom: 15 }, store.get("settings", {}));
+// v2: the default map view is the phone view (zoom 15), which matches what customers see. Older saved settings had 14.
+if (!settings.v) { if (settings.zoom === 14) settings.zoom = 15; settings.v = 2; store.set("settings", settings); }
 let health = { hasKV: false, pinRequired: false, hasKey: true };
 const PAGE_BUILD = "__PAGE_BUILD__";
 // True when this open tab is older than the live app (a tab left open across an update).
@@ -1606,7 +1608,7 @@ async function runScan(term) {
     S.scan = S.scans[term] = { n, sp, term, ranks: Array(n * n).fill(undefined), lists: Array(n * n).fill(null), errors: 0 }; renderScan(); renderResults();
     let i = 0;
     const w = async () => { while (!run.stop && i < pts.length) { const k = i++, p = pts[k];
-      try { const j = await api("/api/rank", { term, lat: p.lat, lng: p.lng, target: S.business }); S.scan.ranks[k] = j.rank ?? null; S.scan.lists[k] = Array.isArray(j.top) ? j.top : null; }
+      try { const j = await api("/api/rank", { term, lat: p.lat, lng: p.lng, zoom: settings.zoom, target: S.business }); S.scan.ranks[k] = j.rank ?? null; S.scan.lists[k] = Array.isArray(j.top) ? j.top : null; }
       catch (err) { S.scan.ranks[k] = "err"; S.scan.errors++; if (["noquota", "serpauth", "pin", "nokey"].includes(err.code)) { run.stop = true; show("scanMsg", "err", err.message); } }
       renderScan(k); renderResults(); } };
     await Promise.all([w(), w(), w(), w()]);
@@ -1633,14 +1635,14 @@ function renderScan(changed) {
 
 /* ---------- settings ---------- */
 function openSettings(msg) {
-  $("pin").value = settings.pin || ""; $("defCity").value = settings.city || ""; $("zoom").value = String(settings.zoom || 14);
+  $("pin").value = settings.pin || ""; $("defCity").value = settings.city || ""; $("zoom").value = String(settings.zoom || 15);
   if (!$("dlgSettings").open) $("dlgSettings").showModal();
   if (msg) { $("banner").textContent = msg; $("banner").classList.remove("hidden"); }
 }
 $("btnSettings").addEventListener("click", () => openSettings());
 $("setForm").addEventListener("submit", e => {
   if (e.submitter && e.submitter.value === "cancel") return;
-  settings = { pin: $("pin").value.trim(), city: $("defCity").value.trim(), zoom: +$("zoom").value || 14 };
+  settings = { pin: $("pin").value.trim(), city: $("defCity").value.trim(), zoom: +$("zoom").value || 15, v: 2 };
   store.set("settings", settings); $("banner").classList.add("hidden"); checkHealth();
 });
 $("btnAcct").addEventListener("click", async () => {
