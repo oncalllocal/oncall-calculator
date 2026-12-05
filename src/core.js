@@ -955,15 +955,19 @@ export function relevanceShares(keywords) {
     const counts = new Map(); k.comps.forEach(c => { if (c.category) counts.set(lc(c.category), (counts.get(lc(c.category)) || 0) + 1); });
     const top = [...counts].sort((a, b) => b[1] - a[1])[0];
     const common = top && top[1] >= 2 ? top[0] : null;
-    const catOf = c => (!common ? null : [c.category, ...(c.categories || [])].filter(Boolean).map(lc).includes(common) ? 1 : 0);
+    // Google weighs the primary category most: primary match = full credit, a secondary category = half.
+    const catOf = c => (!common ? null : lc(c.category) === common ? 1 : (c.categories || []).map(lc).includes(common) ? 0.5 : 0);
     const anyPage = k.comps.some(c => c.page === true);
     const siteOf = c => (typeof c.page !== "boolean" ? null : c.page || !anyPage ? 1 : 0);
-    return { you: { mentions: ment(k.you), category: k.you.category ? catOf(k.you) : null, site: siteOf(k.you) },
-      top3: { mentions: avg(k.comps.map(ment)), category: avg(k.comps.map(catOf)), site: avg(k.comps.map(siteOf)) } };
+    // Distance to the person searching: as close as the top 3 (their median) = full credit, twice as far = half.
+    const mm = med(k.comps.map(c => c.miles));
+    const nearOf = c => (typeof c.miles !== "number" || mm === null ? null : c.miles <= mm || c.miles <= 0.1 ? 1 : Math.max(0, Math.min(1, mm / c.miles)));
+    return { you: { mentions: ment(k.you), category: k.you.category ? catOf(k.you) : null, site: siteOf(k.you), near: nearOf(k.you) },
+      top3: { mentions: avg(k.comps.map(ment)), category: avg(k.comps.map(catOf)), site: avg(k.comps.map(siteOf)), near: avg(k.comps.map(nearOf)) } };
   });
   const pick = (who, key) => avg(per.map(x => x[who][key]));
-  return { you: { mentions: pick("you", "mentions"), category: pick("you", "category"), site: pick("you", "site") },
-    top3: { mentions: pick("top3", "mentions"), category: pick("top3", "category"), site: pick("top3", "site") } };
+  const keys = ["mentions", "category", "site", "near"];
+  return { you: Object.fromEntries(keys.map(k => [k, pick("you", k)])), top3: Object.fromEntries(keys.map(k => [k, pick("top3", k)])) };
 }
 /**
  * Google score out of 100: the things that get a business into the map pack, each measured against the top 3.
@@ -983,6 +987,7 @@ export function profileScore(p, comps) {
       { key: "mentions", label: "Keyword in reviews", max: 15, v: p.rel.mentions, ref: null, f: p.rel.mentions },
       { key: "category", label: "Category match", max: 15, v: p.rel.category, ref: null, f: p.rel.category },
       { key: "site", label: "Web page for the service", max: 10, v: p.rel.site, ref: null, f: p.rel.site },
+      ...(p.rel.near !== undefined ? [{ key: "near", label: "Distance to searchers", max: 15, v: p.rel.near, ref: null, f: p.rel.near }] : []),
     ] : []),
     { key: "posts", label: "Posts, 90 days", max: 10, v: p.posts, ref: ref("posts"), f: ratio(p.posts, ref("posts")) },
     { key: "photos", label: "Photos", max: 10, v: p.photos, ref: ref("photos"), f: p.photosCapped ? 1 : ratio(p.photos, ref("photos")) },

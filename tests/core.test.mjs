@@ -305,7 +305,11 @@ test("relevanceShares: keyword mentions, category match and website page vs the 
   ]);
   assert.equal(r.you.mentions, (0.5 + 0) / 2); assert.equal(r.you.category, (1 + 0) / 2); assert.equal(r.you.site, (0 + 1) / 2);
   assert.ok(r.top3.mentions > 0.8 && r.top3.category > 0.8 && r.top3.site > 0.8, JSON.stringify(r.top3));
-  assert.deepEqual(relevanceShares([]).you, { mentions: null, category: null, site: null });
+  assert.deepEqual(relevanceShares([]).you, { mentions: null, category: null, site: null, near: null });
+  // primary category counts full, a secondary one half; distance vs the top 3's median
+  const C2 = o => ({ mentions: 6, category: "Day care center", page: true, miles: 1, ...o });
+  const r2 = relevanceShares([{ term: "daycare", you: { mentions: 6, category: "Preschool", categories: ["Preschool", "Day care center"], page: true, miles: 2 }, comps: [C2(), C2(), C2({ miles: 1.5 })] }]);
+  assert.equal(r2.you.category, 0.5); assert.equal(r2.you.near, 0.5); assert.equal(r2.top3.category, 1);
 });
 
 
