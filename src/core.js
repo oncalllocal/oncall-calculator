@@ -687,13 +687,18 @@ const fmt = n => Math.round(n).toLocaleString("en-US");
  * page (true/false/null), webRank (number|null), webChecked, miles, category }.
  * Returns [{ key, text }], most important first.
  */
+/**
+ * For one keyword: what's holding them back here and what to do about it. Each item has
+ * where (the fact, against the top 3) and todo (the action). text = both, for summaries.
+ */
 export function keywordPlan(you, top3, { label = "", coverage = null, term = "" } = {}) {
   const comp = (top3 || []).filter(Boolean);
   if (!you || !comp.length) return [];
-  const out = [];
-  const q = label ? `"${label}"` : "this search";
+  const out = [], add = (key, where, todo) => out.push({ key, where, todo, text: `${where} ${todo}` });
+  const q = label ? `"${label}"` : "this service", search = term ? `"${term}"` : "this search";
+  const area = coverage !== null ? ` Top 3 in ${Math.round(coverage)}% of the area checked.` : "";
   if (you.rank && you.rank <= 3) {
-    out.push({ key: "hold", text: `In the top 3 from this spot (#${you.rank}). Keep the review pace up to hold it${coverage !== null ? `; top 3 in ${Math.round(coverage)}% of the area checked` : ""}.` });
+    add("hold", `You're #${you.rank} here, in the top 3.${area}`, "Keep getting new reviews every week and keep posting to hold the spot.");
     return out;
   }
   // Category Google matched to this search
@@ -701,34 +706,38 @@ export function keywordPlan(you, top3, { label = "", coverage = null, term = "" 
   const common = cats.length ? Object.entries(cats.reduce((m, c) => (m[c] = (m[c] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1])[0] : null;
   const mineKw = [you.category, ...(you.categories || [])].filter(isRealCategory).map(x => x.toLowerCase());
   if (common && common[1] >= 2 && isRealCategory(common[0]) && mineKw.length && !mineKw.includes(common[0].toLowerCase()))
-    out.push({ key: "category", text: `Category: Google shows the top 3 as "${common[0]}" for this search and you as "${you.category}". Make "${common[0]}" the primary category if it fits, or add it.` });
+    add("category", `Google shows the top 3 as "${common[0]}" for this search and you as "${you.category}".`, `Make "${common[0]}" your primary Google category if it's your main service, or add it as a second category.`);
   // Service page
   const withPage = comp.filter(c => c.page === true).length;
   if (you.page === false && withPage >= 1)
-    out.push({ key: "page", text: `Website: no page about ${q} on your site. ${withPage} of the top 3 ${withPage === 1 ? "has" : "have"} one.${you.mentioned ? " It's only mentioned in passing." : ""}` });
+    add("page", `Your website has no page about ${q}${you.mentioned ? " (it's only mentioned in passing)" : ""}. ${withPage} of the top 3 ${withPage === 1 ? "has" : "have"} one.`,
+      `Add a page about ${q}: what you offer, photos of real work, the area you serve, and a way to call or book.`);
   else if (you.page === "nosite" && comp.some(c => c.page === true))
-    out.push({ key: "page", text: `Website: no website on your Google profile. The top 3 link to sites with pages about ${q}.` });
+    add("page", `There's no website on your Google profile. ${withPage} of the top 3 ${withPage === 1 ? "has a website with a page" : "have websites with pages"} about ${q}.`, `Link a website to your Google profile, with a page about ${q}.`);
   // Review mentions of the subject
   const mm = median(comp.map(c => c.mentions));
   if (mm !== null && mm >= 2 && typeof you.mentions === "number" && you.mentions < mm * 0.5)
-    out.push({ key: "mentions", text: `Reviews mentioning ${q} in the last 90 days: you ${fmt(you.mentions)}, the top 3 ${fmt(mm)} (median). Ask customers to name the job and the city in their review.` });
+    add("mentions", `Reviews that mention ${q} in the last 90 days: you have ${fmt(you.mentions)}, the top 3 about ${fmt(mm)}.`, "When you ask for a review, ask the customer to mention the service and your city.");
   // Review count and pace
   const rm = median(comp.map(c => c.reviews));
   if (rm !== null && typeof you.reviews === "number" && rm > you.reviews * 1.5)
-    out.push({ key: "reviews", text: `Reviews: you have ${fmt(you.reviews)}, the top 3 ${fmt(rm)} (median).` });
+    add("reviews", `You have ${fmt(you.reviews)} reviews. The top 3 have about ${fmt(rm)}.`, "Ask every happy customer for a Google review. The review link and QR code in this report make it one tap.");
   const pm = median(comp.map(c => c.newReviews));
   if (pm !== null && typeof you.newReviews === "number" && pm >= 3 && you.newReviews < pm * 0.6) {
     const mo = x => (x / 3 >= 10 ? fmt(x / 3) : (Math.round(x / 3 * 10) / 10).toString());
-    out.push({ key: "pace", text: `Review pace: about ${mo(you.newReviews)} a month, the top 3 about ${mo(pm)} a month.${typeof you.lastReviewDays === "number" && you.lastReviewDays > 21 ? ` Last review ${you.lastReviewDays} days ago.` : ""}` });
+    add("pace", `You get about ${mo(you.newReviews)} new reviews a month. The top 3 get about ${mo(pm)}.${typeof you.lastReviewDays === "number" && you.lastReviewDays > 21 ? ` Your last one was ${you.lastReviewDays} days ago.` : ""}`,
+      "Send your review link the same day as every job. Aim for at least 15 new reviews a month, 30 is better.");
   }
   // Organic web rank
-  if (you.webChecked && !you.webRank && comp.filter(c => c.webRank).length >= 2)
-    out.push({ key: "web", text: `Website: when people search ${term ? `"${term}"` : "this"} on Google, your website isn't on page 1 of the results below the map. ${comp.filter(c => c.webRank).length} of the top 3 have theirs there.` });
+  if (you.webChecked && !you.webRank && you.page !== "nosite" && comp.filter(c => c.webRank).length >= 2) // no site: the step above covers it
+    add("web", `When people search ${search} on Google, your website isn't on page 1 below the map. ${comp.filter(c => c.webRank).length} of the top 3 have theirs there.`,
+      "Strengthen the website for this search: a page built around it, your city in the page title, and links to it from local sites and directories.");
   // Distance
   const ms = comp.map(c => c.miles).filter(x => typeof x === "number");
   if (typeof you.miles === "number" && ms.length && you.miles > Math.max(...ms) + 0.5)
-    out.push({ key: "distance", text: `Distance: you're ${you.miles.toFixed(1)} mi from this search spot, the top 3 are ${Math.min(...ms).toFixed(1)} to ${Math.max(...ms).toFixed(1)}. Closer businesses win ties, so the other gaps above have to carry it.${coverage !== null ? ` Top 3 in ${Math.round(coverage)}% of the area checked.` : " Check map coverage to see where you do rank."}` });
-  if (!out.length) out.push({ key: "none", text: "No single visible gap. The difference is likely in what this page can't see: links to the website, directory listings or profile age." });
+    add("distance", `You're ${you.miles.toFixed(1)} mi from this search spot. The top 3 are ${Math.min(...ms).toFixed(1)} to ${Math.max(...ms).toFixed(1)} mi away.${area}`,
+      "Distance can't be changed, so the other steps here have to make up for it.");
+  if (!out.length) add("none", "Your numbers here are close to the top 3's.", "What's left is what this check can't see, like links to your website, directory listings and how long the profile has been active.");
   return out;
 }
 

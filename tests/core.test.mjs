@@ -220,8 +220,9 @@ test("plan: what it takes to reach the top 3", () => {
   const plan = keywordPlan(you, [comp(), comp({ miles: 0.8 }), comp({ miles: 5.2 })], { label: "hot tub" });
   assert.deepEqual(plan.map(x => x.key), ["category", "page", "mentions", "reviews", "pace", "web", "distance"]);
   assert.match(plan[0].text, /"Junk removal service".*"Debris removal service"/);
-  assert.match(plan[1].text, /no page about "hot tub".*3 of the top 3 have one\. It's only mentioned/);
-  assert.match(plan[4].text, /about 1\.3 a month, the top 3 about 10 a month\. Last review 30 days ago/);
+  assert.match(plan[1].where, /no page about "hot tub" \(it's only mentioned in passing\)\. 3 of the top 3 have one\./);
+  assert.match(plan[1].todo, /^Add a page about "hot tub"/);
+  assert.match(plan[4].where, /about 1\.3 new reviews a month\. The top 3 get about 10\. Your last one was 30 days ago/);
   assert.match(plan[6].text, /7\.0 mi .* 0\.8 to 5\.2/);
   assert.equal(keywordPlan({ ...you, rank: 2 }, [comp()])[0].key, "hold");
   assert.match(keywordPlan({ ...you, rank: 2 }, [comp()], { coverage: 64 })[0].text, /64% of the area/);
@@ -231,7 +232,8 @@ test("plan: what it takes to reach the top 3", () => {
   assert.equal(keywordPlan({ ...you, page: "nosite" }, [comp()]).find(x => x.key === "page").text.includes("no website"), true);
   assert.ok(!keywordPlan({ ...you, webChecked: false }, [comp(), comp()]).some(x => x.key === "web")); // unknown is not a gap
   const wp = keywordPlan({ ...you, webChecked: true, webRank: null }, [comp({ webRank: 2 }), comp({ webRank: 3 })], { term: "daycare allen tx" }).find(x => x.key === "web");
-  assert.ok(wp && wp.text === 'Website: when people search "daycare allen tx" on Google, your website isn\'t on page 1 of the results below the map. 2 of the top 3 have theirs there.', wp && wp.text);
+  assert.ok(wp && wp.where === 'When people search "daycare allen tx" on Google, your website isn\'t on page 1 below the map. 2 of the top 3 have theirs there.' && /^Strengthen the website/.test(wp.todo), JSON.stringify(wp));
+  for (const it of keywordPlan(you, [comp(), comp({ miles: 0.8 }), comp({ miles: 5.2 })], { label: "hot tub" })) assert.ok(it.where && it.todo && !/[\u2013\u2014]/.test(it.where + it.todo), JSON.stringify(it));
 });
 
 test("gap report: Junk Guys case, ranked fixes with targets", () => {

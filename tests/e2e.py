@@ -121,10 +121,10 @@ with sync_playwright() as p:
     # why they rank + plan
     pg.wait_for_function("!document.querySelector('#results .plan .spin')", timeout=60000)
     c1, c2 = pg.locator(".kwcard").nth(0), pg.locator(".kwcard").nth(1)
-    ok("Holding the top 3" in c1.locator(".plan").inner_text(), "keyword 1 (rank #1): holding the top 3")
+    ok("You're in the top 3. Here's how to stay there" in c1.locator(".plan").inner_text(), "keyword 1 (rank #1): holding the top 3")
     keys = c2.locator(".plan li").evaluate_all("els => els.map(e => e.dataset.k)")
-    ok("To reach the top 3" in c2.locator(".plan").inner_text() and "mentions" in keys and "page" in keys, f"keyword 2 plan names the gaps: {keys}")
-    ok('in the last 90 days: you 0, the top 3 10' in c2.locator('.plan li[data-k=mentions]').inner_text(), "review mentions gap uses 90-day reviews: " + c2.locator('.plan li[data-k=mentions]').inner_text())
+    ok("How to get into the top 3" in c2.locator(".plan").inner_text() and "on the map for" in c2.locator(".plan .pwhere").inner_text() and "We can do it for you" in c2.locator(".plan .diy").inner_text() and c2.locator(".plan ol.steps li b").count() >= 2 and "mentions" in keys and "page" in keys, f"keyword 2 plan names the gaps: {keys}")
+    ok('in the last 90 days: you have 0, the top 3 about 10' in c2.locator('.plan li[data-k=mentions]').inner_text(), "review mentions gap uses 90-day reviews: " + c2.locator('.plan li[data-k=mentions]').inner_text())
     rt = c2.locator(".rtbl tbody tr")
     labels = rt.first.evaluate("tr => [...tr.cells].map(c => c.dataset.l)")
     ok(labels == ["Rank", "Business", "Category shown", "Reviews a month", "Reviews mention it", "Service page", "Google web rank"], f"why-they-rank columns {labels}")
