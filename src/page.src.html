@@ -913,19 +913,15 @@ function planFor(r, you) {
   return keywordPlan(relFacts(you, true, r), r.top3.map(p => relFacts(p, false, r)), { label: coreOf(r).label, term: r.term, coverage: cov && !cov.running ? cov.pct : null });
 }
 const radiusMi = sc => Math.round((sc.n - 1) / 2 * sc.sp * 10) / 10;
-// Where they rank, what that costs them, and what it means (the honest upside for their bracket).
+// Where they rank and what it means, in one or two plain sentences that follow "the top 3 get about 44% of the clicks".
 function rankPain(r) {
-  const n = r.rank, t = `&ldquo;${esc(r.term)}&rdquo;`;
-  if (n && n <= 5) return { pain: `<b>You're #${n}, right below the 3 businesses that get most of the calls.</b> Everyone from #4 down shares about ${MAP_PACK.belowShare}% of the clicks. So close, and these calls still go to someone else.`,
-    hope: `The good news: you're one or two spots away. Google already sees you as a real choice for ${t}, so this is about fine-tuning, not starting over.` };
-  if (n && n <= 10) return { pain: `<b>You're #${n}.</b> You're on the list, but below the 3 businesses that get most of the calls. Everyone from #4 down shares about ${MAP_PACK.belowShare}% of the clicks, and most people pick from the first few they see.`,
-    hope: `The good news: being in the top 10 means you're already doing some things right. Google sees you as a real choice for ${t}. A few targeted fixes can move you up.` };
-  if (n && n <= 20) return { pain: `<b>You're #${n}.</b> Most people never scroll this far. Customers searching ${t} call the businesses above you before they ever see your name.`,
-    hope: `Google does show you for this search, so the foundation is there. Getting into the top 3 takes steady work on the points below, not a rebuild.` };
-  if (n) return { pain: `<b>You're #${n}.</b> Almost nobody scrolls this far. For ${t}, these calls go to your competitors.`,
-    hope: `You're on Google's list for this search, which is a starting point. Moving up takes real work on the points below.` };
-  return { pain: `<b>You're not in the first ${r.checked || 30}.</b> To someone searching ${t}, your business doesn't exist. Every one of these calls goes to a competitor.`,
-    hope: `Google doesn't connect you to this search yet. That's what the fixes below change, and it's often where the biggest jump comes from.` };
+  const n = r.rank, b = MAP_PACK.belowShare;
+  if (n && n <= 3) return `You're #${n}, so you're one of the businesses getting those clicks.`;
+  if (n && n <= 5) return `You're #${n}, so you share about ${b}% of the clicks with every business below the top 3. You're one or two spots away, and Google already sees you as a real choice, so this is fine-tuning, not starting over.`;
+  if (n && n <= 10) return `You're #${n}, so you share about ${b}% of the clicks with every business below the top 3. Being in the top 10 means you're already doing some things right. A few targeted fixes can move you up.`;
+  if (n && n <= 20) return `You're #${n}. Most people never scroll this far, so they call the businesses above you first. Google does show you for this search, so the foundation is there.`;
+  if (n) return `You're #${n}. Almost nobody scrolls this far, so these calls go to your competitors.`;
+  return `You're not in the first ${r.checked || 30}. To someone searching this, your business doesn't exist, and every one of these calls goes to a competitor.`;
 }
 function planBlock(r, i, you) {
   if (!r.top3) return "";
@@ -937,15 +933,14 @@ function planBlock(r, i, you) {
   const names = (r.top3 || []).map(p => esc(p.title));
   const list = names.length === 3 ? `${names[0]}, ${names[1]} and ${names[2]}` : names.join(" and ");
   const pp = rankPain(r);
-  const why = items.filter(x => !["none", "hold"].includes(x.key));
-  return `<div class="plan ${top ? "good" : ""}"><b>${top ? "You're in the top 3 here. Here's what could knock you out" : "What this is costing you"}</b>
-    ${loading ? `<p class="note" style="margin:4px 0 0"><span class="spin"></span>Still gathering reviews and websites...</p>` : top
-      ? `<ul class="why">${items.map(x => `<li data-k="${esc(x.key)}">${esc(x.where)}</li>`).join("")}</ul>`
-      : `<p class="pwhere">When someone near you searches &ldquo;${esc(r.term)}&rdquo;, Google shows <b>${list}</b> first. The top 3 get about <b>${MAP_PACK.top3Share}% of the clicks</b>.</p>
-    <p class="ppain">${pp.pain}</p><p class="phope">${pp.hope}</p>
-    ${why.length ? `<p class="pwhy">Why they're ahead of you:</p><ul class="why">${why.map(x => `<li data-k="${esc(x.key)}">${esc(x.where)}</li>`).join("")}</ul>`
+  const why = items.filter(x => !["none", "hold"].includes(x.key)); // the facts behind the gap, never advice
+  const others = top ? (r.top3 || []).filter(x => !(S.business && ((x.data_id && x.data_id === S.business.data_id) || x.title === S.business.title))).map(x => esc(x.title)) : [];
+  return `<div class="plan ${top ? "good" : ""}"><b>${top ? "What this is worth to you" : "What this is costing you"}</b>
+    ${loading ? `<p class="note" style="margin:4px 0 0"><span class="spin"></span>Still gathering reviews and websites...</p>` : `<p class="pwhere">When someone near you searches &ldquo;${esc(r.term)}&rdquo;, Google shows <b>${list}</b> first. The top 3 get about <b>${MAP_PACK.top3Share}% of the clicks</b>. ${pp}</p>
+    ${top ? (why.length ? `<p class="pwhy">What could knock you out:</p><ul class="why">${why.map(x => `<li data-k="${esc(x.key)}">${esc(x.where)}</li>`).join("")}</ul>` : `<p class="pclose" data-k="hold">${others.length ? `<b>${others.join(" and ")} ${others.length > 1 ? "are" : "is"} right there with you.</b> ` : ""}Rankings shift as competitors add reviews and posts, so the businesses that keep at it are the ones that stay.</p>`)
+      : why.length ? `<p class="pwhy">Why they're ahead of you:</p><ul class="why">${why.map(x => `<li data-k="${esc(x.key)}">${esc(x.where)}</li>`).join("")}</ul>`
       : `<p class="pwhy" data-k="none">You're even with them on reviews, photos and posts here.</p><p class="pclose">When the numbers are this close, the difference is usually behind the scenes: how strong your website is, how many other sites link to you, and how well your profile is set up. That's exactly the work we do.</p>`}
-    <p class="diy">The steps to fix this are in <a href="#s3">Biggest gaps</a> below. Don't want to do it yourself? <b>We can do it for you.</b> <a href="tel:+19726083131">Call or text 972-608-3131</a></p>`}
+    <p class="diy">${top ? "Want to keep this spot? <b>We can do it for you.</b>" : `The steps to fix this are in <a href="#s3">Biggest gaps</a> below. Don't want to do it yourself? <b>We can do it for you.</b>`} <a href="tel:+19726083131">Call or text 972-608-3131</a></p>`}
     <div class="covrow">${covLine ? `<span>${esc(covLine)}</span>` : ""}<button type="button" class="lnk cov" data-r="${i}" ${scanCtl ? "disabled" : ""}>${cov ? "Check again" : "Check how they rank"} within ${Math.round((+$("gridN").value - 1) / 2 * +$("gridS").value * 10) / 10} miles (${(+$("gridN").value) ** 2} searches)</button></div>${areaTable(r)}</div>`;
 }
 // One business's rank at every spot of a scan: a number, null (not in the first 20) or "err" (spot failed).
