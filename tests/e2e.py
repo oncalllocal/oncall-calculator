@@ -123,7 +123,7 @@ with sync_playwright() as p:
     c1, c2 = pg.locator(".kwcard").nth(0), pg.locator(".kwcard").nth(1)
     ok("You're in the top 3 here" in c1.locator(".plan").inner_text(), "keyword 1 (rank #1): holding the top 3")
     keys = c2.locator(".plan li").evaluate_all("els => els.map(e => e.dataset.k)")
-    ok("What this is costing you" in c2.locator(".plan").inner_text() and "44% of the clicks" in c2.locator(".plan .pwhere").inner_text() and "Glow Salon" in c2.locator(".plan .pwhere").inner_text() and "We can do it for you" in c2.locator(".plan .diy").inner_text() and "Why they're ahead of you" in c2.locator(".plan").inner_text() and "mentions" in keys and "page" in keys, f"keyword 2 plan names the gaps: {keys}")
+    ok("What this is costing you" in c2.locator(".plan").inner_text() and "44% of the clicks" in c2.locator(".plan .pwhere").inner_text() and "You're #5, right below the 3 businesses" in c2.locator(".plan .ppain").inner_text() and "one or two spots away" in c2.locator(".plan .phope").inner_text() and "Glow Salon" in c2.locator(".plan .pwhere").inner_text() and "We can do it for you" in c2.locator(".plan .diy").inner_text() and "Why they're ahead of you" in c2.locator(".plan").inner_text() and "mentions" in keys and "page" in keys, f"keyword 2 plan names the gaps: {keys}")
     ok('in the last 90 days: you have 0, the top 3 about 10' in c2.locator('.plan li[data-k=mentions]').inner_text(), "review mentions gap uses 90-day reviews: " + c2.locator('.plan li[data-k=mentions]').inner_text())
     rt = c2.locator(".rtbl tbody tr")
     labels = rt.first.evaluate("tr => [...tr.cells].map(c => c.dataset.l)")
@@ -139,9 +139,9 @@ with sync_playwright() as p:
     # map coverage from the keyword card
     pg.locator("#s4 summary").click(); pg.select_option("#gridN", "3"); s0 = stats()["total"]
     c2.locator(".cov").click()
-    pg.wait_for_function("document.querySelectorAll('.kwcard')[1].querySelector('.covrow').innerText.includes('top 3 in')", timeout=60000)
+    pg.wait_for_function("document.querySelectorAll('.kwcard')[1].querySelector('.covrow').innerText.includes('in the top 3 at')", timeout=60000)
     cov = pg.locator(".kwcard").nth(1).locator(".covrow").inner_text()
-    ok(stats()["total"] - s0 == 9 and "of 9 spots" in cov, f"map coverage for keyword 2: 9 searches, shown on its card: {cov!r}")
+    ok(stats()["total"] - s0 == 9 and "of 9 spots checked" in cov and "Within about 1.5 mi of the business" in cov and "grid" not in cov, f"map coverage for keyword 2: 9 searches, shown on its card: {cov!r}")
     ok('"hair salon near me"' in pg.inner_text("#scanStats"), "grid labelled with its keyword")
     ar = pg.locator(".kwcard").nth(1).locator(".area")
     ok(ar.count() == 1 and "Average rank within about 1.5 mi (9 spots)" in ar.inner_text() and ar.locator("tr.you").count() == 1 and ar.locator("tbody tr").count() >= 3 and ar.inner_text().count("top 3 here") == 3,
@@ -150,7 +150,7 @@ with sync_playwright() as p:
     ok(pv4.locator(".area4").count() == 1 and "Your average rank around the business" in pv4.inner_text() and pv4.locator(".area4 .hm4 figure").count() == 2 and pv4.locator(".clk").count() == 0,
        "page 4 swaps the click chart for the average rank around the business, with 2 heat maps: " + str([pv4.locator(".area4").count(), pv4.locator(".area4 .hm4 figure").count(), pv4.locator(".clk").count(), pv4.locator("ol.fixes li").count()]))
     ok(ar.locator(".hmf").count() == 4 and ar.locator(".hmf").first.locator(".hm span").count() == 9 and "You" in ar.locator(".hmf").first.inner_text(), "heat maps for them and the top 3 others")
-    ok(pg.locator(".kwcard").nth(0).locator(".covrow").inner_text().count("top 3 in") == 0, "coverage only on the keyword that was scanned")
+    ok(pg.locator(".kwcard").nth(0).locator(".covrow").inner_text().count("in the top 3 at") == 0, "coverage only on the keyword that was scanned")
     pg.screenshot(path="/tmp/e2e2_2.png", full_page=True)
     # rank between 21 and 30 only shows because we fetch the second page
     pg.fill("#k0", "deep salon"); pg.click("#btnRun"); pg.wait_for_function("!document.getElementById('btnRun').disabled", timeout=90000)
