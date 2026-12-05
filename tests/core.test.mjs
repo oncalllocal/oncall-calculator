@@ -253,7 +253,7 @@ test("gap report: Junk Guys case, ranked fixes with targets", () => {
   assert.match(f("category").problem, /"refrigerator pickup near me"/); assert.ok(!f("category").keywords.includes("hot tub removal mckinney tx")); // already top 3 there
   assert.match(f("reviews").title, /about 143 reviews/); assert.match(f("reviews").fix, /About 91 more/); assert.match(f("reviews").fix, /At 1\.3 a month .* about 6 years; at 6\.7 a month .* about 14 months/);
   assert.match(f("pace").problem, /about 1\.3 a month\. The top 3 get about 6\.7 a month\. The last one was 30 days ago/);
-  assert.equal(f("pace").title, "Get at least 15 new reviews a month (goal 30)"); assert.match(f("pace").fix, /Minimum 15 new reviews every month, goal 30/);
+  assert.equal(f("pace").title, "Get at least 15 new reviews every month"); assert.match(f("pace").fix, /Minimum 15 new reviews every month\.$/);
   assert.match(f("page").title, /"junk removal" and "refrigerator pickup"/); assert.match(f("page").fix, /"Junk removal in McKinney"/);
   assert.match(f("mentions").problem, /"refrigerator" \(0 vs 5 to 12\)/);
   assert.equal(f("distance").info, true); assert.equal(rep.fixes[rep.fixes.length - 1].key, "distance");
@@ -313,7 +313,7 @@ test("action plan: quick wins, texts, topics, posts", () => {
   const rep = { fixes: [{ key: "page" }, { key: "category", data: { category: "Junk removal service" } }, { key: "pace", data: { perMonth: "6.7" } }, { key: "reviews" }, { key: "mentions", data: { label: "hot tub removal" } }, { key: "distance", info: true }] };
   const w = quickWins(rep, { reviewUrl: "https://x" });
   assert.deepEqual(w.map(x => x.key), ["category", "pace", "mentions"]);
-  assert.match(w[0].title, /"Junk removal service"/); assert.match(w[1].how, /review QR code .* At least 15 new reviews every month, goal 30/); assert.match(w[2].how, /include the words 'hot tub removal' in your review/);
+  assert.match(w[0].title, /"Junk removal service"/); assert.match(w[1].how, /review QR code .* At least 15 new reviews every month\./); assert.ok(!/goal|30/.test(w[1].how)); assert.match(w[2].how, /include the words 'hot tub removal' in your review/);
   assert.deepEqual(quickWins({ fixes: [{ key: "pace", data: { perMonth: "3" } }] }).map(x => x.key), ["pace", "keep-posts", "keep-replies"]);
   assert.equal(quickWins({ fixes: [] }).length, 3);
   assert.equal(reviewRequestText({ name: "Junk Guys", label: "hot tub removal" }), 'Hi [first name], thanks for choosing Junk Guys! Would you leave us a quick Google review? If you can, include the words "hot tub removal" in your review. It helps other people find us. Here\'s the link: [review link]');
@@ -364,9 +364,9 @@ test("value: owner's numbers times the published top-3 lift", () => {
   assert.equal(valueEstimate({ bestRank: 2 }).inTop3, true);
 });
 
-test("review standard: minimum 15 a month, goal 30", () => {
-  assert.deepEqual(REVIEW_GOAL, { min: 15, goal: 30 });
-  assert.equal(reviewGoalLine(9).head, "Review goal: at least 15 new Google reviews every month. Aim for 30."); assert.equal(reviewGoalLine(9).now, "Right now: about 3 a month.");
+test("review standard: minimum 15 a month", () => {
+  assert.deepEqual(REVIEW_GOAL, { min: 15 });
+  assert.equal(reviewGoalLine(9).head, "Review minimum: at least 15 new Google reviews every month."); assert.equal(reviewGoalLine(9).now, "Right now: about 3 a month.");
   assert.equal(reviewGoalLine(null).now, "");
   // under 15 a month is a gap even when the top 3 are slow too
   const k = [{ term: "x", you: { rank: 8, reviews: 100 }, comps: [{ reviews: 110 }] }];

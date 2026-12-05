@@ -1421,7 +1421,7 @@ function finalCheck() {
   });
   if (want === 4) {
     const t3 = txt[2] || "", t4 = txt[3] || "";
-    ok(/Want us to handle all of this for you\?/.test(t3) && /Review goal/.test(t3), "Page 3 is missing the review goal or the call to action.");
+    ok(/Want us to handle all of this for you\?/.test(t3) && /Review minimum/.test(t3), "Page 3 is missing the review minimum or the call to action.");
     const shown = [...(pages[3]?.querySelectorAll("ol.fixes li b.t") || [])].map(b => b.textContent);
     const left = rep.fixes.filter(f => !f.info).length - shown.length;
     ok(left <= 0, `Page 4 had room for ${shown.length} of ${shown.length + left} gaps; the rest are in the app.`, true);

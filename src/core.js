@@ -731,7 +731,7 @@ export function keywordPlan(you, top3, { label = "", coverage = null, term = "" 
   if (pm !== null && typeof you.newReviews === "number" && pm >= 3 && you.newReviews < pm * 0.6) {
     const mo = x => (x / 3 >= 10 ? fmt(x / 3) : (Math.round(x / 3 * 10) / 10).toString());
     add("pace", `You get about ${mo(you.newReviews)} new reviews a month. The top 3 get about ${mo(pm)}.${typeof you.lastReviewDays === "number" && you.lastReviewDays > 21 ? ` Your last one was ${you.lastReviewDays} days ago.` : ""}`,
-      "Send your review link the same day as every job. Aim for at least 15 new reviews a month, 30 is better.");
+      "Send your review link the same day as every job. You need at least 15 new reviews every month.");
   }
   // Google web rank is shown in the tables as information only: it is not presented as a reason or a gap.
   // Distance
@@ -843,10 +843,10 @@ export function gapReport(keywords, profile, { city = "" } = {}) {
     const stale = typeof you.lastReviewDays === "number" && you.lastReviewDays > 21 ? ` The last one was ${you.lastReviewDays} days ago.` : "";
     const top = pm !== null ? ` The top 3 get about ${perMonth(pm)} a month.` : "";
     add({ key: "pace", data: { perMonth: perMonth(pm || 0) }, score: 75 + Math.min(15, 5 * Math.log2(((pm ?? REVIEW_GOAL.min * 3) + 1) / (you.newReviews + 1))),
-      title: `Get at least ${REVIEW_GOAL.min} new reviews a month (goal ${REVIEW_GOAL.goal})`,
+      title: `Get at least ${REVIEW_GOAL.min} new reviews every month`,
       problem: `${n0(you.newReviews)} new reviews in 90 days, about ${perMonth(you.newReviews)} a month.${top}${stale}`,
-      fix: `Text a review link after every job, the same day. Minimum ${REVIEW_GOAL.min} new reviews every month, goal ${REVIEW_GOAL.goal}.`,
-      short: `New reviews: ${perMonth(you.newReviews)}/mo${pm !== null ? ` vs ${perMonth(pm)}/mo for the top 3` : ""}. Need ${REVIEW_GOAL.min}+/mo, goal ${REVIEW_GOAL.goal}.` }, behind.map(k => k.term));
+      fix: `Text a review link after every job, the same day. Minimum ${REVIEW_GOAL.min} new reviews every month.`,
+      short: `New reviews: ${perMonth(you.newReviews)}/mo${pm !== null ? ` vs ${perMonth(pm)}/mo for the top 3` : ""}. Need at least ${REVIEW_GOAL.min}/mo.` }, behind.map(k => k.term));
   }
   const menTerms = behind.map(k => ({ k, mine: k.you.mentions, theirs: nums(k.comps.map(c => c.mentions)) }))
     .filter(x => typeof x.mine === "number" && x.theirs.length && median(x.theirs) >= 2 && x.mine < median(x.theirs) * 0.5);
@@ -1006,7 +1006,7 @@ export function quickWins(report, { reviewUrl = null } = {}) {
   const how = {
     claim: () => ({ title: "Claim the Google profile", how: "Go to business.google.com, search the business name and follow the steps to verify it." }),
     category: f => ({ title: `Make "${f.data.category}" a category`, how: `On Google, search the business name, tap Edit profile, then Business category. Make "${f.data.category}" the primary category if it fits, or add it.` }),
-    pace: () => ({ title: "Text the review link after every job", how: `${reviewUrl ? "Use the review QR code and link in this plan. " : ""}Send it the same day. At least ${REVIEW_GOAL.min} new reviews every month, goal ${REVIEW_GOAL.goal}.` }),
+    pace: () => ({ title: "Text the review link after every job", how: `${reviewUrl ? "Use the review QR code and link in this plan. " : ""}Send it the same day. At least ${REVIEW_GOAL.min} new reviews every month.` }),
     mentions: f => ({ title: f.data.city ? `Ask customers to mention "${f.data.label}" and "${f.data.city}"` : `Ask customers to mention "${f.data.label}"`,
       how: `Add one line to the review request: "If you can, include the words ${f.data.city ? `'${f.data.label}' and '${f.data.city}'` : `'${f.data.label}'`} in your review." Google reads review text for the job and the place.` }),
     replies: f => ({ title: f.data && f.data.notResponding ? "Start replying to reviews" : "Reply to every review", how: "Start with the newest. Thank them by name and mention the service and city. Then reply to each new one within a day or two." }),
@@ -1024,7 +1024,7 @@ export function quickWins(report, { reviewUrl = null } = {}) {
   if (must) picked.splice(Math.min(fixes.indexOf(must), picked.length), 0, must);
   for (const f of picked) out.push({ key: f.key, ...how[f.key](f) });
   const keep = [
-    { key: "keep-reviews", title: "Keep asking every customer for a review", how: `${reviewUrl ? "Use the review QR code and link in this plan. " : ""}At least ${REVIEW_GOAL.min} new reviews every month, goal ${REVIEW_GOAL.goal}. A steady flow is what holds a top-3 spot.` },
+    { key: "keep-reviews", title: "Keep asking every customer for a review", how: `${reviewUrl ? "Use the review QR code and link in this plan. " : ""}At least ${REVIEW_GOAL.min} new reviews every month. A steady flow is what holds a top-3 spot.` },
     { key: "keep-posts", title: "Post one update every week", how: "A real job photo, what was done and the city." },
     { key: "keep-replies", title: "Reply to every new review", how: "Thank them by name and mention the service and city." },
   ];
@@ -1106,10 +1106,10 @@ export function valueEstimate({ jobValue, closeOf10, calls, bestRank } = {}) {
 /* OnCall Local's review standard for every client. */
 /** Below this share of recent reviews answered, the owner counts as not responding. */
 export const REPLY_MIN = 50;
-export const REVIEW_GOAL = { min: 15, goal: 30 };
+export const REVIEW_GOAL = { min: 15 }; // the minimum every month
 export function reviewGoalLine(newReviews90) {
   const now = typeof newReviews90 === "number" ? ` Right now: about ${perMonth(newReviews90)} a month.` : "";
-  return { head: `Review goal: at least ${REVIEW_GOAL.min} new Google reviews every month. Aim for ${REVIEW_GOAL.goal}.`, now: now.trim() };
+  return { head: `Review minimum: at least ${REVIEW_GOAL.min} new Google reviews every month.`, now: now.trim() };
 }
 
 // Dates come as ISO strings, unix seconds/ms, "Jan 13, 2026" or "2 weeks ago".
