@@ -710,13 +710,7 @@ export function keywordPlan(you, top3, { label = "", coverage = null, term = "" 
   const mineKw = [you.category, ...(you.categories || [])].filter(isRealCategory).map(x => x.toLowerCase());
   if (common && common[1] >= 2 && isRealCategory(common[0]) && mineKw.length && !mineKw.includes(common[0].toLowerCase()))
     add("category", `Google shows the top 3 as "${common[0]}" for this search and you as "${you.category}".`, `Make "${common[0]}" your primary Google category if it's your main service, or add it as a second category.`);
-  // Service page
-  const withPage = comp.filter(c => c.page === true).length;
-  if (you.page === false && withPage >= 1)
-    add("page", `Your website has no page about ${q}${you.mentioned ? " (it's only mentioned in passing)" : ""}. ${withPage} of the top 3 ${withPage === 1 ? "has" : "have"} one.`,
-      `Add a page about ${q}: what you offer, photos of real work, the area you serve, and a way to call or book.`);
-  else if (you.page === "nosite" && comp.some(c => c.page === true))
-    add("page", `There's no website on your Google profile. ${withPage} of the top 3 ${withPage === 1 ? "has a website with a page" : "have websites with pages"} about ${q}.`, `Link a website to your Google profile, with a page about ${q}.`);
+  // The website is never given as a reason on the keyword cards (it stays in the tables and in Biggest gaps).
   // Review mentions of the subject
   const mm = median(comp.map(c => c.mentions));
   if (mm !== null && mm >= 2 && typeof you.mentions === "number" && you.mentions < mm * 0.5)

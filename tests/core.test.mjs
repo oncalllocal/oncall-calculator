@@ -218,18 +218,17 @@ test("plan: what it takes to reach the top 3", () => {
   const comp = (o = {}) => ({ reviews: 400, newReviews: 30, mentions: 10, page: true, webRank: 4, webChecked: true, miles: 2, category: "Junk removal service", ...o });
   const you = { rank: null, reviews: 52, newReviews: 4, lastReviewDays: 30, mentions: 0, page: false, mentioned: true, webRank: null, webChecked: true, miles: 7, category: "Debris removal service" };
   const plan = keywordPlan(you, [comp(), comp({ miles: 0.8 }), comp({ miles: 5.2 })], { label: "hot tub" });
-  assert.deepEqual(plan.map(x => x.key), ["category", "page", "mentions", "reviews", "pace", "distance"]);
+  assert.deepEqual(plan.map(x => x.key), ["category", "mentions", "reviews", "pace", "distance"]);
   assert.match(plan[0].text, /"Junk removal service".*"Debris removal service"/);
-  assert.match(plan[1].where, /no page about "hot tub" \(it's only mentioned in passing\)\. 3 of the top 3 have one\./);
-  assert.match(plan[1].todo, /^Add a page about "hot tub"/);
-  assert.match(plan[4].where, /about 1\.3 new reviews a month\. The top 3 get about 10\. Your last one was 30 days ago/);
-  assert.match(plan[5].text, /7\.0 mi .* 0\.8 to 5\.2/);
+  assert.ok(!plan.some(x => x.key === "page" || x.key === "web"), "the website is never a reason on the cards");
+  assert.match(plan[3].where, /about 1\.3 new reviews a month\. The top 3 get about 10\. Your last one was 30 days ago/);
+  assert.match(plan[4].text, /7\.0 mi .* 0\.8 to 5\.2/);
   assert.equal(keywordPlan({ ...you, rank: 2 }, [comp()])[0].key, "hold");
   assert.match(keywordPlan({ ...you, rank: 2 }, [comp()], { coverage: 64 })[0].text, /64% of the area/);
   const even = keywordPlan({ ...comp(), rank: 9 }, [comp(), comp(), comp()]);
   assert.deepEqual(even.map(x => x.key), ["none"]);
   assert.deepEqual(keywordPlan(you, []), []);
-  assert.equal(keywordPlan({ ...you, page: "nosite" }, [comp()]).find(x => x.key === "page").text.includes("no website"), true);
+  assert.ok(!keywordPlan({ ...you, page: "nosite" }, [comp()]).some(x => x.key === "page"));
   assert.ok(!keywordPlan({ ...you, webChecked: false }, [comp(), comp()]).some(x => x.key === "web")); // unknown is not a gap
   assert.ok(!keywordPlan({ ...you, webChecked: true, webRank: null }, [comp({ webRank: 2 }), comp({ webRank: 3 })], { term: "daycare allen tx" }).some(x => x.key === "web"), "web rank is never a reason");
   for (const it of keywordPlan(you, [comp(), comp({ miles: 0.8 }), comp({ miles: 5.2 })], { label: "hot tub" })) assert.ok(it.where && it.todo && !/[\u2013\u2014]/.test(it.where + it.todo), JSON.stringify(it));
