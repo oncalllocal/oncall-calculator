@@ -737,7 +737,7 @@ export function keywordPlan(you, top3, { label = "", coverage = null, term = "" 
   if (typeof you.miles === "number" && ms.length && you.miles > Math.max(...ms) + 0.5)
     add("distance", `You're ${you.miles.toFixed(1)} mi from this search spot. The top 3 are ${Math.min(...ms).toFixed(1)} to ${Math.max(...ms).toFixed(1)} mi away.${area}`,
       "Distance can't be changed, so the other steps here have to make up for it.");
-  if (!out.length) add("none", "Your numbers here are close to the top 3's.", "What's left is what this check can't see, like links to your website, directory listings and how long the profile has been active.");
+  if (!out.length) add("none", "Your numbers here are close to the top 3's.", "When the numbers are this close, the difference is usually behind the scenes: how strong your website is, how many other sites link to you, and how well your profile is set up. That's exactly the work we do.");
   return out;
 }
 

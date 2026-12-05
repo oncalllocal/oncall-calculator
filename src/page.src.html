@@ -183,6 +183,7 @@ details.adv{margin-top:10px;font-size:14px}details.adv summary{cursor:pointer;co
 .plan>b{font:800 14.5px "Plus Jakarta Sans";color:var(--navy)}
 .plan ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.45}.plan li{margin:3px 0}
 .plan .pwhere{margin:6px 0 2px;font-size:14px;line-height:1.45}.plan .ppain{margin:8px 0 0;font-size:14px;line-height:1.45;color:#9a3412}.plan .phope{margin:6px 0 0;font-size:14px;line-height:1.45;color:#166534;background:#ecfdf5;border-radius:8px;padding:6px 10px}
+.plan .pclose{margin:4px 0 0;font-size:14px;line-height:1.45}
 .plan .pwhy{margin:8px 0 0;font-size:14px;font-weight:700;color:var(--navy)}.plan ul.why{margin:4px 0 0;padding-left:18px;font-size:14px;line-height:1.45}.plan ul.why li{margin:3px 0}.plan ol.steps{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.4}.plan ol.steps li{margin:6px 0}.plan ol.steps b{display:block;color:var(--navy)}.plan ol.steps span{display:block;color:var(--muted);font-size:13px}
 .plan .diy{margin:10px 0 0;padding-top:8px;border-top:1px dashed #fdba74;font-size:14px}.plan .diy a{color:#c2410c;font-weight:800;white-space:nowrap}
 .hms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:6px}.hmf{margin:0}.hmf figcaption{font-size:12.5px;line-height:1.3;margin-top:4px}.hmf figcaption b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hmf figcaption span{color:var(--muted)}
@@ -941,7 +942,7 @@ function planBlock(r, i, you) {
       : `<p class="pwhere">When someone near you searches &ldquo;${esc(r.term)}&rdquo;, Google shows <b>${list}</b> first. The top 3 get about <b>${MAP_PACK.top3Share}% of the clicks</b>.</p>
     <p class="ppain">${pp.pain}</p><p class="phope">${pp.hope}</p>
     ${why.length ? `<p class="pwhy">Why they're ahead of you:</p><ul class="why">${why.map(x => `<li data-k="${esc(x.key)}">${esc(x.where)}</li>`).join("")}</ul>`
-      : `<p class="pwhy" data-k="none">Your numbers here are close to theirs. What's left is what this check can't see, like links to your website and how long the profile has been active.</p>`}
+      : `<p class="pwhy" data-k="none">You're even with them on reviews, photos and posts here.</p><p class="pclose">When the numbers are this close, the difference is usually behind the scenes: how strong your website is, how many other sites link to you, and how well your profile is set up. That's exactly the work we do.</p>`}
     <p class="diy">The steps to fix this are in <a href="#s3">Biggest gaps</a> below. Don't want to do it yourself? <b>We can do it for you.</b> <a href="tel:+19726083131">Call or text 972-608-3131</a></p>`}
     <div class="covrow">${covLine ? `<span>${esc(covLine)}</span>` : ""}<button type="button" class="lnk cov" data-r="${i}" ${scanCtl ? "disabled" : ""}>${cov ? "Check again" : "Check how they rank"} within ${Math.round((+$("gridN").value - 1) / 2 * +$("gridS").value * 10) / 10} miles (${(+$("gridN").value) ** 2} searches)</button></div>${areaTable(r)}</div>`;
 }
@@ -1073,11 +1074,11 @@ function renderGaps() {
   const rep = gapData(), loading = gapsLoading();
   $("kwStatus").innerHTML = rep.status.map(st => st.inTop3
     ? `<div class="in3"><b>${esc(st.term)}</b>: #${st.rank}, in the top 3.</div>`
-    : `<div><b>${esc(st.term)}</b>: ${st.rank ? "#" + st.rank : "not in the top 30"}. ${st.holding.length ? "Held back by: " + esc(st.holding.map(k => HOLD_LABEL[k] || k).join(", ")) + "." : loading ? "" : "No single visible gap."}</div>`).join("");
+    : `<div><b>${esc(st.term)}</b>: ${st.rank ? "#" + st.rank : "not in the top 30"}. ${st.holding.length ? "Held back by: " + esc(st.holding.map(k => HOLD_LABEL[k] || k).join(", ")) + "." : loading ? "" : "Even on the basics; the edge is behind the scenes."}</div>`).join("");
   $("gaps").innerHTML = loading ? `<li class="info"><span class="spin"></span>Still gathering reviews, posts and websites. The list fills in when they're done.</li>`
     : rep.fixes.length ? rep.fixes.map(f => `<li class="${f.info ? "info" : ""}" data-k="${esc(f.key)}"><b class="t">${esc(f.title)}</b><span class="why">${esc(f.problem)}</span><span class="fx">${esc(f.fix)}</span>${f.keywords.length && f.keywords.length < rep.status.length ? `<small>Affects: ${esc(f.keywords.join(", "))}</small>` : ""}</li>`).join("")
     : rep.status.length && rep.status.every(x => x.inTop3) ? `<li class="info">In the top 3 for every keyword checked. Keep the review pace and weekly posts going to hold it.</li>`
-    : `<li class="info">No single visible gap. The difference is likely in what this check can't see: links to the website, directory listings or profile age.</li>`;
+    : `<li class="info">When the numbers are this close, the difference is usually behind the scenes: how strong your website is, how many other sites link to you, and how well your profile is set up. That's exactly the work we do.</li>`;
   return rep;
 }
 /* ---------- 4. free action plan ---------- */
@@ -1273,7 +1274,7 @@ function gapPage(P) {
     ? `<li class="ok"><b>${esc(st.term)}</b><span>#${st.rank}. In the top 3.</span></li>`
     : `<li><b>${esc(st.term)}</b><span>${st.rank ? "#" + st.rank : "Not in the top 30"}.${st.holding.length ? " Held back by: " + esc(st.holding.map(k => HOLD_LABEL[k] || k).join(", ")) + "." : ""}</span></li>`).join("");
   const fixHtml = (fixes.length ? fixes : info).map(f => `<li><b class="t">${esc(f.title)}</b><span class="why">${esc(f.problem)}</span><span class="fx"><em>What it takes:</em> ${esc(f.fix)}</span>${f.keywords.length && f.keywords.length < rep.status.length ? `<small>Affects: ${esc(f.keywords.join(", "))}</small>` : ""}</li>`).join("");
-  const none = !fixes.length && !info.length ? `<p class="note">${rep.status.length && rep.status.every(x => x.inTop3) ? "In the top 3 for every keyword checked. Keep the review pace and weekly posts going to hold it." : "No single visible gap. The difference is likely in what this check can't see: links to the website, directory listings or profile age."}</p>` : "";
+  const none = !fixes.length && !info.length ? `<p class="note">${rep.status.length && rep.status.every(x => x.inTop3) ? "In the top 3 for every keyword checked. Keep the review pace and weekly posts going to hold it." : "When the numbers are this close, the difference is usually behind the scenes: how strong your website is, how many other sites link to you, and how well your profile is set up. That's exactly the work we do."}</p>` : "";
   const items = checklistItems();
   const ar = (() => { const r = S.results.find(x => x.top3 && areaData(x)); if (!r) return ""; const d = areaData(r), top = d.others.slice(0, 3);
     const tr = x => `<tr class="${x.you ? "you" : ""}"><td>${x.you ? esc(S.business.title) : esc(x.title)}${!x.you && d.inPack(x) ? " <i>(top 3 here)</i>" : ""}</td><td class="rv"><b>${fmtAvg(x.avg)}</b></td><td class="rv">${x.top3} of ${d.a.spots}</td></tr>`;
@@ -1337,7 +1338,7 @@ function buildPrintSheet() {
         : `<tr class="you"><td>#</td><td class="l">${esc(S.business.title)}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>` + [1, 2, 3].map(k => `<tr class="${k === 3 ? "last" : ""}"><td>${k}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join(""))).join("")}</tbody></table>
     <p class="note">Ranks 1 to 3 are the map pack. 30+: not in the first 30. Miles: from where the search was made. Photos 30+: 30 or more. Ads not counted.</p>
     <div class="sh"><div class="n">2</div><h2>Your Biggest Gaps vs. the Top 3</h2></div>
-    <div class="${P && P.link && qrSvg(P.link.url) ? "twocol" : ""}"><ol class="g">${(gaps.length ? gaps : [rep.status.length && rep.status.every(x => x.inTop3) ? "In the top 3 for every keyword checked. Keep the review pace and posts going to hold it." : "No major gaps found in this check."]).map(g => `<li>${esc(g)}</li>`).join("")}</ol>${P && P.link && qrSvg(P.link.url) ? `<div class="rq">${qrSvg(P.link.url)}<b>Your review link</b></div>` : ""}</div>
+    <div class="${P && P.link && qrSvg(P.link.url) ? "twocol" : ""}"><ol class="g">${(gaps.length ? gaps : [rep.status.length && rep.status.every(x => x.inTop3) ? "In the top 3 for every keyword checked. Keep the review pace and posts going to hold it." : "Even with the top 3 on reviews, photos and posts. The difference is usually behind the scenes: website strength, links from other sites and profile setup. We handle that."]).map(g => `<li>${esc(g)}</li>`).join("")}</ol>${P && P.link && qrSvg(P.link.url) ? `<div class="rq">${qrSvg(P.link.url)}<b>Your review link</b></div>` : ""}</div>
     <div class="sh"><h2>We Keep Your Google Profile Working for You</h2></div>
     <div class="svc"><div><b>Stay Visible</b><span>Full profile setup plus ongoing tune-ups.</span></div><div><b>Stay Active</b><span>Posts, photos and fresh updates.</span></div><div><b>Stay Accurate</b><span>Same name, address and phone everywhere.</span></div><div><b>Build Trust</b><span>Easy review requests, plus replies to reviews.</span></div><div><b>Track Progress</b><span>We track results and keep improving.</span></div></div>
     <div class="ft">${QR_SVG}<div class="tx"><h2>Want the full picture?<em>Get Your FREE Google Visibility Audit</em></h2><p>Scan the code, or call and we&rsquo;ll walk you through it.</p></div><div class="ct"><b>972-608-3131</b>info@oncalllocal.com<br>oncalllocal.com</div></div>
