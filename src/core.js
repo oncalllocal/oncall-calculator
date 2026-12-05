@@ -739,10 +739,7 @@ export function keywordPlan(you, top3, { label = "", coverage = null, term = "" 
     add("pace", `You get about ${mo(you.newReviews)} new reviews a month. The top 3 get about ${mo(pm)}.${typeof you.lastReviewDays === "number" && you.lastReviewDays > 21 ? ` Your last one was ${you.lastReviewDays} days ago.` : ""}`,
       "Send your review link the same day as every job. Aim for at least 15 new reviews a month, 30 is better.");
   }
-  // Organic web rank
-  if (you.webChecked && !you.webRank && you.page !== "nosite" && comp.filter(c => c.webRank).length >= 2) // no site: the step above covers it
-    add("web", `When people search ${search} on Google, your website isn't on page 1 below the map. ${comp.filter(c => c.webRank).length} of the top 3 have theirs there.`,
-      "Strengthen the website for this search: a page built around it, your city in the page title, and links to it from local sites and directories.");
+  // Google web rank is shown in the tables as information only: it is not presented as a reason or a gap.
   // Distance
   const ms = comp.map(c => c.miles).filter(x => typeof x === "number");
   if (typeof you.miles === "number" && ms.length && you.miles > Math.max(...ms) + 0.5)
@@ -867,13 +864,6 @@ export function gapReport(keywords, profile, { city = "" } = {}) {
       fix: `When asking for a review, ask the customer to mention ${both}. Aim for about ${n0(Math.min(...menTerms[0].theirs))} reviews that mention it.`,
       short: `Reviews rarely mention ${listJoin(menTerms.map(x => q(x.k.subject || x.k.label || x.k.term)))}. Ask customers to name the job${city ? " and the city" : ""}.` }, menTerms.map(x => x.k.term));
   }
-
-  // 5. Website showing in Google's regular results
-  const webTerms = behind.filter(k => k.you.webChecked && !k.you.webRank && k.you.page !== "nosite" && k.comps.filter(c => c.webRank).length >= 2);
-  if (webTerms.length) add({ key: "web", score: 30 + 4 * webTerms.length, title: "Get the website into Google's top 10",
-    problem: `The website isn't in Google's top 10 for ${listJoin(webTerms.map(k => q(k.term)))}. Most of the top 3 are.`,
-    fix: `Put the service and city in each page's title and heading, and get listed on local sites that link back (chamber, suppliers, sponsors).`,
-    short: `Website not in Google's top 10 for ${webTerms.length} keyword${webTerms.length > 1 ? "s" : ""}. Fix titles and local links.` }, webTerms.map(k => k.term));
 
   // 6. Profile activity
   const po = med(comps.map(c => c.posts));

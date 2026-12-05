@@ -218,12 +218,12 @@ test("plan: what it takes to reach the top 3", () => {
   const comp = (o = {}) => ({ reviews: 400, newReviews: 30, mentions: 10, page: true, webRank: 4, webChecked: true, miles: 2, category: "Junk removal service", ...o });
   const you = { rank: null, reviews: 52, newReviews: 4, lastReviewDays: 30, mentions: 0, page: false, mentioned: true, webRank: null, webChecked: true, miles: 7, category: "Debris removal service" };
   const plan = keywordPlan(you, [comp(), comp({ miles: 0.8 }), comp({ miles: 5.2 })], { label: "hot tub" });
-  assert.deepEqual(plan.map(x => x.key), ["category", "page", "mentions", "reviews", "pace", "web", "distance"]);
+  assert.deepEqual(plan.map(x => x.key), ["category", "page", "mentions", "reviews", "pace", "distance"]);
   assert.match(plan[0].text, /"Junk removal service".*"Debris removal service"/);
   assert.match(plan[1].where, /no page about "hot tub" \(it's only mentioned in passing\)\. 3 of the top 3 have one\./);
   assert.match(plan[1].todo, /^Add a page about "hot tub"/);
   assert.match(plan[4].where, /about 1\.3 new reviews a month\. The top 3 get about 10\. Your last one was 30 days ago/);
-  assert.match(plan[6].text, /7\.0 mi .* 0\.8 to 5\.2/);
+  assert.match(plan[5].text, /7\.0 mi .* 0\.8 to 5\.2/);
   assert.equal(keywordPlan({ ...you, rank: 2 }, [comp()])[0].key, "hold");
   assert.match(keywordPlan({ ...you, rank: 2 }, [comp()], { coverage: 64 })[0].text, /64% of the area/);
   const even = keywordPlan({ ...comp(), rank: 9 }, [comp(), comp(), comp()]);
@@ -231,8 +231,7 @@ test("plan: what it takes to reach the top 3", () => {
   assert.deepEqual(keywordPlan(you, []), []);
   assert.equal(keywordPlan({ ...you, page: "nosite" }, [comp()]).find(x => x.key === "page").text.includes("no website"), true);
   assert.ok(!keywordPlan({ ...you, webChecked: false }, [comp(), comp()]).some(x => x.key === "web")); // unknown is not a gap
-  const wp = keywordPlan({ ...you, webChecked: true, webRank: null }, [comp({ webRank: 2 }), comp({ webRank: 3 })], { term: "daycare allen tx" }).find(x => x.key === "web");
-  assert.ok(wp && wp.where === 'When people search "daycare allen tx" on Google, your website isn\'t on page 1 below the map. 2 of the top 3 have theirs there.' && /^Strengthen the website/.test(wp.todo), JSON.stringify(wp));
+  assert.ok(!keywordPlan({ ...you, webChecked: true, webRank: null }, [comp({ webRank: 2 }), comp({ webRank: 3 })], { term: "daycare allen tx" }).some(x => x.key === "web"), "web rank is never a reason");
   for (const it of keywordPlan(you, [comp(), comp({ miles: 0.8 }), comp({ miles: 5.2 })], { label: "hot tub" })) assert.ok(it.where && it.todo && !/[\u2013\u2014]/.test(it.where + it.todo), JSON.stringify(it));
 });
 
@@ -250,7 +249,7 @@ test("gap report: Junk Guys case, ranked fixes with targets", () => {
             { reviews: 469, newReviews: 20, posts: 21, photos: 30, photosCapped: true, rating: 5, replyPct: 100, website: true }] };
   const rep = gapReport(kws, profile, { city: "McKinney" });
   const keys = rep.fixes.map(f => f.key);
-  assert.deepEqual(keys, ["category", "pace", "page", "reviews", "mentions", "web", "rating", "distance"]);
+  assert.deepEqual(keys, ["category", "pace", "page", "reviews", "mentions", "rating", "distance"]);
   const f = k => rep.fixes.find(x => x.key === k);
   assert.match(f("category").problem, /"refrigerator pickup near me"/); assert.ok(!f("category").keywords.includes("hot tub removal mckinney tx")); // already top 3 there
   assert.match(f("reviews").title, /about 143 reviews/); assert.match(f("reviews").fix, /About 91 more/); assert.match(f("reviews").fix, /At 1\.3 a month .* about 6 years; at 6\.7 a month .* about 14 months/);
