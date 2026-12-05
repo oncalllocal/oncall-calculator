@@ -613,14 +613,17 @@ export function hasAllStems(textOrStems, stems) {
  * Uses Google's review topics (counted across all reviews) when one matches,
  * otherwise counts the recent reviews that were read.
  */
-export function reviewMentions(rev, core) {
+export function reviewMentions(rev, core, { city = "" } = {}) {
   if (!rev || rev.error || !core || !core.stems.length) return null;
   // Current data: the text of every review from the last 90 days. Count those, nothing older.
   if (rev.windowDays) {
     if (!Array.isArray(rev.texts)) return null; // text missing: unknown, not 0
     const texts = rev.texts.map(t => (typeof t === "string" ? t : ""));
-    const hits = texts.filter(x => x && hasAllStems(x, core.stems)).length;
-    return { topic: null, hits, read: texts.length, count: hits, fromTopics: false, windowDays: rev.windowDays, complete: rev.textsComplete !== false };
+    const named = texts.filter(x => x && hasAllStems(x, core.stems));
+    // Reviews that name the service and the town (for example "plumber" and "Allen"): the strongest local signal.
+    const cw = String(city || "").toLowerCase().replace(/[^a-z ]/g, " ").trim();
+    const cityHits = cw ? named.filter(x => new RegExp("\\b" + cw.replace(/\s+/g, "\\s+") + "\\b").test(x)).length : null;
+    return { topic: null, hits: named.length, read: texts.length, count: named.length, cityHits, city: cw ? city : "", fromTopics: false, windowDays: rev.windowDays, complete: rev.textsComplete !== false };
   }
   const want = new Set(core.stems);
   let topic = null;
@@ -718,6 +721,14 @@ export function keywordPlan(you, top3, { label = "", coverage = null, term = "" 
   const mm = median(comp.map(c => c.mentions));
   if (mm !== null && mm >= 2 && typeof you.mentions === "number" && you.mentions < mm * 0.5)
     add("mentions", `Reviews that mention ${q} in the last 90 days: you have ${fmt(you.mentions)}, the top 3 about ${fmt(mm)}.`, "When you ask for a review, ask the customer to mention the service and your city.");
+  // Reviews naming the service and the town, last 90 days
+  const mc = median(comp.map(c => c.cityMentions));
+  if (mc !== null && mc >= 2 && typeof you.cityMentions === "number" && you.cityMentions < mc * 0.5 && you.city)
+    add("citymentions", `Reviews that mention ${q} and "${you.city}" in the last 90 days: you have ${fmt(you.cityMentions)}, the top 3 about ${fmt(mc)}.`, `Ask customers to mention the service and "${you.city}" in their review.`);
+  // Star rating of the last 90 days
+  const r9 = median(comp.map(c => c.rating90));
+  if (r9 !== null && typeof you.rating90 === "number" && you.rating90 <= r9 - 0.3)
+    add("rating90", `Your reviews from the last 90 days average ${you.rating90.toFixed(1)} stars. The top 3's average ${r9.toFixed(1)}.`, "Reply to every low review, fix what it's about, and ask happy customers to review the same day.");
   // Review count and pace
   const rm = median(comp.map(c => c.reviews));
   if (rm !== null && typeof you.reviews === "number" && rm > you.reviews * 1.5)
@@ -896,11 +907,11 @@ export function gapReport(keywords, profile, { city = "" } = {}) {
   // Owner replies: always a to-do when they answer fewer than half of recent reviews, whatever the top 3 do.
   const rp = med(comps.map(c => c.replyPct));
   if (typeof you.replyPct === "number" && (you.replyPct < REPLY_MIN || (rp !== null && you.replyPct < 80 && rp >= you.replyPct + 20))) {
-    const of = you.replyRead ? ` (${Math.round(you.replyPct * you.replyRead / 100)} of the last ${you.replyRead})` : "";
+    const of = you.replyRead ? ` (${Math.round(you.replyPct * you.replyRead / 100)} of ${you.replyRead})` : "";
     const vs = rp !== null ? ` The top 3 reply to about ${Math.round(rp)}%.` : "";
     const silent = you.replyPct < REPLY_MIN;
     add({ key: "replies", score: silent ? 60 : 30, title: silent ? "Start replying to reviews" : "Reply to every review", data: { notResponding: silent },
-      problem: `They reply to ${you.replyPct}% of recent reviews${of}.${vs}${silent ? " Customers and Google both see an owner who doesn't answer." : ""}`,
+      problem: `They reply to ${you.replyPct}% of their reviews from the last 90 days${of}.${vs}${silent ? " Customers and Google both see an owner who doesn't answer." : ""}`,
       fix: "Reply to every review within a day or two, and mention the service and city in the reply.",
       short: `Replies to reviews: ${you.replyPct}%${rp !== null ? ` vs ${Math.round(rp)}% for the top 3` : ""}. Reply to every one.` }, behind.map(k => k.term));
   }

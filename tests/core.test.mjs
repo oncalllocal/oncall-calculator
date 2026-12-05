@@ -333,10 +333,24 @@ test("action plan: quick wins, texts, topics, posts", () => {
 test("review mentions: last 90 days only, counted over every review in the window", () => {
   const core = keywordCore("bathroom remodeler near me");
   const rev = { windowDays: 90, textsComplete: true, topics: [{ keyword: "bathroom", mentions: 50 }], texts: ["they remodeled our bathroom", "great bathroom remodel", "", "kitchen looks great"] };
-  assert.deepEqual(reviewMentions(rev, core), { topic: null, hits: 2, read: 4, count: 2, fromTopics: false, windowDays: 90, complete: true }); // "remodeled our bathroom" counts; topics (all-time) ignored; star-only reviews count in the total
+  assert.deepEqual(reviewMentions(rev, core), { topic: null, hits: 2, read: 4, count: 2, cityHits: null, city: "", fromTopics: false, windowDays: 90, complete: true }); // "remodeled our bathroom" counts; topics (all-time) ignored; star-only reviews count in the total
   assert.equal(reviewMentions({ windowDays: 90, texts: [] }, core).read, 0); // no reviews in 90 days: 0 of 0, not unknown
   assert.equal(reviewMentions({ windowDays: 90, textsComplete: false, texts: ["x"] }, core).complete, false);
   assert.equal(reviewMentions({ windowDays: 90 }, core), null);
+  const withCity = reviewMentions({ windowDays: 90, texts: ["best bathroom remodel in allen", "bathroom remodel was great", "allen kitchen", "bathroom remodel, mckinney"] }, core, { city: "Allen" });
+  assert.equal(withCity.hits, 3); assert.equal(withCity.cityHits, 1); assert.equal(withCity.city, "Allen");
+});
+
+test("90-day facts: recent rating and service+city mentions vs the top 3", () => {
+  const comp = (o = {}) => ({ reviews: 100, newReviews: 9, mentions: 6, cityMentions: 4, rating90: 4.9, ...o });
+  const you = { rank: 8, reviews: 100, newReviews: 9, mentions: 6, cityMentions: 0, city: "Allen", rating90: 4.2 };
+  const plan = keywordPlan(you, [comp(), comp(), comp()], { label: "plumber" });
+  const by = Object.fromEntries(plan.map(x => [x.key, x]));
+  assert.match(by.citymentions.where, /mention "plumber" and "Allen" in the last 90 days: you have 0, the top 3 about 4/);
+  assert.match(by.rating90.where, /average 4\.2 stars\. The top 3's average 4\.9/);
+  const ok = keywordPlan({ ...you, cityMentions: 3, rating90: 4.8 }, [comp(), comp(), comp()], { label: "plumber" });
+  assert.ok(!ok.some(x => x.key === "citymentions" || x.key === "rating90"));
+  assert.ok(!keywordPlan({ ...you, rating90: null, cityMentions: null }, [comp()], {}).some(x => x.key === "rating90" || x.key === "citymentions"), "unknown is never a gap");
 });
 
 test("value: owner's numbers times the published top-3 lift", () => {
@@ -381,7 +395,7 @@ test("not replying to reviews is always a gap and always on the to-do list", () 
   const run = y => gapReport(kws, { you: { ...you, ...y }, comps: [comp, { ...comp, replyPct: 0 }, { ...comp, replyPct: 20 }] }, { city: "Allen" });
   const r = run({}), f = r.fixes.find(x => x.key === "replies");
   assert.ok(f, "replies gap present even though the top 3 reply less: " + r.fixes.map(x => x.key));
-  assert.match(f.problem, /20% of recent reviews \(2 of the last 10\)/); assert.ok(f.data.notResponding);
+  assert.match(f.problem, /20% of their reviews from the last 90 days \(2 of 10\)/); assert.ok(f.data.notResponding);
   assert.ok(!/[–—]/.test(f.title + f.problem + f.fix + f.short) && f.short.length <= 110, f.short);
   const wins = quickWins(r);
   assert.equal(wins.length, 3); assert.ok(wins.some(w => w.key === "replies"), "to-do list keeps replies: " + wins.map(w => w.key));

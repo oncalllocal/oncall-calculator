@@ -755,7 +755,8 @@ $("btnRun").addEventListener("click", async () => {
     S.results.forEach(r => (r.top3 || []).forEach(p => add(p.data_id)));
     // Refetch anything missing, failed, or saved by an older version (no review topics/text yet).
     const stale = d => !d || d.error || d.loading || (d.reviews && !d.reviews.error && !d.reviews.windowDays) // older versions: no 90-day review text
-      || (health.hasOutscraper && !d.osStatus); // looked up before Outscraper was set up: fetch claimed, posts, photos and replies now
+      || (health.hasOutscraper && !d.osStatus)
+      || (d.reviews && !d.reviews.error && d.reviews.replyWindow === undefined); // looked up before 90-day rating and replies // looked up before Outscraper was set up: fetch claimed, posts, photos and replies now
     const todo = ids.filter(id => stale(S.details[id]));
     let done = 0, k = 0;
     const worker = async () => {
@@ -825,7 +826,7 @@ function profVals(p, isYou) {
     claimed: (u => (u === null ? NA : u ? flag("No", false) : flag("Yes", true)))(unclaimedOf(b)),
     lastPost: fromDet(d?.posts, x => x.lastPostDays !== null ? (x.lastPostDays > 90 ? flag(ago(x.lastPostDays), false) : esc(ago(x.lastPostDays))) : flag(x.seen ? "over 90 days ago" : "never", false)),
     lastReview: fromDet(d?.reviews, x => x.lastReviewDays !== null && x.lastReviewDays !== undefined ? (x.lastReviewDays > 90 ? flag(ago(x.lastReviewDays), false) : esc(ago(x.lastReviewDays))) : flag("none", false)),
-    replies: fromDet(d?.reviews, x => x.replyPct !== null && x.replyPct !== undefined ? flag(`${x.replyPct}%`, x.replyPct >= 50) : NA),
+    replies: fromDet(d?.reviews, x => x.replyPct !== null && x.replyPct !== undefined ? flag(`${x.replyPct}%`, x.replyPct >= 50) + `<small class="sub">of ${esc(x.replyRead)}</small>` : (x.replyWindow && x.count === 0 ? "no reviews" : NA)),
     hours: b.hoursListed === null || b.hoursListed === undefined ? NA : b.hoursListed ? flag("Yes", true) : flag("No", false),
     site: b.website ? flag("Yes", true) : flag("No", false),
   };
@@ -870,13 +871,14 @@ function relFacts(p, isYou, r) {
   const b = isYou ? Object.assign({}, S.business, p || {}, { data_id: S.business.data_id || (p && p.data_id) }) : p;
   if (!b) return null;
   const d = det(b.data_id), rev = d && d.reviews && !d.reviews.error ? d.reviews : null;
-  const men = rev ? reviewMentions(rev, coreOf(r)) : null;
+  const men = rev ? reviewMentions(rev, coreOf(r), { city: bizCity() }) : null;
   const w = r.web && r.web.sites ? r.web.sites[bizKey(isYou ? S.business : b)] : null;
   const miles = typeof b.miles === "number" ? b.miles : haversineMi(S.at, isYou ? (S.business.pin || null) : { lat: b.lat, lng: b.lng });
   return {
     rank: isYou ? r.rank : null, reviews: typeof b.reviews === "number" ? b.reviews : null,
     newReviews: rev ? rev.count : null, newCapped: rev ? rev.capped : false, lastReviewDays: rev ? rev.lastReviewDays : null,
-    mentions: men ? men.count : null, men,
+    mentions: men ? men.count : null, men, cityMentions: men && typeof men.cityHits === "number" ? men.cityHits : null, city: bizCity(),
+    rating90: rev && typeof rev.rating90 === "number" ? rev.rating90 : null,
     page: !b.website ? "nosite" : w ? (w.page ? true : (w.siteError ? null : false)) : null, pageUrl: w && w.page, mentioned: Boolean(w && w.mentioned), siteError: w && w.siteError,
     webRank: w ? w.webRank : null, webChecked: Boolean(r.web && !r.web.error),
     miles: typeof miles === "number" ? miles : null,
@@ -888,22 +890,22 @@ function relFacts(p, isYou, r) {
 }
 function relRow(label, p, isYou, cls, r) {
   const f = relFacts(p, isYou, r), name = isYou ? gbpLink(Object.assign({}, S.business, p || {}), S.business.title) : (p ? gbpLink(p) : "");
-  if (!f) return `<tr class="${cls || ""}">${cell(label, "Rank")}${cell("", "Business")}${cell("", "Category shown")}${cell("", "Reviews a month")}${cell("", "Reviews mention it")}${cell("", "Service page")}${cell("", "Google web rank")}</tr>`;
+  if (!f) return `<tr class="${cls || ""}">${cell(label, "Rank")}${cell("", "Business")}${cell("", "Category shown")}${cell("", "Reviews a month")}${cell("", "Rating, 90 days")}${cell("", "Reviews mention it")}${cell("", "Service page")}${cell("", "Google web rank")}</tr>`;
   const bad = t => `<span class="bad">${t}</span>`, good = t => `<span class="ok">${t}</span>`;
   const perMo = f.newReviews === null ? (f.loading ? WAIT : NA) : esc((f.newReviews / 3 >= 10 ? Math.round(f.newReviews / 3) : Math.round(f.newReviews / 3 * 10) / 10) + (f.newCapped ? "+" : ""));
   // Google's review topic counts every review; otherwise we count the newest reviews we read. Label which.
-  const men = f.men && f.men.windowDays ? `<span title="Reviews from the last ${esc(f.men.windowDays)} days that mention it${f.men.complete ? "" : " (the newest ones read; there were more)"}">${esc(f.men.hits)} of ${esc(f.men.read)}${f.men.complete ? "" : "+"}</span>`
+  const men = f.men && f.men.windowDays ? `<span title="Reviews from the last ${esc(f.men.windowDays)} days that mention it${f.men.complete ? "" : " (the newest ones read; there were more)"}">${esc(f.men.hits)} of ${esc(f.men.read)}${f.men.complete ? "" : "+"}</span>${typeof f.men.cityHits === "number" && f.men.city ? `<small class="sub">${esc(f.men.cityHits)} with &ldquo;${esc(f.men.city)}&rdquo;</small>` : ""}`
     : f.men ? (f.men.fromTopics ? `<span title="Google review topic &quot;${esc(f.men.topic.keyword)}&quot;, counted across all ${esc(fmtN(f.reviews))} reviews">${esc(fmtN(f.men.count))} of ${typeof f.reviews === "number" ? esc(fmtN(f.reviews)) : "all"}<small class="sub">all reviews</small></span>`
       : `<span title="Reviews mentioning it, out of the newest ${esc(f.men.read)} read">${esc(f.men.hits)} of ${esc(f.men.read)}<small class="sub">newest</small></span>`) : (f.loading ? WAIT : NA);
   const page = f.page === true ? `<a class="svc" href="${esc(f.pageUrl)}" target="_blank" rel="noopener noreferrer"><span class="ok">Yes</span></a>`
     : f.page === "nosite" ? bad("No site") : f.page === false ? (f.mentioned ? `<span class="warn">Mentioned only</span>` : bad("No"))
     : f.siteError ? `<span class="na" title="${esc(f.siteError)}">Couldn't check</span>` : (f.webLoading ? WAIT : NA);
   const web = f.page === "nosite" ? NA : f.webRank ? good("#" + f.webRank) : f.webChecked ? bad("10+") : (f.webLoading ? WAIT : NA);
-  return `<tr class="${cls || ""}">${cell(label, "Rank")}${cell(name, "Business")}${cell(f.category ? esc(f.category) : NA, "Category shown")}${cell(perMo, "Reviews a month")}${cell(men, "Reviews mention it")}${cell(page, "Service page")}${cell(web, "Google web rank")}</tr>`;
+  return `<tr class="${cls || ""}">${cell(label, "Rank")}${cell(name, "Business")}${cell(f.category ? esc(f.category) : NA, "Category shown")}${cell(perMo, "Reviews a month")}${cell(f.rating90 !== null ? esc(f.rating90.toFixed(1)) : (f.loading ? WAIT : NA), "Rating, 90 days")}${cell(men, "Reviews mention it")}${cell(page, "Service page")}${cell(web, "Google web rank")}</tr>`;
 }
 function whyBlock(r, i, you, youRank) {
   const core = coreOf(r);
-  return `<details class="more prof" data-ui="why${i}"${uiOpen("why" + i, true)}><summary>Why they rank for &ldquo;${esc(core.label || r.term)}&rdquo;</summary><div class="tblwrap"><table class="tbl rtbl"><thead><tr><th>Rank</th><th>Business</th><th>Category shown</th><th>Reviews<br>a month</th><th>Reviews mention<br>&ldquo;${esc(core.subject || r.term)}&rdquo;<small class="sub">last 90 days</small></th><th>Service<br>page</th><th>Google<br>web rank</th></tr></thead>
+  return `<details class="more prof" data-ui="why${i}"${uiOpen("why" + i, true)}><summary>Why they rank for &ldquo;${esc(core.label || r.term)}&rdquo;</summary><div class="tblwrap"><table class="tbl rtbl"><thead><tr><th>Rank</th><th>Business</th><th>Category shown</th><th>Reviews<br>a month</th><th>Rating<small class="sub">last 90 days</small></th><th>Reviews mention<br>&ldquo;${esc(core.subject || r.term)}&rdquo;<small class="sub">last 90 days</small></th><th>Service<br>page</th><th>Google<br>web rank</th></tr></thead>
     <tbody>${relRow(youRank, you, true, "you", r)}${(r.top3 || []).map((p, k) => relRow(String(k + 1), p, false, isMeRow(p) ? "you" : "", r)).join("")}</tbody></table></div>
     <p class="note" style="margin:6px 0 0">Category shown is the one Google matched to this search. Web rank is Google's regular results from the same spot (top 10).${r.web && r.web.error ? ` Website check failed: ${esc(r.web.error)}` : ""}</p></details>`;
 }
@@ -1011,7 +1013,7 @@ function renderResults() {
       <div class="tblwrap"><table class="tbl"><thead><tr><th>Rank</th><th>Business</th><th>Rating</th><th>Reviews</th><th>New reviews<br>90 days</th><th>Photos</th><th>Posts<br>90 days</th><th>Miles<br>away</th></tr></thead>
       <tbody>${row(youRank, you, true, "you")}${(r.top3 || []).map((p, k) => row(String(k + 1), p, false)).join("")}</tbody></table></div>
       ${whyBlock(r, i, you, youRank)}
-      <details class="more prof" data-ui="prof${i}"${uiOpen("prof" + i, false)}><summary>Profile health</summary><div class="tblwrap"><table class="tbl ptbl"><thead><tr><th>Rank</th><th>Business</th><th>Claimed</th><th>Last post</th><th>Last review</th><th>Owner replies</th><th>Hours</th><th>Website</th></tr></thead>
+      <details class="more prof" data-ui="prof${i}"${uiOpen("prof" + i, false)}><summary>Profile health</summary><div class="tblwrap"><table class="tbl ptbl"><thead><tr><th>Rank</th><th>Business</th><th>Claimed</th><th>Last post</th><th>Last review</th><th>Owner replies<small class="sub">last 90 days</small></th><th>Hours</th><th>Website</th></tr></thead>
       <tbody>${profRow(youRank, you, true, "you")}${(r.top3 || []).map((p, k) => profRow(String(k + 1), p, false, isMeRow(p) ? "you" : "")).join("")}</tbody></table></div></details>
       ${list.length ? `<details class="more" data-ui="top${i}"${uiOpen("top" + i, !r.rank)}><summary>${r.rank ? `See the top ${list.length}` : `Not found? See the top ${list.length}`}</summary><ul class="list">${list.map((p, k) => { const me = r.rank && p.rank === r.rank;
         return `<li class="${me ? "me" : ""}"><span class="p">${esc(p.rank)}</span><span class="n">${gbpLink(p)}</span><span class="s">${p.rating !== null ? esc(p.rating.toFixed(1)) + "★" : ""} ${p.reviews !== null ? "(" + esc(fmtN(p.reviews)) + ")" : ""}${typeof p.miles === "number" ? " · " + esc(fmtMiles(p.miles)) + " mi" : ""}</span>${r.rank ? "" : `<button class="them" type="button" data-r="${i}" data-k="${k}">This is them</button>`}</li>`; }).join("")}</ul></details>` : ""}
@@ -1036,7 +1038,7 @@ function detVals(p) {
 }
 /* Biggest gaps: every keyword's facts in, one ranked list of problems and fixes out. */
 const HOLD_LABEL = { claim: "unclaimed profile", website: "no website", category: "category", page: "no service page", reviews: "review count",
-  nap: "directory listings", citations: "few directory listings", pace: "review pace", mentions: "reviews don't name the job or city", web: "website not in Google's top 10", posts: "posts", photos: "photos",
+  citymentions: "reviews don't name the city", rating90: "recent star rating", nap: "directory listings", citations: "few directory listings", pace: "review pace", mentions: "reviews don't name the job or city", web: "website not in Google's top 10", posts: "posts", photos: "photos",
   replies: "review replies", rating: "rating", hours: "no hours", distance: "distance" };
 function profFacts(b) {
   if (!b) return null;
@@ -1189,7 +1191,8 @@ function checklistItems() {
     ...(u => [["Profile claimed", u === true ? "No" : u === false ? "Yes" : null, u === true ? "bad" : u === false ? "good" : ""]])(unclaimedOf(b)),
     ["Last post", lastPost, lastPost && (/none|over|months|years/.test(lastPost)) ? "bad" : ""],
     ["Last review", lastRev, ""],
-    ["Owner replies to recent reviews", d.reviews && d.reviews.replyPct !== null && d.reviews.replyPct !== undefined ? `${d.reviews.replyPct}% of last ${d.reviews.replyRead}` : null, d.reviews?.replyPct < 50 ? "bad" : "good"],
+    ["Owner replies, last 90 days", d.reviews && d.reviews.replyPct !== null && d.reviews.replyPct !== undefined ? `${d.reviews.replyPct}% of ${d.reviews.replyRead} reviews` : null, d.reviews?.replyPct < 50 ? "bad" : "good"],
+    ["Star rating, last 90 days", d.reviews && typeof d.reviews.rating90 === "number" ? `${d.reviews.rating90.toFixed(1)} from ${d.reviews.rating90n} review${d.reviews.rating90n === 1 ? "" : "s"}` : null, d.reviews && d.reviews.rating90 < 4.5 ? "bad" : "good"],
     ["Hours listed", b.hoursListed ? "Yes" : "No", b.hoursListed ? "good" : "bad"],
     ["Categories Google shows for them", cats.length ? cats.join(", ") : null, ""],
     ["Top 3 categories they don't show", compCats.length ? compCats.join(", ") : "None", compCats.length ? "bad" : "good"],

@@ -61,7 +61,8 @@ http.createServer(async (req, res) => {
     if (path === "/maps/search-v3") return send(res, 200, { id: "s", status: "Success", data: [[place]] });
     if (path === "/maps/reviews-v3") {
       if (u.searchParams.get("sort") !== "newest") return send(res, 400, { error: true, errorMessage: "mock: expected newest" });
-      return send(res, 200, { id: "r", status: "Success", data: [{ ...place, reviews_data: Array.from({ length: 10 }, (_, i) => ({ review_text: "ok", review_datetime_utc: ago(i * 3), owner_answer: i < 4 ? "Thanks!" : null })) }] });
+      if (!/^\d{9,11}$/.test(u.searchParams.get("cutoff") || "")) return send(res, 400, { error: true, errorMessage: "mock: expected a 90-day cutoff" });
+      return send(res, 200, { id: "r", status: "Success", data: [{ ...place, reviews_data: [...Array.from({ length: 10 }, (_, i) => ({ review_text: "ok", review_rating: i < 8 ? 5 : 4, review_datetime_utc: ago(i * 3), owner_answer: i < 4 ? "Thanks!" : null })), { review_text: "old", review_rating: 1, review_datetime_utc: ago(200), owner_answer: null }] }] });
     }
     return send(res, 404, { error: true, errorMessage: "mock: unknown outscraper path" });
   }
@@ -116,7 +117,7 @@ http.createServer(async (req, res) => {
       if (id === "0xa:0x3") return send(res, 500, { message: "mock: reviews down for this place", statusCode: 500 }); // Studio 121: falls back to SerpApi
       if (body.sortBy !== "newest") return send(res, 400, { message: "mock: expected sortBy newest", statusCode: 400 });
       const all = id === ME.data_id || id === "0xa:0x999"
-        ? [{ rating: 5, isoDate: ago(20), snippet: "Great", response: { snippet: "Thank you!" } }, { rating: 4, isoDate: ago(70), snippet: "Good" }, { rating: 5, isoDate: ago(120), snippet: "Old" }]
+        ? [{ rating: 5, isoDate: ago(20), snippet: "Great", response: { snippet: "Thank you!" } }, { rating: 3, isoDate: ago(40), snippet: "Okay" }, { rating: 4, isoDate: ago(70), snippet: "Good" }, { rating: 5, isoDate: ago(120), snippet: "Old" }]
         : [...Array.from({ length: 20 }, (_, i) => ({ rating: 5, isoDate: ago(1 + i * 2), snippet: i % 2 ? "Best hair salon in town!" : "Loved my color.", response: i % 2 ? { snippet: "Thanks" } : undefined })),
            { rating: 5, isoDate: ago(60) }, { rating: 4, isoDate: ago(85) }, { rating: 5, isoDate: ago(95) }, { rating: 5, isoDate: ago(130) }];
       const start = +(body.nextPageToken || 0), page = all.slice(start, start + 10);

@@ -118,7 +118,7 @@ with sync_playwright() as p:
     ok("Get to about 380 reviews" in gaps and "About 292 more reviews" in gaps and "about 3 years" in gaps, "review target and timeline")
     ok('mention "hair salon" (0 vs 10)' in gaps and "In the last 90 days" in gaps and "0 posts in 90 days" in gaps and "Fix:" not in gaps, "problems carry their numbers (Fix label is CSS)")
     ok("#1, in the top 3" in st and "hair salon near me: #5. Held back by: no website, review count, review pace, reviews don't name the job or city" in st.replace("\n", " ") and "gone salon: not in the top 30" in st, "per-keyword status: " + st.replace("\n", " | "))
-    ok("Hair salon" in chk and "7 months ago" in chk and "33% of last 3" in chk and "Hours listed" in chk, "checklist filled")
+    ok("Hair salon" in chk and "7 months ago" in chk and "33% of 3 reviews" in chk and "Star rating, last 90 days" in chk and "4.0 from 3 reviews" in chk and "Hours listed" in chk, "checklist filled, with 90-day replies and rating: " + chk.replace("\n", " | ")[:300])
     # why they rank + plan
     pg.wait_for_function("!document.querySelector('#results .plan .spin')", timeout=60000)
     c1, c2 = pg.locator(".kwcard").nth(0), pg.locator(".kwcard").nth(1)
@@ -128,9 +128,9 @@ with sync_playwright() as p:
     ok('in the last 90 days: you have 0, the top 3 about 10' in c2.locator('.plan li[data-k=mentions]').inner_text(), "review mentions gap uses 90-day reviews: " + c2.locator('.plan li[data-k=mentions]').inner_text())
     rt = c2.locator(".rtbl tbody tr")
     labels = rt.first.evaluate("tr => [...tr.cells].map(c => c.dataset.l)")
-    ok(labels == ["Rank", "Business", "Category shown", "Reviews a month", "Reviews mention it", "Service page", "Google web rank"], f"why-they-rank columns {labels}")
+    ok(labels == ["Rank", "Business", "Category shown", "Reviews a month", "Rating, 90 days", "Reviews mention it", "Service page", "Google web rank"], f"why-they-rank columns {labels}")
     rows = [rt.nth(k).inner_text().replace("\n", " | ").replace("\t", " | ") for k in range(4)]
-    ok("No site" in rows[0] and "0 of 2" in rows[0], f"prospect: no site, 0 of its 2 reviews from the last 90 days mention it: {rows[0]}")
+    ok("No site" in rows[0] and "0 of 3" in rows[0] and "| 4.0 |" in rows[0] and "0 with \u201cAllen\u201d" in rows[0], f"prospect: no site, 0 of its 3 reviews from the last 90 days mention it, 4.0 stars lately: {rows[0]}")
     ok("Glow Salon" in rows[1] and "Yes" in rows[1] and "#2" in rows[1] and "10 of 22" in rows[1], f"Glow: service page, web #2, 10 of 22 reviews in 90 days mention it (Serper): {rows[1]}")
     ok("Shear Magic" in rows[2] and "Yes" in rows[2] and "#5" in rows[2], f"Shear: ranking page counts as service page, web #5: {rows[2]}")
     ok("Couldn't check" in rows[3] and "10+" in rows[3] and "10 of 22" in rows[3], f"broken site handled; Serper reviews failed so SerpApi filled in, same count: {rows[3]}")

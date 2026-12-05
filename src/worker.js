@@ -241,7 +241,7 @@ async function ensureDataId(ctx, p) {
 async function apiDetails(body, ctx) {
   const dataId = clean(body.data_id, 120);
   if (!/^0x[0-9a-f]+:0x[0-9a-f]+$/i.test(dataId)) throw userErr("Missing listing ID.", 400, "input");
-  const kv = ctx.env.PROSPECTS, key = "d3:" + dataId; // d3: review text for every review in the last 90 days
+  const kv = ctx.env.PROSPECTS, key = "d4:" + dataId; // d4 (was d3): 90-day rating and replies, plus review text for every review in the last 90 days
   if (kv && !body.fresh) {
     const hit = await kv.get(key, "json").catch(() => null);
     if (hit && !(ctx.env.OUTSCRAPER_KEY && !hit.osStatus)) return { ...hit, cached: true }; // refetch old entries once Outscraper is set up
@@ -260,6 +260,7 @@ async function apiDetails(body, ctx) {
   if (os && !os.error && !reviews.error && (reviews.replyPct === null || reviews.replyPct === undefined) && os.replyPct !== null) {
     reviews.replyPct = os.replyPct; reviews.replyRead = os.replyRead; reviews.replySource = "outscraper";
   }
+  if (os && !os.error && !reviews.error && (reviews.rating90 === null || reviews.rating90 === undefined) && os.rating90 !== null) { reviews.rating90 = os.rating90; reviews.rating90n = os.rating90n; }
   // A hard account problem should stop the run, not show up as a blank cell.
   for (const r of [reviews, posts, photos]) if (r.code && ["serpauth", "noquota", "nokey"].includes(r.code)) throw userErr(r.error, 402, r.code);
   const claimed = os && !os.error && typeof os.claimed === "boolean" ? os.claimed : null;
@@ -299,9 +300,11 @@ async function recentReviews(ctx, dataId) {
 // so each keyword can count the reviews from the last 90 days that mention its subject.
 function reviewSummary(read, { complete, total = null, topics = null, source }) {
   const inWindow = read.filter(r => { const d = daysAgoIso(r && r.iso_date); return d !== null && d <= WINDOW_DAYS; });
-  const rr = replyRate(read.slice(0, 20)), c = countRecent(read, "iso_date");
+  const rr = replyRate(inWindow), c = countRecent(read, "iso_date"); // owner replies: the last 90 days only
+  const rated = inWindow.map(r => Number(r && r.rating)).filter(x => x >= 1 && x <= 5);
   const texts = inWindow.slice(0, 300).map(r => String(r?.extracted_snippet?.original || r?.snippet || "").toLowerCase().replace(/\s+/g, " ").trim().slice(0, 600));
-  return { count: c.count, capped: !complete, read: read.length, total, replyPct: rr ? rr.pct : null, replyRead: rr ? rr.read : 0, topics: topics || [],
+  return { count: c.count, capped: !complete, read: read.length, total, replyPct: rr ? rr.pct : null, replyRead: rr ? rr.read : 0, replyWindow: WINDOW_DAYS, topics: topics || [],
+    rating90: rated.length ? Math.round(rated.reduce((a, b) => a + b, 0) / rated.length * 10) / 10 : null, rating90n: rated.length,
     texts, windowDays: WINDOW_DAYS, textsComplete: Boolean(complete), source,
     lastReviewDays: c.newestDays === null ? null : Math.round(c.newestDays) };
 }
@@ -349,11 +352,11 @@ const firstPlace = j => { let d = j && j.data; while (Array.isArray(d)) d = d[0]
 async function outscraperProfile(ctx, dataId) {
   const [place, rvPlace] = await Promise.all([
     outscraper(ctx, "/maps/search-v3", { query: dataId, limit: 1, async: false, language: "en" }).then(firstPlace),
-    outscraper(ctx, "/maps/reviews-v3", { query: dataId, reviewsLimit: 10, limit: 1, sort: "newest", async: false, language: "en" }).then(firstPlace).catch(() => null),
+    outscraper(ctx, "/maps/reviews-v3", { query: dataId, reviewsLimit: 60, limit: 1, sort: "newest", cutoff: Math.floor(Date.now() / 1000) - WINDOW_DAYS * 86400, async: false, language: "en" }).then(firstPlace).catch(() => null),
   ]);
   const p = place || rvPlace;
   if (!p) throw userErr("Outscraper found no listing.", 404, "outscraper");
-  const out = { claimed: typeof p.verified === "boolean" ? p.verified : null, posts: null, photos: null, replyPct: null, replyRead: 0 };
+  const out = { claimed: typeof p.verified === "boolean" ? p.verified : null, posts: null, photos: null, replyPct: null, replyRead: 0, rating90: null, rating90n: 0 };
   const pc = toInt(p.photos_count ?? p.photo_count);
   if (pc !== null) out.photos = { count: pc, capped: false, source: "outscraper" };
   if (Array.isArray(p.posts)) {
@@ -361,11 +364,15 @@ async function outscraperProfile(ctx, dataId) {
     const c = countRecent(items, "posted_at");
     out.posts = { count: c.count, capped: false, lastPostDays: c.newestDays === null ? null : Math.round(c.newestDays), seen: items.length, source: "outscraper" };
   }
-  const rv = rvPlace && Array.isArray(rvPlace.reviews_data) ? rvPlace.reviews_data : null;
+  // Only reviews from the last 90 days count (the cutoff should already do this; dates are checked anyway).
+  const rv0 = rvPlace && Array.isArray(rvPlace.reviews_data) ? rvPlace.reviews_data : null;
+  const rv = rv0 ? rv0.filter(r => { const iso = whenToIso(r && (r.review_datetime_utc || r.review_timestamp)); const d = iso ? (Date.now() - Date.parse(iso)) / 86400000 : null; return d !== null && d <= WINDOW_DAYS; }) : null;
   if (rv && rv.length) {
     const answered = rv.filter(r => r && r.owner_answer && String(r.owner_answer).trim()).length;
     out.replyPct = Math.round(answered / rv.length * 100); out.replyRead = rv.length;
-  }
+    const rated = rv.map(r => Number(r.review_rating)).filter(x => x >= 1 && x <= 5);
+    if (rated.length) { out.rating90 = Math.round(rated.reduce((a, b) => a + b, 0) / rated.length * 10) / 10; out.rating90n = rated.length; }
+  } else if (rv0) { out.replyPct = null; out.replyRead = 0; out.noRecent = true; }
   return out;
 }
 async function recentPosts(ctx, dataId) {
