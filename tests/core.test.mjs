@@ -230,6 +230,8 @@ test("plan: what it takes to reach the top 3", () => {
   assert.deepEqual(keywordPlan(you, []), []);
   assert.equal(keywordPlan({ ...you, page: "nosite" }, [comp()]).find(x => x.key === "page").text.includes("no website"), true);
   assert.ok(!keywordPlan({ ...you, webChecked: false }, [comp(), comp()]).some(x => x.key === "web")); // unknown is not a gap
+  const wp = keywordPlan({ ...you, webChecked: true, webRank: null }, [comp({ webRank: 2 }), comp({ webRank: 3 })], { term: "daycare allen tx" }).find(x => x.key === "web");
+  assert.ok(wp && wp.text === 'Website: when people search "daycare allen tx" on Google, your website isn\'t on page 1 of the results below the map. 2 of the top 3 have theirs there.', wp && wp.text);
 });
 
 test("gap report: Junk Guys case, ranked fixes with targets", () => {

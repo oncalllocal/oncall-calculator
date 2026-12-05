@@ -687,7 +687,7 @@ const fmt = n => Math.round(n).toLocaleString("en-US");
  * page (true/false/null), webRank (number|null), webChecked, miles, category }.
  * Returns [{ key, text }], most important first.
  */
-export function keywordPlan(you, top3, { label = "", coverage = null } = {}) {
+export function keywordPlan(you, top3, { label = "", coverage = null, term = "" } = {}) {
   const comp = (top3 || []).filter(Boolean);
   if (!you || !comp.length) return [];
   const out = [];
@@ -723,7 +723,7 @@ export function keywordPlan(you, top3, { label = "", coverage = null } = {}) {
   }
   // Organic web rank
   if (you.webChecked && !you.webRank && comp.filter(c => c.webRank).length >= 2)
-    out.push({ key: "web", text: `Google search: your site isn't in the top 10 for this search. ${comp.filter(c => c.webRank).length} of the top 3 are.` });
+    out.push({ key: "web", text: `Website: when people search ${term ? `"${term}"` : "this"} on Google, your website isn't on page 1 of the results below the map. ${comp.filter(c => c.webRank).length} of the top 3 have theirs there.` });
   // Distance
   const ms = comp.map(c => c.miles).filter(x => typeof x === "number");
   if (typeof you.miles === "number" && ms.length && you.miles > Math.max(...ms) + 0.5)

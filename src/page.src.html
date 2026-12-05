@@ -904,7 +904,7 @@ function whyBlock(r, i, you, youRank) {
 function planFor(r, you) {
   if (!r.top3 || !r.top3.length) return [];
   const cov = coverageOf(r.term);
-  return keywordPlan(relFacts(you, true, r), r.top3.map(p => relFacts(p, false, r)), { label: coreOf(r).label, coverage: cov && !cov.running ? cov.pct : null });
+  return keywordPlan(relFacts(you, true, r), r.top3.map(p => relFacts(p, false, r)), { label: coreOf(r).label, term: r.term, coverage: cov && !cov.running ? cov.pct : null });
 }
 function planBlock(r, i, you) {
   if (!r.top3) return "";
